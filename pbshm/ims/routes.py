@@ -1,0 +1,20 @@
+from flask import Blueprint, request, render_template
+
+from pbshm.authentication import authenticate_request
+
+#Create the IMS Blueprint
+bp = Blueprint(
+    "ims",
+    __name__,
+    template_folder = "templates"
+)
+
+
+
+@bp.route("/ims/")
+@authenticate_request("ims-test")
+def blah():
+    
+    return render_template("messagepage.html", blahvar="Hello World")
+   
+
