@@ -10,7 +10,7 @@ bp = Blueprint(
 )
 
 
-
+#----------------------------------------------------------------------------------------------------
 @bp.route("/ims/")
 @authenticate_request("ims-test")
 def blah():
@@ -18,3 +18,13 @@ def blah():
     return render_template("messagepage.html", blahvar="Hello World")
    
 
+#----------------------------------------------------------------------------------------------------
+@bp.route("/ims/edit-type")
+@authenticate_request("ims-test")
+def edit_structure_type():
+    
+    return render_template("editstructuretypepage.html", blahvar="Hello World")
+
+
+
+#----------------------------------------------------------------------------------------------------

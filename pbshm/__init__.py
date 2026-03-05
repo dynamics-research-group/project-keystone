@@ -19,6 +19,7 @@ def create_app(test_config=None):
         NAVIGATION={
             "modules":{
                 "IMS" : "ims.blah",
+                "IMS Edit type" : "ims.edit_structure_type",
                 "Help": "layout.home"
             }
         },
@@ -27,6 +28,12 @@ def create_app(test_config=None):
         
         
     )
+    
+    #"ims" : {
+    #                "ims-test-message" : "ims.blah",
+    #                "ims-edit-structure-type" : "ims.edit",
+    #            },
+    
     app.config.from_file("config.json", load=json.load, silent=True) if test_config is None else app.config.from_mapping(test_config)
 
     # Ensure Instance Folder
@@ -99,6 +106,7 @@ def create_app(test_config=None):
     from pbshm import ims
     
     app.register_blueprint(ims.bp, url_prefix="/ims")
+    #app.register_blueprint(ims.bp, url_prefix="/ims/edit-type")
     
     # Set Root Page
     app.add_url_rule("/", endpoint="layout.home")
