@@ -25,9 +25,9 @@ def edit_structure_type():
     
     zones = current_app.config['STRUCTURE_TYPE_BASE']["zones"]
     
-    print(zones)
+    #print(zones)
     
-    return render_template("editstructuretypepage.html", blahvar="Hello World")
+    return render_template("editstructuretypepage.html", zones=zones)
 
 
 
