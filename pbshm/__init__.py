@@ -10,6 +10,12 @@ from flask import Flask
 def create_app(test_config=None):
     # Create Flask App
     app = Flask(__name__, instance_relative_config=True)
+    
+    #temporary load structure type json file, will be loaded from the database at later time.
+    #structures.json
+    with open('pbshm/structures.json', 'r') as f:
+        app.config['STRUCTURE_TYPE_BASE'] = json.load(f)
+    
 
     # Load Configuration
     app.config.from_mapping(

@@ -1,0 +1,170 @@
+{
+    "descriptor": "1",
+    "name": "bridge",
+    "sub_types": [
+        {
+            "descriptor": "1.1",
+            "name": "ladder deck"
+        },
+        {
+            "descriptor": "1.2",
+            "name": "beam and slab"
+        },
+        {
+            "descriptor": "1.3",
+            "name": "truss"
+        }
+    ],
+    "zones": [
+        "north",
+        "south",
+        "east",
+        "west"
+    ],
+    "metadata": [
+        {
+            "key": "location",
+            "label": "Location of the structure",
+            "type": "field",
+            "required": true
+        },
+        {
+            "key": "function",
+            "label": "what does is to???",
+            "type": "dropdown",
+            "values": [
+                "road over river",
+                "rail over road"
+            ],
+            "required": true
+        },
+        {
+            "key": "listed",
+            "label": "listed structure",
+            "type": "checkbox",
+            "required": true
+        },
+        {
+            "key": "notes",
+            "label": "NOTESSSSSS",
+            "type": "multiline",
+            "required": false
+        }
+    ],
+    "tabs": [
+        {
+            "name": "General",
+            "metadata": [
+                "location",
+                "function",
+                "listed",
+                "notes"
+            ],
+            "type": "metadata",
+            "order": 1
+        },
+        {
+            "name": "Location",
+            "metadata": [
+                "irishgridref",
+                "ukgridref"
+            ],
+            "type": "metadata",
+            "order": 2
+        },
+        {
+            "name": "Inspection Reports",
+            "widget": "TBC",
+            "type": "custom",
+            "order": 3
+        },
+        {
+            "name": "Work History",
+            "type": "custom",
+            "order": 4
+        },
+        {
+            "name": "Proposed Work",
+            "type": "custom",
+            "order": 5
+        }
+    ],
+    "inspections": {
+        "types": [
+            {
+                "name": "general",
+                "interval": 365
+            },
+            {
+                "name": "principal",
+                "interval": 1825
+            },
+            {
+                "name": "special",
+                "interval": 0
+            },
+            {
+                "name": "signoff",
+                "interval": 0
+            }
+        ],
+        "scoring": {
+            "segment": {
+                "extent": {
+                    "values": [
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6,
+                        7,
+                        8,
+                        9,
+                        10
+                    ],
+                    "labels": [
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6,
+                        7,
+                        8,
+                        9,
+                        10
+                    ],
+                    "type": "manual"
+                },
+                "severity": {
+                    "values": [
+                        1,
+                        2,
+                        3,
+                        4,
+                        5
+                    ],
+                    "labels": [
+                        "A",
+                        "B",
+                        "C",
+                        "D",
+                        "E"
+                    ],
+                    "type": "manual"
+                },
+                "score": {
+                    "formula": "{$extent}x{$severity}",
+                    "type": "automatic"
+                }
+            },
+            "structure": {
+                "score": {
+                    "formula": "{$extent}x{$severity}",
+                    "type": "automatic"
+                }
+            }
+        }
+    }
+}
