@@ -57,6 +57,11 @@ def edit_structure_type():
     
     #print(zones)
     
+    current_structure_type_json["zones"] = zones
+    current_app.config['STRUCTURE_TYPE_BASE'] = current_structure_type_json
+    
+    
+    
     return render_template("editstructuretypepage.html", zones=zones, route=route)
 
 
