@@ -19,15 +19,45 @@ def blah():
    
 
 #----------------------------------------------------------------------------------------------------
-@bp.route("/ims/edit-type")
+@bp.route("/ims/edit-type", methods=['GET', 'POST'])
 @authenticate_request("ims-test")
 def edit_structure_type():
     
-    zones = current_app.config['STRUCTURE_TYPE_BASE']["zones"]
+    route = "/ims/ims/edit-type"
+    current_structure_type_json = current_app.config['STRUCTURE_TYPE_BASE']
+    
+    zones = current_structure_type_json["zones"]
+    
+    if request.method == 'POST':
+        # Check which button was clicked
+        if 'add' in request.form:
+            # Add new item
+            new_zone = request.form.get('new_zone', '').strip()
+            if new_zone:
+                zones.append(new_zone)
+        
+        elif 'remove' in request.form:
+            # Remove item by index
+            zone_index = request.form.get('zone_index')
+            if zone_index is not None:
+                try:
+                    index = int(zone_index)
+                    if 0 <= index < len(zones):
+                        zones.pop(index)
+                except ValueError:
+                    pass
+        elif 'clear' in request.form:
+            zones.clear()
+        
+        # # Redirect to GET to prevent form resubmission
+        # return redirect(url_for('index'))
+    
+    # # GET request - display the list
+    # return render_template('index.html', items=items)
     
     #print(zones)
     
-    return render_template("editstructuretypepage.html", zones=zones)
+    return render_template("editstructuretypepage.html", zones=zones, route=route)
 
 
 
