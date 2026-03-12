@@ -38,12 +38,131 @@
 </div>
 
 <!-- ############################################################################################################ -->
+<!-- <br><br> -->
+<!-- ############################################################################################################ -->
+<!-- Sub-types list section -->
 
-<br><br>
+<div class="container">
+
+	<h2>Sub-types List:</h2>
+	
+	
+
+	<div class="row justify-content-center">
+		<div class="col-md-8 col-lg-6">
+			
+			<!-- Main Card -->
+			<div class="card shadow-sm border-0">
+				<div class="card-header bg-white py-3">
+					<h5 class="card-title mb-0 text-primary">
+						<i class="bi bi-plus-circle"></i>
+						Add New Sub-Type
+					</h5>
+				</div>
+				
+				<div class="card-body">
+					<!-- Add new sub-type form -->
+					<form method="POST" action="{{ route }}" class="mb-4">
+						<div class="input-group">
+							<input type="text" 
+								   class="form-control form-control-lg" 
+								   name="new_subtype" 
+								   placeholder="Enter Sub-Type name..." 
+								   required 
+								   autocomplete="off">
+							<button type="submit" 
+									name="add" 
+									class="btn btn-primary btn-lg">
+								<i class="bi bi-plus-lg"></i>
+								Add Sub-Type
+							</button>
+							
+							<input type="hidden" name="action" value="add">
+							<input type="hidden" name="list_id" value="subtype">
+						</div>
+					</form>
+
+					<!-- Sub-Types List -->
+					<div class="d-flex justify-content-between align-items-center mb-3">
+						<h6 class="text-secondary mb-0">
+							<i class="bi bi-list-ul"></i>
+							Sub-Type List:
+						</h6>
+						{% if current_structure_type_json["sub_types"] %}
+							<form method="POST" action="{{ route }}" class="m-0">
+								<button type="submit" 
+										name="clear"
+										class="btn btn-outline-danger btn-sm"
+										onclick="return confirm('Are you sure you want to clear all Sub-Types?')">
+									<i class="bi bi-trash"></i>
+									Clear All
+								</button>
+								<input type="hidden" name="action" value="clearAll">
+								<input type="hidden" name="list_id" value="subtype">
+							</form>
+						{% endif %}
+					</div>
+
+					<!-- Display Sub-Types list -->
+					{% if current_structure_type_json["sub_types"] %}
+						<div class="list-group">
+							{% for subtype in current_structure_type_json["sub_types"] %}
+								<div class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-3">
+									<div>
+										<span class="badge bg-secondary me-2">{{ loop.index }}</span>
+										<span class="fw-medium">{{ subtype["name"] }}</span>
+									</div>
+									<form method="POST" action="{{ route }}" class="m-0">
+										<input type="hidden" name="subtype_index" value="{{ loop.index0 }}">
+										<button type="submit" 
+												name="remove" 
+												class="btn btn-outline-danger btn-sm"
+												onclick="return confirm('Remove this Sub-Type?')">
+											<i class="bi bi-x-lg"></i>
+											Remove
+										</button>
+										<input type="hidden" name="action" value="remove">
+										<input type="hidden" name="list_id" value="subtype">
+									</form>
+								</div>
+							{% endfor %}
+						</div>
+						
+						<!-- Summary Badge -->
+						<div class="alert alert-light mt-3 mb-0 text-center" role="alert">
+							<i class="bi bi-info-circle"></i>
+							Total: <strong>{{ current_structure_type_json["sub_types"]|length }}</strong> Sub-type{% if current_structure_type_json["sub_types"]|length != 1 %}s{% endif %}
+						</div>
+						
+					{% else %}
+						<!-- Empty State -->
+						<div class="text-center py-5">
+							<i class="bi bi-inbox display-1 text-secondary opacity-50"></i>
+							<p class="text-secondary mt-3 mb-0">Your list is empty</p>
+							<p class="text-secondary small">Add some Sub-Types using the form above</p>
+						</div>
+					{% endif %}
+				</div>
+				
+				
+			</div>
+
+			<!-- Tips Card (optional) -->
+			<div class="card mt-3 border-0 bg-transparent">
+				<div class="card-body text-center text-secondary small">
+					<i class="bi bi-lightbulb"></i>
+					Tip: Click the buttons to manage your list. All changes are saved temporarily.
+				</div>
+			</div>
+			
+			
+		</div>
+	</div>
+</div>
 
 
 
-<br><br>
+
 
 <!-- ############################################################################################################ -->
 <!-- Zones list section -->
@@ -80,7 +199,7 @@
 									name="add" 
 									class="btn btn-primary btn-lg">
 								<i class="bi bi-plus-lg"></i>
-								Add zone
+								Add Zone
 							</button>
 							
 							<input type="hidden" name="action" value="add">
@@ -160,6 +279,8 @@
 					Tip: Click the buttons to manage your list. All changes are saved temporarily.
 				</div>
 			</div>
+			
+			
 		</div>
 	</div>
 </div>

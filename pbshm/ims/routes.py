@@ -65,6 +65,40 @@ def edit_structure_type():
             
             current_structure_type_json["descriptor"] = request.form['descriptor']
             current_structure_type_json["name"] = request.form['name']
+            
+        elif list_id == 'subtype':
+            
+            subtypes = current_structure_type_json["sub_types"]
+            
+            # Check which button was clicked
+            if 'add' in request.form:
+                # Add new item
+                new_subtype_name = request.form.get('new_subtype', '').strip()
+                
+                new_subtype = {"name":new_subtype_name,
+                # could make descriptor programatic
+                                "descriptor":""
+                                }
+                if new_subtype_name:
+                    subtypes.append(new_subtype)
+            
+            elif 'remove' in request.form:
+                # Remove item by index
+                subtypes_index = request.form.get('subtypes_index')
+                if subtypes_index is not None:
+                    try:
+                        index = int(subtypes_index)
+                        if 0 <= index < len(subtypes):
+                            subtypes.pop(index)
+                    except ValueError:
+                        pass
+            elif 'clear' in request.form:
+                subtypes.clear()
+                
+            # update the zones in app store
+            current_structure_type_json["sub_types"] = subtypes
+            
+            
         else:
             #except ValueError:
             print("No list ID detected.")
