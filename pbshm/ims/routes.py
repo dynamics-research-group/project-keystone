@@ -29,40 +29,57 @@ def edit_structure_type():
     zones = current_structure_type_json["zones"]
     
     if request.method == 'POST':
-        # Check which button was clicked
-        if 'add' in request.form:
-            # Add new item
-            new_zone = request.form.get('new_zone', '').strip()
-            if new_zone:
-                zones.append(new_zone)
         
-        elif 'remove' in request.form:
-            # Remove item by index
-            zone_index = request.form.get('zone_index')
-            if zone_index is not None:
-                try:
-                    index = int(zone_index)
-                    if 0 <= index < len(zones):
-                        zones.pop(index)
-                except ValueError:
-                    pass
-        elif 'clear' in request.form:
-            zones.clear()
+        #check from which section the button was clicked:
+        action = request.form.get('action')
+        list_id = request.form.get('list_id')
         
-        # # Redirect to GET to prevent form resubmission
-        # return redirect(url_for('index'))
+        if list_id == 'zones':
+        
+            # Check which button was clicked
+            if 'add' in request.form:
+                # Add new item
+                new_zone = request.form.get('new_zone', '').strip()
+                if new_zone:
+                    zones.append(new_zone)
+            
+            elif 'remove' in request.form:
+                # Remove item by index
+                zone_index = request.form.get('zone_index')
+                if zone_index is not None:
+                    try:
+                        index = int(zone_index)
+                        if 0 <= index < len(zones):
+                            zones.pop(index)
+                    except ValueError:
+                        pass
+            elif 'clear' in request.form:
+                zones.clear()
+                
+            # update the zones in app store
+            current_structure_type_json["zones"] = zones
+        
+        
+        
+        elif list_id == 'descriptors':
+            
+            current_structure_type_json["descriptor"] = request.form['descriptor']
+            current_structure_type_json["name"] = request.form['name']
+        else:
+            #except ValueError:
+            print("No list ID detected.")
+        
     
-    # # GET request - display the list
-    # return render_template('index.html', items=items)
-    
-    #print(zones)
-    
-    current_structure_type_json["zones"] = zones
+    # update current app store structure type
     current_app.config['STRUCTURE_TYPE_BASE'] = current_structure_type_json
     
     
     
-    return render_template("editstructuretypepage.html", zones=zones, route=route)
+    return render_template("editstructuretypepage.html",
+                            zones=zones, 
+                            route=route,
+                            current_structure_type_json = current_structure_type_json
+                            )
 
 
 

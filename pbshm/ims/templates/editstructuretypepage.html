@@ -1,68 +1,58 @@
 {% extends 'portal.html' %}
 {% block content %}
 
-<div class="form-container">
 
-	<h2>Personal Information Form</h2>
-	
-	<form action="/submit" method="POST">
-	
-		<div class="form-group">
-			<label for="name">Full Name:</label>
-			<input type="text" id="name" name="name" required placeholder="Enter your full name">
+<!-- ############################################################################################################ -->
+<!-- Descriptor, Name section -->
+
+<div class="container">
+	<div class="card shadow-sm mx-auto" style="max-width: 500px;">
+		<div class="card-header bg-primary text-white text-center">
+			<h4 class="mb-0">Structure Type Editor</h4>
 		</div>
+		<div class="card-body">
 		
-		<div class="form-group">
-			<label for="email">Email Address:</label>
-			<input type="email" id="email" name="email" required placeholder="Enter your email">
+			<form action="{{ route }}" method="POST">
+				<div class="mb-3">
+					<label class="form-label">Structure Type Name</label>
+					<input type="text" class="form-control" name="name" required
+					value="{{ current_structure_type_json['name'] if current_structure_type_json else '' }}"
+					>
+				</div>
+				
+				<div class="row mb-3">
+					<label class="form-label">Descriptor</label>
+					<input type="number" class="form-control" name="descriptor" required
+					value="{{ current_structure_type_json['descriptor'] if current_structure_type_json else '' }}"
+					>
+				</div>
+				
+				
+				<input type="hidden" name="list_id" value="descriptors">
+				<input type="hidden" name="action" value="update">
+				
+				<button type="submit" class="btn btn-primary w-100">Update</button>
+			</form>
 		</div>
-		
-		<div class="form-group">
-			<label for="age">Age:</label>
-			<input type="number" id="age" name="age" required min="1" max="120" placeholder="Enter your age">
-		</div>
-		
-		<div class="form-group">
-			<label for="city">City:</label>
-			<input type="text" id="city" name="city" required placeholder="Enter your city">
-		</div>
-		
-		<div class="form-group">
-			<label for="occupation">Occupation:</label>
-			<select id="occupation" name="occupation" required>
-				<option value="">Select occupation</option>
-				<option value="Student">Student</option>
-				<option value="Software Engineer">Software Engineer</option>
-				<option value="Teacher">Teacher</option>
-				<option value="Doctor">Doctor</option>
-				<option value="Artist">Artist</option>
-				<option value="Other">Other</option>
-			</select>
-		</div>
-		
-		<button type="submit" class="submit-btn">Submit</button>
-	</form>
+	</div>
 </div>
+
+<!-- ############################################################################################################ -->
 
 <br><br>
 
-<div class="form-container">
-	<h2>TEST!</h2>
-		<ul>
-			{% for zone in zones %}
-				<li>
-					{{ zone }}
-				</li>
-			{% endfor %}
-		</ul>
-	</form>
-</div>
+
 
 <br><br>
+
+<!-- ############################################################################################################ -->
+<!-- Zones list section -->
 
 <div class="container">
 
-	<h2>List TEST 2!</h2>
+	<h2>Zones List:</h2>
+	
+	
 
 	<div class="row justify-content-center">
 		<div class="col-md-8 col-lg-6">
@@ -92,6 +82,9 @@
 								<i class="bi bi-plus-lg"></i>
 								Add zone
 							</button>
+							
+							<input type="hidden" name="action" value="add">
+							<input type="hidden" name="list_id" value="zones">
 						</div>
 					</form>
 
@@ -110,6 +103,8 @@
 									<i class="bi bi-trash"></i>
 									Clear All
 								</button>
+								<input type="hidden" name="action" value="clearAll">
+								<input type="hidden" name="list_id" value="zones">
 							</form>
 						{% endif %}
 					</div>
@@ -132,6 +127,8 @@
 											<i class="bi bi-x-lg"></i>
 											Remove
 										</button>
+										<input type="hidden" name="action" value="remove">
+										<input type="hidden" name="list_id" value="zones">
 									</form>
 								</div>
 							{% endfor %}
@@ -153,23 +150,7 @@
 					{% endif %}
 				</div>
 				
-				<!-- Card Footer with Tips -->
-				<div class="card-footer bg-white py-3">
-					<div class="row g-2">
-						<div class="col-6">
-							<div class="d-flex align-items-center text-secondary small">
-								<i class="bi bi-plus-circle-fill text-success me-2"></i>
-								Add zones
-							</div>
-						</div>
-						<div class="col-6">
-							<div class="d-flex align-items-center text-secondary small">
-								<i class="bi bi-x-circle-fill text-danger me-2"></i>
-								Remove zones
-							</div>
-						</div>
-					</div>
-				</div>
+				
 			</div>
 
 			<!-- Tips Card (optional) -->
@@ -182,5 +163,6 @@
 		</div>
 	</div>
 </div>
+<!-- ############################################################################################################ -->
 
 {% endblock %}
