@@ -84,10 +84,10 @@ def edit_structure_type():
             
             elif 'remove' in request.form:
                 # Remove item by index
-                subtypes_index = request.form.get('subtypes_index')
-                if subtypes_index is not None:
+                subtype_index = request.form.get('subtype_index')
+                if subtype_index is not None:
                     try:
-                        index = int(subtypes_index)
+                        index = int(subtype_index)
                         if 0 <= index < len(subtypes):
                             subtypes.pop(index)
                     except ValueError:
