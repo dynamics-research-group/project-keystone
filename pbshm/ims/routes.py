@@ -97,7 +97,73 @@ def edit_structure_type():
                 
             # update the zones in app store
             current_structure_type_json["sub_types"] = subtypes
+        
+        elif list_id == 'metadata':
             
+            metadata = current_structure_type_json["metadata"]
+            
+            # Check which button was clicked
+            if 'add' in request.form:
+                # Add new item
+                new_metadata_key = request.form.get('metadata_key', '').strip()
+                new_metadata_label = request.form.get('metadata_label', '').strip()
+                
+                new_metadata_selected_type = request.form.get('metadata_selected_option')
+                is_required = request.form.get('metadata_is_required')
+                
+                #print(f"Selected option: {new_metadata_selected_type}")
+                if is_required:
+                    # Checkbox was checked
+                    #print(f"Checkbox is checked with value: {is_required}")
+                    required_status = True
+                else:
+                    # Checkbox was unchecked
+                    #print("Checkbox is unchecked")
+                    required_status = False
+                
+                
+                # matching existing internal style
+                metadata_type_switch = {
+                    "1": "field",
+                    "2": "dropdown",
+                    "3": "checkbox",
+                    "4": "multiline",
+                }
+                
+                metadata_type_name = metadata_type_switch.get(new_metadata_selected_type,"Invalid type?!")
+                
+                
+                new_metadata = {
+                                "key":new_metadata_key,
+                                "label":new_metadata_label,
+                                "type":metadata_type_name,
+                                "required":required_status
+                                }
+                
+                # if type == dropdown, then initilise values list
+                if metadata_type_name == metadata_type_switch["2"]: 
+                    new_metadata["values"] = []
+                                
+                # add new metadata to local list
+                if new_metadata_key and new_metadata_label:
+                    metadata.append(new_metadata)
+            
+            # elif 'remove' in request.form:
+                # # Remove item by index
+                # subtype_index = request.form.get('subtype_index')
+                # if subtype_index is not None:
+                    # try:
+                        # index = int(subtype_index)
+                        # if 0 <= index < len(subtypes):
+                            # subtypes.pop(index)
+                    # except ValueError:
+                        # pass
+            # elif 'clear' in request.form:
+                # subtypes.clear()
+                
+            # # update the zones in app store
+            # current_structure_type_json["sub_types"] = subtypes
+        
             
         else:
             #except ValueError:
