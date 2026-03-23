@@ -166,6 +166,43 @@ def edit_structure_type():
             elif 'clear' in request.form:
                 metadata.clear()
                 
+                
+            elif action == "remove_dropdown_value":
+                # Remove item by index
+                metadata_index = request.form.get('metadata_index')
+                value_index = request.form.get('value_index')
+                #valueRemove = request.form.get('dropdown_value')
+                
+                #print(f"MetaData  index: {metadata_index}")
+                #print(f"Value to be Remove index: {value_index}")
+                
+                if metadata_index is not None:
+                    try:
+                        metadata_index_int = int(metadata_index)
+                        value_index_int = int(value_index)
+                        if 0 <= metadata_index_int < len(metadata):
+                            if 0 <= value_index_int < len(metadata[metadata_index_int]):
+                                metadata[metadata_index_int]["values"].pop(value_index_int)
+                    except ValueError:
+                        pass
+            
+            elif action == "add_dropdown_value":
+                
+                metadata_index = request.form.get('metadata_index')
+                
+                new_metadata_value = request.form.get('new_dropdown_value'+metadata_index, '').strip()
+                
+                print(f"MetaData  index: {metadata_index}")
+                print(f"Value to be added: {new_metadata_value}")
+                
+                if metadata_index is not None:
+                    try:
+                        metadata_index_int = int(metadata_index)
+                        if 0 <= metadata_index_int < len(metadata):
+                            metadata[metadata_index_int]["values"].append(new_metadata_value)
+                    except ValueError:
+                        pass
+                
             # update the zones in app store
             current_structure_type_json["metadata"] = metadata
         
