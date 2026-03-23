@@ -148,21 +148,26 @@ def edit_structure_type():
                 if new_metadata_key and new_metadata_label:
                     metadata.append(new_metadata)
             
-            # elif 'remove' in request.form:
-                # # Remove item by index
-                # subtype_index = request.form.get('subtype_index')
-                # if subtype_index is not None:
-                    # try:
-                        # index = int(subtype_index)
-                        # if 0 <= index < len(subtypes):
-                            # subtypes.pop(index)
-                    # except ValueError:
-                        # pass
-            # elif 'clear' in request.form:
-                # subtypes.clear()
+            #elif 'remove' in request.form:
+            elif action == "remove":
                 
-            # # update the zones in app store
-            # current_structure_type_json["sub_types"] = subtypes
+                # Remove item by index
+                metadata_index = request.form.get('metadata_index')
+                
+                #print(f"Remove index: {metadata_index}")
+                
+                if metadata_index is not None:
+                    try:
+                        index = int(metadata_index)
+                        if 0 <= index < len(metadata):
+                            metadata.pop(index)
+                    except ValueError:
+                        pass
+            elif 'clear' in request.form:
+                metadata.clear()
+                
+            # update the zones in app store
+            current_structure_type_json["metadata"] = metadata
         
             
         else:
