@@ -296,7 +296,7 @@
 	
 
 	<div class="row justify-content-center">
-		<div class="col-md-8 col-lg-6">
+		<div class="col-auto">
 			
 			<!-- Main Card -->
 			<div class="card shadow-sm border-0">
@@ -383,49 +383,86 @@
 
 					<!-- Display MetaData list -->
 					{% if current_structure_type_json["metadata"] %}
-						<div class="list-group">
-							{% for metadata in current_structure_type_json["metadata"] %}
-								<div class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-3">
-									<div>
-										<span class="badge bg-secondary me-2">{{ loop.index }}</span>
-										<span class="fw-medium me-3">{{ metadata["key"] }}</span>
-										<span class="fw-medium me-3">{{ metadata["label"] }}</span>
-										<span class="fw-medium me-3">{{ metadata["type"] }}</span>
-										
-										
-										{% if metadata["required"] %}
-											<span class="badge bg-danger me-2">Required</span>
-										{% else %}
-											<span class="badge bg-secondary me-2">Optional</span>
-										{% endif %}
-										
-										{% if metadata["type"] == "dropdown" %}
-										
-										{% endif %}
-										
-									</div>
-									<form method="POST" action="{{ route }}" class="m-0">
-										<input type="hidden" name="metadata_index" value="{{ loop.index0 }}">
-										<button type="submit" 
-												name="remove" 
-												class="btn btn-outline-danger btn-sm"
-												onclick="return confirm('Remove this Sub-Type?')">
-											<i class="bi bi-x-lg"></i>
-											Remove
-										</button>
-										<input type="hidden" name="action" value="remove">
-										<input type="hidden" name="list_id" value="metadata">
-									</form>
-								</div>
-							{% endfor %}
+						<div class="table-responsive">
+							<table class="table table-hover align-middle">
+								<thead class="table-light">
+									<tr>
+										<th>#</th>
+										<th>Key</th>
+										<th>Label</th>
+										<th>Type</th>
+										<th>Required</th>
+										<th>Values</th>
+										<th>Actions</th>
+									</tr>
+								</thead>
+								<tbody>
+									{% for metadata in current_structure_type_json["metadata"] %}
+										<tr>
+											<td>
+												<span class="badge bg-secondary">{{ loop.index }}</span>
+											</td>
+											<td>
+												<code class="fw-medium">{{ metadata["key"] }}</code>
+											</td>
+											<td>
+												{{ metadata["label"] }}
+											</td>
+											<td>
+												{% if metadata["type"] == "dropdown" %}
+													<span class="badge bg-info text-dark">dropdown</span>
+												{% elif metadata["type"] == "text" %}
+													<span class="badge bg-secondary">text</span>
+												{% elif metadata["type"] == "number" %}
+													<span class="badge bg-success">number</span>
+												{% else %}
+													<span class="badge bg-light text-dark">{{ metadata["type"] }}</span>
+												{% endif %}
+											</td>
+											<td>
+												{% if metadata["required"] %}
+													<span class="badge bg-danger">Required</span>
+												{% else %}
+													<span class="badge bg-secondary">Optional</span>
+												{% endif %}
+											</td>
+											<td>
+												{% if metadata["type"] == "dropdown" and metadata["values"] %}
+													{% for value in metadata["values"] %}
+														<span class="badge bg-light text-dark border me-1">{{ value }}</span>
+														{%- if not loop.last %}, {% endif %}
+													{% endfor %}
+												{% elif metadata["type"] == "dropdown" %}
+													<span class="text-muted fst-italic">No values set</span>
+												{% else %}
+													<span class="text-muted">—</span>
+												{% endif %}
+											</td>
+											<td>
+												<form method="POST" action="{{ route }}" class="d-inline">
+													<input type="hidden" name="metadata_index" value="{{ loop.index0 }}">
+													<input type="hidden" name="action" value="remove">
+													<input type="hidden" name="list_id" value="metadata">
+													<button type="submit" 
+															class="btn btn-outline-danger btn-sm"
+															onclick="return confirm('Remove this MetaData?')">
+														<i class="bi bi-trash"></i>
+														Remove
+													</button>
+												</form>
+											</td>
+										</tr>
+									{% endfor %}
+								</tbody>
+							</table>
+							
+							<!-- Summary Badge -->
+							<div class="alert alert-light mt-3 mb-0 text-center" role="alert">
+								<i class="bi bi-info-circle"></i>
+								Total: <strong>{{ current_structure_type_json["metadata"]|length }}</strong> 
+								MetaData {{ 'Item' if current_structure_type_json["metadata"]|length == 1 else 'Items' }}
+							</div>
 						</div>
-						
-						<!-- Summary Badge -->
-						<div class="alert alert-light mt-3 mb-0 text-center" role="alert">
-							<i class="bi bi-info-circle"></i>
-							Total: <strong>{{ current_structure_type_json["metadata"]|length }}</strong> MetaData{% if current_structure_type_json["metadata"]|length != 1 %}s{% endif %}
-						</div>
-						
 					{% else %}
 						<!-- Empty State -->
 						<div class="text-center py-5">
