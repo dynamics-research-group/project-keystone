@@ -426,18 +426,55 @@
 													<span class="badge bg-secondary">Optional</span>
 												{% endif %}
 											</td>
-											<td>
-												{% if metadata["type"] == "dropdown" and metadata["values"] %}
-													{% for value in metadata["values"] %}
-														<span class="badge bg-light text-dark border me-1">{{ value }}</span>
-														{%- if not loop.last %}, {% endif %}
-													{% endfor %}
-												{% elif metadata["type"] == "dropdown" %}
-													<span class="text-muted fst-italic">No values set</span>
+											<td class="dropdown-values-cell">
+												{% if metadata["type"] == "dropdown" %}
+													<div class="dropdown-values-container">
+														<!-- Existing values list with remove buttons -->
+														{% if metadata["values"] %}
+															<ul class="list-unstyled mb-2" style="min-width: 150px;">
+																{% for value in metadata["values"] %}
+																	<li class="mb-2 d-flex align-items-center justify-content-between border-bottom pb-1">
+																		<span class="badge bg-light text-dark border me-2" style="flex: 1; text-align: left;">
+																			{{ value }}
+																		</span>
+																		<form method="POST" action="{{ route }}" class="m-0">
+																			<input type="hidden" name="metadata_index" value="{{ loop.index0 }}">
+																			<input type="hidden" name="dropdown_value" value="{{ value }}">
+																			<input type="hidden" name="action" value="remove_dropdown_value">
+																			<input type="hidden" name="list_id" value="metadata">
+																			<button type="submit" 
+																					class="btn btn-sm btn-outline-danger"
+																					onclick="return confirm('Remove value "{{ value }}"?')">
+																				<i class="bi bi-trash"></i> Remove
+																			</button>
+																		</form>
+																	</li>
+																{% endfor %}
+															</ul>
+														{% else %}
+															<div class="text-muted fst-italic small mb-2">No values set</div>
+														{% endif %}
+														
+														<!-- Add new value form -->
+														<form method="POST" action="{{ route }}" class="d-flex align-items-center gap-1 mt-2">
+															<input type="hidden" name="metadata_index" value="{{ loop.index0 }}">
+															<input type="hidden" name="action" value="add_dropdown_value">
+															<input type="hidden" name="list_id" value="metadata">
+															<input type="text" 
+																   name="new_dropdown_value" 
+																   class="form-control form-control-sm" 
+																   placeholder="New value"
+																   required
+																   style="width: 150px;">
+															<button type="submit" class="btn btn-outline-success btn-sm">
+																<i class="bi bi-plus"></i> Add
+															</button>
+														</form>
+													</div>
 												{% else %}
 													<span class="text-muted">—</span>
 												{% endif %}
-											</td>
+</td>
 											<td>
 												<form method="POST" action="{{ route }}" class="d-inline">
 													<input type="hidden" name="metadata_index" value="{{ loop.index0 }}">
