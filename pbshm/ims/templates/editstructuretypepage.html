@@ -339,10 +339,18 @@
 								<div class="mb-3">
 									<label for="option" class="form-label">Choose an option:</label>
 									<select class="form-select form-select-lg" id="option" name="metadata_selected_option">
-										<option value="1">Text Field</option>
-										<option value="2">Dropdown List</option>
-										<option value="3">Checkbox</option>
-										<option value="4">Multiline</option>
+									
+									
+										<!-- <option value="1">Text Field</option> -->
+										<!-- <option value="2">Dropdown List</option> -->
+										<!-- <option value="3">Checkbox</option> -->
+										<!-- <option value="4">Multiline</option> -->
+										
+										{% for value, names in metadata_type_switch.items() %}
+											<option value="{{ value }}">{{ names[1] }}</option>
+										{% endfor %}
+										
+										
 									</select>
 								</div>
 								

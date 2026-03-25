@@ -23,6 +23,20 @@ def blah():
 @authenticate_request("ims-test")
 def edit_structure_type():
     
+    
+    # dictionary contain names used internally and on page for metadata types
+    metadata_type_switch = {
+        "1": ["field","Text Field"],
+        "2": ["numeric","Numeric"],
+        "3": ["dropdown","Dropdown List"],
+        "4": ["bool","Boolean"],
+        "5": ["multiline","Multiline"],
+        "6": ["date","Date"],
+        "7": ["checkboxes","Checkboxes"],
+    }
+    
+    
+    
     route = "/ims/ims/edit-type"
     current_structure_type_json = current_app.config['STRUCTURE_TYPE_BASE']
     
@@ -122,15 +136,9 @@ def edit_structure_type():
                     required_status = False
                 
                 
-                # matching existing internal style
-                metadata_type_switch = {
-                    "1": "field",
-                    "2": "dropdown",
-                    "3": "checkbox",
-                    "4": "multiline",
-                }
                 
-                metadata_type_name = metadata_type_switch.get(new_metadata_selected_type,"Invalid type?!")
+                
+                metadata_type_name = metadata_type_switch.get(new_metadata_selected_type,"Invalid type?!")[0]
                 
                 
                 new_metadata = {
@@ -141,7 +149,7 @@ def edit_structure_type():
                                 }
                 
                 # if type == dropdown, then initilise values list
-                if metadata_type_name == metadata_type_switch["2"]: 
+                if metadata_type_name == metadata_type_switch["2"][0]: 
                     new_metadata["values"] = []
                                 
                 # add new metadata to local list
@@ -221,7 +229,8 @@ def edit_structure_type():
     return render_template("editstructuretypepage.html",
                             zones=zones, 
                             route=route,
-                            current_structure_type_json = current_structure_type_json
+                            current_structure_type_json = current_structure_type_json,
+                            metadata_type_switch=metadata_type_switch
                             )
 
 
