@@ -192,8 +192,9 @@ def edit_structure_type():
                 
                 new_metadata_value = request.form.get('new_dropdown_value'+metadata_index, '').strip()
                 
-                print(f"MetaData  index: {metadata_index}")
-                print(f"Value to be added: {new_metadata_value}")
+                #print(f"MetaData  retrieval: {'new_dropdown_value'+metadata_index}")
+                #print(f"MetaData  index: {metadata_index}")
+                #print(f"Value to be added: {new_metadata_value}")
                 
                 if metadata_index is not None:
                     try:
