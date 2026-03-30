@@ -488,6 +488,14 @@
 														{% endif %}
 													</td>
 													<td>
+														<button type="button"
+																class="btn btn-primary btn-sm edit-btn"
+																data-bs-toggle="modal"
+																data-bs-target="#editModal"
+																data-bs-metadata='{{ metadata | tojson }}'
+																>
+															Edit
+														</button>
 														<form method="POST" action="{{ route }}" class="d-inline">
 															<input type="hidden" name="metadata_index" value="{{ loop.index0 }}">
 															<input type="hidden" name="action" value="remove">
@@ -542,4 +550,114 @@
 	</div>
 </div>
 
+<!-- #################################################################################################################### -->
+<!-- MetaData edit model popup -->
+<!-- #################################################################################################################### -->
+
+
+
+<div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="editModalLabel">Edit MetaData Entry</h1>
+                
+            </div>
+            <div class="modal-body">
+			
+                <!-- Your edit form -->
+                <form id="editForm" method="post" action="{{ route }}">
+                    <!-- <input type="hidden" id="item-id" name="id"> -->
+					
+					<!-- Key - not editable -->
+					<div class="mb-3">
+						<label for="metadata-key" class="form-label">Key:</label>
+						<br>
+                        <code class="fw-medium" id="metadata-key">
+                    </div>
+					
+					<!-- Label -->
+                    <div class="mb-3">
+                        <label for="metadata-label" class="form-label">Label:</label>
+                        <input type="text" class="form-control" id="metadata-label" name="label">
+                    </div>
+					
+					<!-- Type (since not editable, not a drop down -->
+                    <div class="mb-3">
+                        <label  class="form-label"  >Type:</label>
+						<label for="metadata-type" class="form-text" id="metadata-type" name="type">
+                        
+                    </div>
+					
+
+					
+					<!-- Checkbox -->
+					<div class="mb-3">
+						<!-- <input class="form-check-input" type="checkbox" value="required" id="metadata_required" name="metadata_is_required" checked> -->
+						<label class="form-label" >
+							Required: 
+						</label>
+						<code class="fw-medium" id="metadata-required">
+					</div>
+					
+					
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-primary">Save changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+<!-- #################################################################################################################### -->
+<!-- MetaData edit model script -->
+<!-- #################################################################################################################### -->
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Minimal JavaScript -->
+<script>
+	// Wait for the DOM to be fully loaded
+	document.addEventListener('DOMContentLoaded', function() {
+		// Get the modal element
+		const editModal = document.getElementById('editModal');
+
+		// Add event listener for when the modal is about to be shown
+		editModal.addEventListener('show.bs.modal', function(event) {
+			// The button that triggered the modal
+			const button = event.relatedTarget;
+
+			// Extract data from the button's data-bs-* attributes
+			//const id = button.getAttribute('data-bs-id');
+			
+			//console.log("blah");
+			
+			// Parse the JSON data from the data-bs-user attribute
+			const metaData = JSON.parse(button.getAttribute('data-bs-metadata'));
+			
+			
+			// Find the input fields inside the modal and update their values
+			const modal_Label_Key = editModal.querySelector('#metadata-key');
+			const modal_InputLabel = editModal.querySelector('#metadata-label');
+			const modal_Label_Type = editModal.querySelector('#metadata-type');
+			const modal_Label_Required = editModal.querySelector('#metadata-required');
+
+			modal_Label_Key.textContent  = metaData.key;
+			modal_InputLabel.value = metaData.label;
+			modal_Label_Type.textContent = metaData.type;
+			if(metaData.required){
+				modal_Label_Required.textContent = "True"
+			}
+			else{
+				modal_Label_Required.textContent = "False"
+			}
+		});
+	});
+</script>
+
+
+<!-- #################################################################################################################### -->
 {% endblock %}
