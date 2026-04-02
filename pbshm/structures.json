@@ -1,5 +1,6 @@
 {
     "descriptor": "1",
+	"type" : "structure",
     "name": "bridge",
     "sub_types": [
         {

@@ -2,6 +2,8 @@ from flask import Blueprint, request, render_template, jsonify, current_app
 
 from pbshm.authentication import authenticate_request
 
+from pbshm.resources import config_collection, structure_asset_collection, structure_inspection_collection, structure_works_collection
+
 #Create the IMS Blueprint
 bp = Blueprint(
     "ims",
@@ -19,6 +21,44 @@ def blah():
    
 
 #----------------------------------------------------------------------------------------------------
+@bp.route("/ims/list-page")
+@authenticate_request("ims-test")
+def list_page():
+    
+    
+    configCollection = config_collection()
+    names = []
+    
+    sturturesList = configCollection.aggregate([
+        # stage 1 match/find type = structure
+        {
+            "$match": { "type":"structure" }
+        },
+        #stage 2 project/filter for id,name
+        {
+            "$project": {
+                "name" : 1,
+                #"_id" : 1
+            }
+        }
+    
+    ])
+    
+    # sturturesList = configCollection.find({}, {"name": 1})
+
+    
+    for structure in sturturesList:
+        structureName = structure["name"]
+        names.append (structureName)
+        #print(structureName)
+    
+    
+    
+    return render_template("liststruturetypes.html", names=names)
+   
+
+#----------------------------------------------------------------------------------------------------
+
 @bp.route("/ims/edit-type", methods=['GET', 'POST'])
 @authenticate_request("ims-test")
 def edit_structure_type():

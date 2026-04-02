@@ -26,10 +26,15 @@ def create_app(test_config=None):
             "modules":{
                 "IMS" : "ims.blah",
                 "IMS Edit type" : "ims.edit_structure_type",
+                "IMS List type" : "ims.list_page",
                 "Help": "layout.home"
             }
         },
-        TESTING= False 
+        TESTING= False,
+        CONFIG_COLLECTION = "ims_config",
+        STRUCTURE_ASSET_COLLECTION = "ims_asset",
+        STRUCTURE_INSPECTION_COLLECTION = "ims_inspection",
+        STRUCTURE_WORKS_COLLECTION = "ims_works"
         
         
         
