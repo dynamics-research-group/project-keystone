@@ -251,6 +251,20 @@ def edit_structure_type():
                             metadata[metadata_index_int]["values"].append(new_metadata_value)
                     except ValueError:
                         pass
+                        
+            elif action == "update":
+                
+                print("update")
+                new_metadata_label = request.form.get('metadata_label_update', '').strip()
+                metadata_index = request.form.get('metadata_index_update', '').strip()
+                try:
+                    metadata_index_int = int(metadata_index)
+                    if 0 <= metadata_index_int < len(metadata):
+                        metadata[metadata_index_int]["label"] = new_metadata_label
+                except ValueError:
+                    pass
+                
+                
                 
             # update the zones in app store
             current_structure_type_json["metadata"] = metadata

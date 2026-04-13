@@ -493,6 +493,7 @@
 																data-bs-toggle="modal"
 																data-bs-target="#editModal"
 																data-bs-metadata='{{ metadata | tojson }}'
+																data-bs-index='{{ loop.index0 }}'
 																>
 															Edit
 														</button>
@@ -568,6 +569,10 @@
                 <!-- Your edit form -->
                 <form id="editForm" method="post" action="{{ route }}">
                     <!-- <input type="hidden" id="item-id" name="id"> -->
+					<input type="hidden" name="action" value="update">
+					<input type="hidden" name="list_id" value="metadata">
+					<!-- Hidden field for index -->
+					<input type="hidden" id="itemIndex" name="metadata_index_update" value="">
 					
 					<!-- Key - not editable -->
 					<div class="mb-3">
@@ -579,7 +584,7 @@
 					<!-- Label -->
                     <div class="mb-3">
                         <label for="metadata-label" class="form-label">Label:</label>
-                        <input type="text" class="form-control" id="metadata-label" name="label">
+                        <input type="text" class="form-control" id="metadata-label" name="metadata_label_update">
                     </div>
 					
 					<!-- Type (since not editable, not a drop down -->
@@ -631,6 +636,8 @@
 			// Extract data from the button's data-bs-* attributes
 			//const id = button.getAttribute('data-bs-id');
 			
+			const index = button.getAttribute('data-bs-index');
+			
 			//console.log("blah");
 			
 			// Parse the JSON data from the data-bs-user attribute
@@ -642,6 +649,13 @@
 			const modal_InputLabel = editModal.querySelector('#metadata-label');
 			const modal_Label_Type = editModal.querySelector('#metadata-type');
 			const modal_Label_Required = editModal.querySelector('#metadata-required');
+			
+			// Update the hidden field in the modal
+			const hiddenInput = editModal.querySelector('#itemIndex');
+			hiddenInput.value = index;
+
+			// Optional: You can also update other fields based on the index
+			console.log('Selected item index:', index);
 
 			modal_Label_Key.textContent  = metaData.key;
 			modal_InputLabel.value = metaData.label;
