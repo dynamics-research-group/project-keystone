@@ -4,6 +4,8 @@ from pbshm.authentication import authenticate_request
 
 from pbshm.resources import config_collection, structure_asset_collection, structure_inspection_collection, structure_works_collection
 
+from bson import ObjectId
+
 #Create the IMS Blueprint
 bp = Blueprint(
     "ims",
@@ -27,7 +29,8 @@ def list_page():
     
     
     configCollection = config_collection()
-    names = []
+    data = []
+    
     
     sturturesList = configCollection.aggregate([
         # stage 1 match/find type = structure
@@ -48,20 +51,54 @@ def list_page():
 
     
     for structure in sturturesList:
-        structureName = structure["name"]
-        names.append (structureName)
+        
+        data.append ( { "id":structure["_id"],"name":structure["name"] } )
         #print(structureName)
     
     
     
-    return render_template("liststruturetypes.html", names=names)
+    return render_template("liststruturetypes.html", data=data)
    
 
 #----------------------------------------------------------------------------------------------------
+def get_structure_type_jsonData(id):
+    
+    configCollection = config_collection()
+    
+    query_filter = {"_id": ObjectId(id)}
+    
+    strutureType = configCollection.find_one(query_filter)
+    
+    #error checking needed.
+    
+    return strutureType
 
-@bp.route("/ims/edit-type", methods=['GET', 'POST'])
+
+
+#----------------------------------------------------------------------------------------------------
+def write_structure_type_jsonData(id, structureType):
+    
+    configCollection = config_collection()
+    
+    #query_filter = {"_id": ObjectId(id)}
+    #strutureType = configCollection.find_one(query_filter)
+    
+    #error checking needed.
+    
+    configCollection.update_one(
+        {"_id": ObjectId(id)},  # Filter to find the document
+        {"$set": structureType}                # Update operation
+    )
+    
+    
+
+
+
+#----------------------------------------------------------------------------------------------------
+
+@bp.route("/ims/edit-type/<id>", methods=['GET', 'POST'])
 @authenticate_request("ims-test")
-def edit_structure_type():
+def edit_structure_type(id):
     
     
     # dictionary contain names used internally and on page for metadata types
@@ -77,8 +114,9 @@ def edit_structure_type():
     
     
     
-    route = "/ims/ims/edit-type"
-    current_structure_type_json = current_app.config['STRUCTURE_TYPE_BASE']
+    route = "/ims/ims/edit-type/" + str(id)
+    #current_structure_type_json = current_app.config['STRUCTURE_TYPE_BASE']
+    current_structure_type_json = get_structure_type_jsonData(id)
     
     zones = current_structure_type_json["zones"]
     
@@ -276,7 +314,8 @@ def edit_structure_type():
         
     
     # update current app store structure type
-    current_app.config['STRUCTURE_TYPE_BASE'] = current_structure_type_json
+    #current_app.config['STRUCTURE_TYPE_BASE'] = current_structure_type_json
+    write_structure_type_jsonData(id, current_structure_type_json)
     
     
     

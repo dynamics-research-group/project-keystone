@@ -2,11 +2,32 @@
 {% block content %}
 
 
-{% for name in names %}
 
-<li> {{ name }} </li>
 
-{% endfor %}
+<!-- <li> {{ name }} </li> -->
+
+
+
+
+<table>
+    <thead>
+        <tr>
+            <td>Name</td>
+        </tr>
+    </thead>
+    <tbody>
+		{% for entity in data %}
+        <tr>
+			<td>
+				<a href="{{ url_for('ims.edit_structure_type',id=entity["id"]) }}">
+				
+					{{ entity["name"] }}
+				</a>
+			</td>
+		</tr>
+		{% endfor %}
+    </tbody>
+</table>
 
 
 

@@ -13,8 +13,8 @@ def create_app(test_config=None):
     
     #temporary load structure type json file, will be loaded from the database at later time.
     #structures.json
-    with open('pbshm/structures.json', 'r') as f:
-        app.config['STRUCTURE_TYPE_BASE'] = json.load(f)
+    #with open('pbshm/structures.json', 'r') as f:
+    #    app.config['STRUCTURE_TYPE_BASE'] = json.load(f)
     
 
     # Load Configuration
@@ -25,7 +25,7 @@ def create_app(test_config=None):
         NAVIGATION={
             "modules":{
                 "IMS" : "ims.blah",
-                "IMS Edit type" : "ims.edit_structure_type",
+                
                 "IMS List type" : "ims.list_page",
                 "Help": "layout.home"
             }
