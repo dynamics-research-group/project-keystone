@@ -487,6 +487,25 @@
 																
 															</div>
 														
+														{% elif metadata["type"] == "date" %}
+															<div class="date-values-container">
+																<!-- Existing values list  -->
+																{% if metadata["values"] %}
+																	 {% if metadata["values"]|length > 0 %}  <!--not sure this always works unless initialised properly -->
+																		<ul class="list-unstyled mb-2" style="min-width: 150px;">
+																			<li>date format : {{ metadata["values"][0] }}</li>
+																		</ul>
+																	{% else %}
+																		<p>No data available</p>
+																	{% endif %}
+																{% else %}
+																	<p>No data available</p>
+																{% endif %}
+																																
+																 <!-- Add new value form --> 
+																
+															</div>
+														
 														{% else %}
 															<span class="text-muted">—</span>
 														{% endif %}
@@ -682,6 +701,22 @@
 				
 				</div>
 				
+				<div class="mb-3" id="dateFormatContainer" >
+				
+				  <div class="mb-3">
+					<label for="date_format" class="form-label">Date Format</label>
+					<input type="text" 
+						   class="form-control" 
+						   id="date_format" 
+						   name="date_format" 
+						   placeholder="e.g. dd/mm/yy ToBe decided"
+						   required>
+					<div class="form-text">Specify the Date format (required).</div>
+				  </div>
+				  
+				
+				</div>
+				
 				
 				<div class="modal-footer">
 					<input type="hidden" name="action" value="update">
@@ -740,36 +775,71 @@
 			
 			const dropdownContainer = document.getElementById('dropdownItemsContainer');
 			const numericContainer = document.getElementById('numericItemsContainer');
+			const dateFormatContainer = document.getElementById('dateFormatContainer');
 			const dropdownList = document.getElementById('dropdownItemsList');
 			
 			// clear of previous content
 			dropdownList.innerHTML = '';
 			
+			
+			if (metaData.type === 'date'){
+			
+				// Show dropdown container
+				dateFormatContainer.style.display = 'block';
+				
+				// pop up late the pop up values
+				const modal_DateFormatValue = editModal.querySelector('#date_format');
+
+				
+				if (metaData.values && metaData.values.length > 0)
+					modal_DateFormatValue.value = metaData.values[0]
+
+				modal_DateFormatValue.setAttribute('required', '');
+				
+			}// end if type = numeric
+			else{
+			
+				// pop up late the pop up values
+				const modal_DateFormatValue = editModal.querySelector('#date_format');
+			
+				modal_DateFormatValue.removeAttribute('required');
+			
+				dateFormatContainer.style.display = 'none';
+			}
 						
 			if (metaData.type === 'numeric'){
 			
 				// Show dropdown container
 				numericContainer.style.display = 'block';
 				
+				// pop up late the pop up values
 				const modal_minValue = editModal.querySelector('#minValue');
 				const modal_maxValue = editModal.querySelector('#maxValue');
 				const modal_unitValue = editModal.querySelector('#unit');
 				
+				if (metaData.values && metaData.values.length > 0){
+					modal_minValue.value = metaData.values[0]
+					modal_maxValue.value = metaData.values[1]
+					modal_unitValue.value = metaData.values[2]
+				}
 				
-				modal_minValue.value = metaData.values[0]
-				modal_maxValue.value = metaData.values[1]
-				modal_unitValue.value = metaData.values[2]
-				
-				
-				
-				
-				
-				
-				
+				modal_minValue.setAttribute('required', '');
+				modal_maxValue.setAttribute('required', '');
+				modal_unitValue.setAttribute('required', '');
 				
 				
 			}// end if type = numeric
 			else{
+			
+				// pop up late the pop up values
+				const modal_minValue = editModal.querySelector('#minValue');
+				const modal_maxValue = editModal.querySelector('#maxValue');
+				const modal_unitValue = editModal.querySelector('#unit');
+				
+				modal_minValue.removeAttribute('required');
+				modal_maxValue.removeAttribute('required');
+				modal_unitValue.removeAttribute('required');
+			
 				numericContainer.style.display = 'none';
 			}
 			

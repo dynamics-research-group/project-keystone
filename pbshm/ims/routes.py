@@ -230,8 +230,8 @@ def edit_structure_type(id):
                                 }
                 
                 # if type == dropdown, then initilise values list
-                if metadata_type_name == metadata_type_switch["2"][0]: 
-                    new_metadata["values"] = []
+                #if metadata_type_name == metadata_type_switch["2"][0]: 
+                new_metadata["values"] = []
                                 
                 # add new metadata to local list
                 if new_metadata_key and new_metadata_label:
@@ -313,12 +313,19 @@ def edit_structure_type(id):
                             maxValue = request.form.get('maxValue', '').strip()
                             unit = request.form.get('unit', '').strip()
                             
-                            print("minValue: "+str(minValue))
-                            print("maxValue: "+str(maxValue))
-                            print("unit: "+str(unit))
+                            #print("minValue: "+str(minValue))
+                            #print("maxValue: "+str(maxValue))
+                            #print("unit: "+str(unit))
                         
                             metadata[metadata_index_int]["values"] = [minValue,maxValue,unit]
                         
+                        if(metadata[metadata_index_int]["type"] == 'date'):
+                            date_format = request.form.get('date_format', '').strip()
+                            
+                            
+                            #print("date_format: "+str(date_format))
+                            
+                            metadata[metadata_index_int]["values"] = [date_format]
                         
                 except ValueError:
                     pass
