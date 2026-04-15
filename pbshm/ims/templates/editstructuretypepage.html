@@ -569,7 +569,7 @@
                 <!-- Your edit form -->
                 <form id="editForm" method="post" action="{{ route }}">
                     <!-- <input type="hidden" id="item-id" name="id"> -->
-					<input type="hidden" name="action" value="update">
+					
 					<input type="hidden" name="list_id" value="metadata">
 					<!-- Hidden field for index -->
 					<input type="hidden" id="itemIndex" name="metadata_index_update" value="">
@@ -604,12 +604,45 @@
 					</div>
 					
 					
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                        <button type="submit" class="btn btn-primary">Save changes</button>
-                    </div>
+					
                 </form>
-            </div>
+				
+				<!-- values list, if needed (hidden by default)-->
+				<div class="mb-3" id="dropdownItemsContainer" style="display: none;">
+				
+					<!-- Add new value form --> 
+					<form method="POST" action="{{ route }}" class="d-flex align-items-center gap-1 mt-2">
+						<input type="hidden" id="additemIndex" name="metadata_index" value="">
+						<input type="hidden" name="action" value="add_dropdown_value">
+						<input type="hidden" name="list_id" value="metadata">
+						<input type="text" 
+							   name="new_dropdown_value" 
+							   class="form-control form-control-sm" 
+							   placeholder="New value"
+							   required
+							   autocomplete="off">
+						<button type="submit" class="btn btn-outline-success btn-sm">
+							<i class="bi bi-plus"></i> Add
+						</button>
+					</form>
+				
+					<ul id="dropdownItemsList" class="list-group">
+						<!-- Items will be populated dynamically -->
+					</ul>
+					
+					
+				</div>
+				
+				
+				
+				<div class="modal-footer">
+					<input type="hidden" name="action" value="update">
+					<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+					<button type="submit" class="btn btn-primary">Save changes</button>
+				</div>
+				
+				
+            </div><!--  end of modal-body -->
         </div>
     </div>
 </div>
@@ -653,9 +686,70 @@
 			// Update the hidden field in the modal
 			const hiddenInput = editModal.querySelector('#itemIndex');
 			hiddenInput.value = index;
+			
+			const hiddenInputAddButton = editModal.querySelector('#additemIndex');
+			hiddenInputAddButton.value = index;
+			
+			const dropdownContainer = document.getElementById('dropdownItemsContainer');
+			const dropdownList = document.getElementById('dropdownItemsList');
+			
+			if (metaData.type === 'dropdown'){
+			
+				// Show dropdown container
+				dropdownContainer.style.display = 'block';
+				
+				// clear of previous content
+				dropdownList.innerHTML = '';
+							
+			
+				if (metaData.values && metaData.values.length > 0) {
+					metaData.values.forEach((dropdownItem, idx) => {
+						const li = document.createElement('li');
+						li.className = 'list-group-item d-flex justify-content-between align-items-center';
+						li.innerHTML = `
+							<form method="POST" action="{{ route }}" class="d-flex gap-2" >
+								<!-- <input type="hidden" name="parent_item_index" value="${index}"> -->
+								<!-- <input type="hidden" name="dropdown_item_index" value="${idx}"> -->
+								
+								<input type="hidden" name="metadata_index" value="${index}">
+								<input type="hidden" name="value_index" value="${idx}">
+								<!-- <input type="hidden" name="dropdown_value" value="{{ value }}"> -->
+								<input type="hidden" name="action" value="remove_dropdown_value">
+								<input type="hidden" name="list_id" value="metadata">
+								
+								<input type="text" name="dropdown_item_value" value="${escapeHtml(dropdownItem)}" 
+									   class="form-control form-control-sm flex-grow-1">
+								<!-- <button type="submit" name="action" value="update" class="btn btn-sm btn-primary"> -->
+									<!-- <i class="bi bi-check"></i> Update -->
+								<!-- </button> -->
+								<button type="submit" name="action" value="remove" class="btn btn-sm btn-danger">
+									<i class="bi bi-trash"></i> Remove
+								</button>
+							</form>
+							
+						`;
+						
+						// Add click handler if needed
+						//li.addEventListener('click', () => {
+						//	console.log(`Selected: ${dropdownItem}`);
+						//	// You can do something with the selection
+						//});
+						
+						dropdownList.appendChild(li);
+					});
+				} else {
+					dropdownList.innerHTML = '<li class="list-group-item text-muted">No options available</li>';
+				}
+			
+			
+			}// end if type = dropdown
+			else{
+				dropdownContainer.style.display = 'none';
+			}
+			
 
 			// Optional: You can also update other fields based on the index
-			console.log('Selected item index:', index);
+			//console.log('Selected item index:', index);
 
 			modal_Label_Key.textContent  = metaData.key;
 			modal_InputLabel.value = metaData.label;
@@ -668,6 +762,14 @@
 			}
 		});
 	});
+	
+	// Helper function to escape HTML
+	function escapeHtml(str) {
+		const div = document.createElement('div');
+		div.textContent = str;
+		return div.innerHTML;
+	}
+	
 </script>
 
 

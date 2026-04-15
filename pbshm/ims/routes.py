@@ -95,7 +95,6 @@ def write_structure_type_jsonData(id, structureType):
 
 
 #----------------------------------------------------------------------------------------------------
-
 @bp.route("/ims/edit-type/<id>", methods=['GET', 'POST'])
 @authenticate_request("ims-test")
 def edit_structure_type(id):
@@ -125,6 +124,10 @@ def edit_structure_type(id):
         #check from which section the button was clicked:
         action = request.form.get('action')
         list_id = request.form.get('list_id')
+        
+        print("Action: "+str(action))
+        print("list_id: "+str(list_id))
+        
         
         if list_id == 'zones':
         
@@ -276,11 +279,11 @@ def edit_structure_type(id):
                 
                 metadata_index = request.form.get('metadata_index')
                 
-                new_metadata_value = request.form.get('new_dropdown_value'+metadata_index, '').strip()
+                new_metadata_value = request.form.get('new_dropdown_value', '').strip()
                 
                 #print(f"MetaData  retrieval: {'new_dropdown_value'+metadata_index}")
-                #print(f"MetaData  index: {metadata_index}")
-                #print(f"Value to be added: {new_metadata_value}")
+                print(f"MetaData  index: {metadata_index}")
+                print(f"Value to be added: {new_metadata_value}")
                 
                 if metadata_index is not None:
                     try:
