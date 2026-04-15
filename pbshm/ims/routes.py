@@ -282,8 +282,8 @@ def edit_structure_type(id):
                 new_metadata_value = request.form.get('new_dropdown_value', '').strip()
                 
                 #print(f"MetaData  retrieval: {'new_dropdown_value'+metadata_index}")
-                print(f"MetaData  index: {metadata_index}")
-                print(f"Value to be added: {new_metadata_value}")
+                #print(f"MetaData  index: {metadata_index}")
+                #print(f"Value to be added: {new_metadata_value}")
                 
                 if metadata_index is not None:
                     try:
@@ -295,13 +295,31 @@ def edit_structure_type(id):
                         
             elif action == "update":
                 
-                print("update")
+                #print("update")
+                
                 new_metadata_label = request.form.get('metadata_label_update', '').strip()
                 metadata_index = request.form.get('metadata_index_update', '').strip()
+                
                 try:
                     metadata_index_int = int(metadata_index)
+                    
+                    
+                    
                     if 0 <= metadata_index_int < len(metadata):
                         metadata[metadata_index_int]["label"] = new_metadata_label
+                        
+                        if( metadata[metadata_index_int]["type"] == 'numeric'):
+                            minValue = request.form.get('minValue', '').strip()
+                            maxValue = request.form.get('maxValue', '').strip()
+                            unit = request.form.get('unit', '').strip()
+                            
+                            print("minValue: "+str(minValue))
+                            print("maxValue: "+str(maxValue))
+                            print("unit: "+str(unit))
+                        
+                            metadata[metadata_index_int]["values"] = [minValue,maxValue,unit]
+                        
+                        
                 except ValueError:
                     pass
                 
