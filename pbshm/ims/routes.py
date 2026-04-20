@@ -67,6 +67,7 @@ def get_structure_type_jsonData(id):
     
     query_filter = {"_id": ObjectId(id)}
     
+    #replace with aggregate
     strutureType = configCollection.find_one(query_filter)
     
     #error checking needed.

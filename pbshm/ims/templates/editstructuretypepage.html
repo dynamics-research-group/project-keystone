@@ -571,6 +571,204 @@
 		</div>
 
 		<!-- ############################################################################################################ -->
+		<!-- <br><br> -->
+		<!-- ############################################################################################################ -->
+		<!-- Tabs list section -->
+
+		<div class="container">
+		
+			<div class="row justify-content-center">
+				<div class="col-auto">
+					
+					<!-- Main Card -->
+					<div class="card shadow-sm border-0">
+						<div class="card-header bg-white py-3">
+							<h5 class="card-title mb-0 text-primary">
+								<i class="bi bi-plus-circle"></i>
+								Add New Tabs
+							</h5>
+						</div>
+						
+						<div class="card-body">
+							<!-- Add new tab form -->
+							<form method="POST" action="{{ route }}" class="mb-4">
+								<!-- Input fields -->
+								<div class="mb-3">
+									<input type="text" 
+										   class="form-control form-control-lg" 
+										   name="tab_name" 
+										   placeholder="Enter the tab name..." 
+										   required 
+										   autocomplete="off">
+								</div>
+								
+								<!-- Select dropdown -->
+								<div class="mb-3">
+									<label class="form-label">Choose an tab type:</label>
+									<select class="form-select form-select-lg" id="option" name="metadata_selected_option">
+									
+										<option value="1">MetaData</option>
+										<option value="2">Custom</option>
+										
+									</select>
+								</div>
+								
+								<!-- add/Submit button -->
+								<button type="submit" 
+										name="add" 
+										class="btn btn-primary btn-lg">
+									<i class="bi bi-plus-lg"></i>
+									Add Tab
+								</button>
+								
+								<input type="hidden" name="action" value="add">
+								<input type="hidden" name="list_id" value="tabs">
+							</form>
+
+							<!-- tab List clear -->
+							<div class="d-flex justify-content-between align-items-center mb-3">
+								<h6 class="text-secondary mb-0">
+									<i class="bi bi-list-ul"></i>
+									Tab List:
+								</h6>
+								{% if current_structure_type_json["tabs"] %}
+									<form method="POST" action="{{ route }}" class="m-0">
+										<button type="submit" 
+												name="clear"
+												class="btn btn-outline-danger btn-sm"
+												onclick="return confirm('Are you sure you want to clear all Tabs?')">
+											<i class="bi bi-trash"></i>
+											Clear All
+										</button>
+										<input type="hidden" name="action" value="clearAll">
+										<input type="hidden" name="list_id" value="tabs">
+									</form>
+								{% endif %}
+							</div>
+
+							<!-- Display Tabs list -->
+							{% if current_structure_type_json["tabs"] %}
+								<div class="table-responsive">
+									<table class="table table-hover align-middle">
+										<thead class="table-light">
+											<tr>
+												<th>Name</th>
+												<th>Type</th>
+												<th>Values</th>
+												
+											</tr>
+										</thead>
+										<tbody>
+											{% for tabs in current_structure_type_json["tabs"] %}
+												{% set tab_index = loop.index0 %}
+												<tr>
+
+													<td>
+														<code class="fw-medium">{{ tabs["name"] }}</code>
+													</td>
+
+													<td>
+														{% if tabs["type"] == "metadata" %}
+															<span class="badge bg-info text-dark">metadata</span>
+														{% else %}
+															<span class="badge bg-light text-dark">{{ tabs["type"] }}</span>
+														{% endif %}
+													</td>
+
+													<td class="metadata-values-cell">
+														{% if tabs["type"] == "metadata" %}
+															<div class="metadata-values-container">
+																<!-- Existing values list  -->
+																{% if tabs["metadata"] %}
+																	<ul class="list-unstyled mb-2" >
+																		{% for value in tabs["metadata"] %}
+																			<span class="badge bg-light text-dark border me-1">{{ value }}</span>
+																			{%- if not loop.last %}, {% endif %}
+
+																		{% endfor %}
+																	</ul>
+																{% else %}
+																	<div class="text-muted fst-italic small mb-2">No values set</div>
+																{% endif %}
+																
+															</div>
+														{% elif tabs["type"] == "custom" %}
+															<div class="custom-widget-container">
+																<!-- Existing values list  -->
+																{% if tabs["widget"] %}
+																	<span class="badge bg-light text-dark border me-1">{{ tabs["widget"] }}</span>
+																{% else %}
+																	<!-- Handle empty values case -->
+																	<p>No data available</p>
+																{% endif %}
+																
+															</div>
+														
+														{% else %}
+															<span class="text-muted">—</span>
+														{% endif %}
+													</td>
+													<td>
+														<button type="button"
+																class="btn btn-primary btn-sm edit-btn"
+																data-bs-toggle="modal"
+																data-bs-target="#editModal_tab"
+																data-bs-tabs='{{ tabs | tojson }}'
+																data-bs-index='{{ loop.index0 }}'
+																>
+															Edit
+														</button>
+														<form method="POST" action="{{ route }}" class="d-inline">
+															<input type="hidden" name="tab_index" value="{{ loop.index0 }}">
+															<input type="hidden" name="action" value="remove">
+															<input type="hidden" name="list_id" value="tabs">
+															<button type="submit" 
+																	class="btn btn-outline-danger btn-sm"
+																	onclick="return confirm('Remove this Tab?')">
+																<i class="bi bi-trash"></i>
+																Remove
+															</button>
+														</form>
+													</td>
+												</tr>
+											{% endfor %}
+										</tbody>
+									</table>
+									
+									<!-- Summary Badge -->
+									<div class="alert alert-light mt-3 mb-0 text-center" role="alert">
+										<i class="bi bi-info-circle"></i>
+										Total: <strong>{{ current_structure_type_json["tabs"]|length }}</strong> 
+										Tabs {{ 'Item' if current_structure_type_json["tabs"]|length == 1 else 'Items' }}
+									</div>
+								</div>
+							{% else %}
+								<!-- Empty State -->
+								<div class="text-center py-5">
+									<i class="bi bi-inbox display-1 text-secondary opacity-50"></i>
+									<p class="text-secondary mt-3 mb-0">Your list is empty</p>
+									<p class="text-secondary small">Add some tabs using the form above</p>
+								</div>
+							{% endif %}
+						</div>
+						
+						
+					</div>
+
+					<!-- Tips Card (optional) -->
+					<div class="card mt-3 border-0 bg-transparent">
+						<div class="card-body text-center text-secondary small">
+							<i class="bi bi-lightbulb"></i>
+							Tip: Click the buttons to manage your list. All changes are saved temporarily.
+						</div>
+					</div>
+					
+					
+				</div>
+			</div>
+		</div>
+
+		<!-- ############################################################################################################ -->
 	</div>
 </div>
 
