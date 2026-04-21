@@ -389,24 +389,21 @@ def edit_structure_type(id):
                 print("label: "+new_tab_name)
                 print(f"Selected option: {new_tab_type_selected_option}")
                 
-                
-                # metadata_type_name = metadata_type_switch.get(new_metadata_selected_type,"Invalid type?!")[0]
-                
-                
-                # new_metadata = {
-                                # "key":new_metadata_key,
-                                # "label":new_metadata_label,
-                                # "type":metadata_type_name,
-                                # "required":required_status
-                                # }
-                
-                # # if type == dropdown, then initilise values list
-                # #if metadata_type_name == metadata_type_switch["2"][0]: 
-                # new_metadata["values"] = []
+                # create new tab to insert
+                new_tab = {
+                                "name":new_tab_name,
+                                "type":new_tab_type_selected_option,
+                                #"order":,  ### TODO?!
                                 
-                # # add new metadata to local list
-                # if new_metadata_key and new_metadata_label:
-                    # metadata.append(new_metadata)
+                                }
+                
+                # if type == tab, then initilise values/metadata list
+                if new_tab_type_selected_option == "metadata": 
+                    new_tab["metadata"] = []
+                                
+                # # add new tab to local list
+                if new_tab_name:
+                    tabs.append(new_tab)
         
         #######################################################################################################
         ### default section ###
