@@ -14,7 +14,7 @@ bp = Blueprint(
 )
 
 
-#----------------------------------------------------------------------------------------------------
+#--------------------------------------------------------------------------------------------------------------
 @bp.route("/ims/")
 @authenticate_request("ims-test")
 def blah():
@@ -22,7 +22,7 @@ def blah():
     return render_template("messagepage.html", blahvar="Hello World")
    
 
-#----------------------------------------------------------------------------------------------------
+#--------------------------------------------------------------------------------------------------------------
 @bp.route("/ims/list-page")
 @authenticate_request("ims-test")
 def list_page():
@@ -60,7 +60,7 @@ def list_page():
     return render_template("liststruturetypes.html", data=data)
    
 
-#----------------------------------------------------------------------------------------------------
+#--------------------------------------------------------------------------------------------------------------
 def get_structure_type_jsonData(id):
     
     configCollection = config_collection()
@@ -76,7 +76,7 @@ def get_structure_type_jsonData(id):
 
 
 
-#----------------------------------------------------------------------------------------------------
+#--------------------------------------------------------------------------------------------------------------
 def write_structure_type_jsonData(id, structureType):
     
     configCollection = config_collection()
@@ -95,7 +95,7 @@ def write_structure_type_jsonData(id, structureType):
 
 
 
-#----------------------------------------------------------------------------------------------------
+#--------------------------------------------------------------------------------------------------------------
 @bp.route("/ims/edit-type/<id>", methods=['GET', 'POST'])
 @authenticate_request("ims-test")
 def edit_structure_type(id):
@@ -126,8 +126,14 @@ def edit_structure_type(id):
         action = request.form.get('action')
         list_id = request.form.get('list_id')
         
+        
+        # debug prints
         print("Action: "+str(action))
         print("list_id: "+str(list_id))
+        
+        #print("ALL FORM DATA:", request.form)
+        #print("FORM KEYS:", list(request.form.keys()))
+
         
         
         if list_id == 'zones':
@@ -194,12 +200,19 @@ def edit_structure_type(id):
             # update the zones in app store
             current_structure_type_json["sub_types"] = subtypes
         
+        
+        #######################################################################################################
+        ### MetaData section ###
+        #######################################################################################################
         elif list_id == 'metadata':
             
             metadata = current_structure_type_json["metadata"]
             
+            #--------------------------------------------------------------------------------------------------
+            # add metadata section
+            #--------------------------------------------------------------------------------------------------
             # Check which button was clicked
-            if 'add' in request.form:
+            if action == "add":
                 # Add new item
                 new_metadata_key = request.form.get('metadata_key', '').strip()
                 new_metadata_label = request.form.get('metadata_label', '').strip()
@@ -238,7 +251,9 @@ def edit_structure_type(id):
                 if new_metadata_key and new_metadata_label:
                     metadata.append(new_metadata)
             
-            #elif 'remove' in request.form:
+            #--------------------------------------------------------------------------------------------------
+            # remove metadata section
+            #--------------------------------------------------------------------------------------------------
             elif action == "remove":
                 
                 # Remove item by index
@@ -253,10 +268,16 @@ def edit_structure_type(id):
                             metadata.pop(index)
                     except ValueError:
                         pass
+                        
+            #--------------------------------------------------------------------------------------------------
+            # Clear all metadata section
+            #--------------------------------------------------------------------------------------------------
             elif 'clear' in request.form:
                 metadata.clear()
                 
-                
+            #--------------------------------------------------------------------------------------------------
+            # remove metadata dropdown value section
+            #--------------------------------------------------------------------------------------------------
             elif action == "remove_dropdown_value":
                 # Remove item by index
                 metadata_index = request.form.get('metadata_index')
@@ -276,6 +297,9 @@ def edit_structure_type(id):
                     except ValueError:
                         pass
             
+            #--------------------------------------------------------------------------------------------------
+            # add metadata dropdown value section
+            #--------------------------------------------------------------------------------------------------
             elif action == "add_dropdown_value":
                 
                 metadata_index = request.form.get('metadata_index')
@@ -293,7 +317,11 @@ def edit_structure_type(id):
                             metadata[metadata_index_int]["values"].append(new_metadata_value)
                     except ValueError:
                         pass
-                        
+            
+
+            #--------------------------------------------------------------------------------------------------
+            # update metadata section
+            #--------------------------------------------------------------------------------------------------            
             elif action == "update":
                 
                 #print("update")
@@ -307,6 +335,8 @@ def edit_structure_type(id):
                     
                     
                     if 0 <= metadata_index_int < len(metadata):
+                        
+                        # update label
                         metadata[metadata_index_int]["label"] = new_metadata_label
                         
                         if( metadata[metadata_index_int]["type"] == 'numeric'):
@@ -335,12 +365,58 @@ def edit_structure_type(id):
                 
             # update the zones in app store
             current_structure_type_json["metadata"] = metadata
-        
             
+        #######################################################################################################
+        ### Tabs section ###
+        #######################################################################################################
+        elif list_id == 'tabs':
+            
+            tabs = current_structure_type_json["tabs"]
+            
+            #--------------------------------------------------------------------------------------------------
+            # add tabs section
+            #--------------------------------------------------------------------------------------------------
+            # Check which button was clicked
+            if action == "add":
+                
+                
+                
+                # get data from page
+                new_tab_name = request.form.get('tab_name', '').strip()
+                new_tab_type_selected_option = request.form.get('tab_type_selected_option')
+                
+                # debug print
+                print("label: "+new_tab_name)
+                print(f"Selected option: {new_tab_type_selected_option}")
+                
+                
+                # metadata_type_name = metadata_type_switch.get(new_metadata_selected_type,"Invalid type?!")[0]
+                
+                
+                # new_metadata = {
+                                # "key":new_metadata_key,
+                                # "label":new_metadata_label,
+                                # "type":metadata_type_name,
+                                # "required":required_status
+                                # }
+                
+                # # if type == dropdown, then initilise values list
+                # #if metadata_type_name == metadata_type_switch["2"][0]: 
+                # new_metadata["values"] = []
+                                
+                # # add new metadata to local list
+                # if new_metadata_key and new_metadata_label:
+                    # metadata.append(new_metadata)
+        
+        #######################################################################################################
+        ### default section ###
+        #######################################################################################################
         else:
             #except ValueError:
             print("No list ID detected.")
-        
+    #==========================================================================================================
+    # end of big if block/switch statement
+    #==========================================================================================================
     
     # update current app store structure type
     #current_app.config['STRUCTURE_TYPE_BASE'] = current_structure_type_json
@@ -357,4 +433,4 @@ def edit_structure_type(id):
 
 
 
-#----------------------------------------------------------------------------------------------------
+#--------------------------------------------------------------------------------------------------------------
