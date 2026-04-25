@@ -6,6 +6,8 @@ from pbshm.resources import config_collection, structure_asset_collection, struc
 
 from bson import ObjectId
 
+from pbshm.structures import create_empty_structure_type_json,create_empty_structure_json
+
 #Create the IMS Blueprint
 bp = Blueprint(
     "ims",
@@ -23,10 +25,32 @@ def blah():
    
 
 #--------------------------------------------------------------------------------------------------------------
-@bp.route("/ims/list-page")
+@bp.route("/ims/list-page", methods=['GET', 'POST'])
 @authenticate_request("ims-test")
 def list_page():
     
+    # perform updates first, then check newly updated list
+    if request.method == 'POST':
+        
+        #check from which section the button was clicked:
+        action = request.form.get('action')
+        
+        # debug prints
+        print("Action: "+str(action))
+        
+        new_name = request.form.get('new_name', '').strip()
+        
+        print("new_name: "+new_name)
+        
+        new_structure_type = create_empty_structure_type_json()
+        
+        new_structure_type["name"] = new_name
+        
+        add_structure_type(new_structure_type)
+        
+    
+    #///////////////////////////////////////////////////////////////////
+    # having performed any updates, we now check the list
     
     configCollection = config_collection()
     data = []
@@ -55,7 +79,7 @@ def list_page():
         data.append ( { "id":structure["_id"],"name":structure["name"] } )
         #print(structureName)
     
-    
+        
     
     return render_template("liststruturetypes.html", data=data)
    
@@ -91,8 +115,17 @@ def write_structure_type_jsonData(id, structureType):
         {"$set": structureType}                # Update operation
     )
     
+#--------------------------------------------------------------------------------------------------------------
+def add_structure_type(structureType):
     
-
+    configCollection = config_collection()
+    
+    #query_filter = {"_id": ObjectId(id)}
+    #strutureType = configCollection.find_one(query_filter)
+    
+    #error checking needed.
+    
+    configCollection.insert_one(structureType)
 
 
 #--------------------------------------------------------------------------------------------------------------
@@ -386,8 +419,8 @@ def edit_structure_type(id):
                 new_tab_type_selected_option = request.form.get('tab_type_selected_option')
                 
                 # debug print
-                print("label: "+new_tab_name)
-                print(f"Selected option: {new_tab_type_selected_option}")
+                #print("label: "+new_tab_name)
+                #print(f"Selected option: {new_tab_type_selected_option}")
                 
                 # create new tab to insert
                 new_tab = {

@@ -4,11 +4,34 @@
 
 
 
-<!-- <li> {{ name }} </li> -->
+<!-- ################################################################################################################# -->
+<!-- ######       Creation form for new structure types                            ################################### -->
+<!-- ################################################################################################################# -->
 
+<!-- Add new tab form -->
+<form method="POST" action="/ims/ims/list-page" class="mb-4">
 
+	<!-- Input fields -->
+	
+	<div class="input-group mb-3">
+	
+	  <input type="text" class="form-control" 
+	  name="new_name" required placeholder="Enter new Structure type name..." 
+	  aria-label="Enter new Structure type name..." aria-describedby="button-addon2">
+	  
+	  <div class="input-group-append">
+		<button class="btn btn-outline-secondary" type="submit" id="button-addon2">Button</button>
+	  </div>
+	</div>
 
+	
+	<input type="hidden" name="action" value="add">
+	
+</form>
 
+<!-- ################################################################################################################# -->
+<!-- ######            Table/list of links to structure types                     #################################### -->
+<!-- ################################################################################################################# -->
 <table>
     <thead>
         <tr>
@@ -29,6 +52,6 @@
     </tbody>
 </table>
 
-
+<!-- ################################################################################################################# -->
 
 {% endblock %}
