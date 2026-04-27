@@ -1,6 +1,8 @@
 
 
 
+
+
 #--------------------------------------------------------------------------------------------------------------
 def create_empty_structure_type_json():
 
@@ -79,8 +81,38 @@ def create_empty_structure_type_json():
     return new_structure_type
 
 #--------------------------------------------------------------------------------------------------------------
-def create_empty_structure_json():
+def create_empty_structure_json(structure_type, id):
     
-    new_structure = {}
+    new_structure = {
+        "type" : id
+    
+    }
+    
+    for metadata in structure_type["metadata"]:
+        
+        #print(metadata)
+    
+        if metadata["type"] == "field":
+            new_structure[metadata["key"]] = ""
+            
+        elif metadata["type"] == "numeric":
+            new_structure[metadata["key"]] = metadata["values"][0] # zero index is minimum value
+            
+        elif metadata["type"] == "dropdown":
+            new_structure[metadata["key"]] = metadata["values"][0] # zero index first value
+            
+        elif metadata["type"] == "bool":
+            new_structure[metadata["key"]] = False
+            
+        elif metadata["type"] == "multiline":
+            new_structure[metadata["key"]] = ""
+            
+        elif metadata["type"] == "date":
+            new_structure[metadata["key"]] = None
+            
+        # end of metadata type switch
+        
+        
+    
     
     return new_structure
