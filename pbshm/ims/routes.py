@@ -36,18 +36,30 @@ def list_page():
         action = request.form.get('action')
         
         # debug prints
-        print("Action: "+str(action))
+        #print("Action: "+str(action))
         
-        new_name = request.form.get('new_name', '').strip()
+        if action == "add":
         
-        print("new_name: "+new_name)
-        
-        new_structure_type = create_empty_structure_type_json()
-        
-        new_structure_type["name"] = new_name
-        
-        add_structure_type(new_structure_type)
-        
+            new_name = request.form.get('new_name', '').strip()
+            
+            #print("new_name: "+new_name)
+            
+            new_structure_type = create_empty_structure_type_json()
+            
+            new_structure_type["name"] = new_name
+            
+            add_structure_type(new_structure_type)
+            
+        elif action == "remove":
+            
+            #index = request.form.get('struct_type_index')
+            id = request.form.get('struct_type_id')
+            
+            #print("id: "+id)
+            #print("index: "+index)
+            
+            remove_structure_type(id)
+            
     
     #///////////////////////////////////////////////////////////////////
     # having performed any updates, we now check the list
@@ -126,6 +138,20 @@ def add_structure_type(structureType):
     #error checking needed.
     
     configCollection.insert_one(structureType)
+
+
+#--------------------------------------------------------------------------------------------------------------
+def remove_structure_type(id):
+    
+    configCollection = config_collection()
+    
+    #query_filter = {"_id": ObjectId(id)}
+    #strutureType = configCollection.find_one(query_filter)
+    
+    #error checking needed.
+    
+    #configCollection.insert_one(structureType)
+    result = configCollection.delete_one({"_id": ObjectId(id)})
 
 
 #--------------------------------------------------------------------------------------------------------------
