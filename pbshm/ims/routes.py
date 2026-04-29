@@ -592,6 +592,30 @@ def edit_structure_type(id):
                 # # add new tab to local list
                 if new_tab_name:
                     tabs.append(new_tab)
+                    
+            #--------------------------------------------------------------------------------------------------
+            # remove tabs section
+            #--------------------------------------------------------------------------------------------------
+            # Check which button was clicked
+            elif action == "remove":
+                
+                
+                # Remove item by index
+                tab_index = request.form.get('tab_index')
+                
+                #print(f"Remove index: {tab_index}")
+                
+                if tab_index is not None:
+                    try:
+                        index = int(tab_index)
+                        if 0 <= index < len(tabs):
+                            tabs.pop(index)
+                    except ValueError:
+                        pass
+            
+            #--------------------------------------------------------------------------------------------------
+            # update the tabs in current structure type
+            current_structure_type_json["tabs"] = tabs            
         
         #######################################################################################################
         ### default section ###
@@ -613,7 +637,8 @@ def edit_structure_type(id):
                             zones=zones, 
                             route=route,
                             current_structure_type_json = current_structure_type_json,
-                            metadata_type_switch=metadata_type_switch
+                            metadata_type_switch=metadata_type_switch,
+                            id=id
                             )
 
 

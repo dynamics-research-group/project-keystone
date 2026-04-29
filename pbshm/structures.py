@@ -96,10 +96,18 @@ def create_empty_structure_json(structure_type, id):
             new_structure[metadata["key"]] = ""
             
         elif metadata["type"] == "numeric":
-            new_structure[metadata["key"]] = metadata["values"][0] # zero index is minimum value
+            if len(metadata["values"])>1:
+                new_structure[metadata["key"]] = metadata["values"][0] # zero index is minimum value
+            else:
+                new_structure[metadata["key"]] = None
+                    
             
         elif metadata["type"] == "dropdown":
-            new_structure[metadata["key"]] = metadata["values"][0] # zero index first value
+            if len(metadata["values"])>1:
+                new_structure[metadata["key"]] = metadata["values"][0] # zero index first value
+            else:
+                new_structure[metadata["key"]] = None
+                    
             
         elif metadata["type"] == "bool":
             new_structure[metadata["key"]] = False

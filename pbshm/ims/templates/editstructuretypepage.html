@@ -11,14 +11,14 @@
 		<!-- ############################################################################################################ -->
 		<!-- Descriptor, Name section -->
 
-		<div class="container">
+		<div class="container" id="name_section">
 			<div class="card shadow-sm mx-auto" style="max-width: 500px;">
 				<div class="card-header bg-primary text-white text-center">
 					<h4 class="mb-0">Structure Type Editor</h4>
 				</div>
 				<div class="card-body">
 				
-					<form action="{{ route }}" method="POST">
+					<form action="{{ url_for('ims.edit_structure_type',id=id, _anchor='name_section') }}" method="POST">
 						<div class="mb-3">
 							<label class="form-label">Structure Type Name</label>
 							<input type="text" class="form-control" name="name" required
@@ -295,7 +295,7 @@
 		<!-- ############################################################################################################ -->
 		<!-- MetaData list section -->
 
-		<div class="container">
+		<div class="container" id="metadata_section">
 
 			<!-- <h2>MetaData List:</h2> -->
 			
@@ -315,7 +315,7 @@
 						
 						<div class="card-body">
 							<!-- Add new metadata form -->
-							<form method="POST" action="{{ route }}" class="mb-4">
+							<form method="POST" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='metadata_section') }}" class="mb-4">
 								<!-- Input fields -->
 								<div class="mb-3">
 									<input type="text" 
@@ -575,7 +575,7 @@
 		<!-- ############################################################################################################ -->
 		<!-- Tabs list section -->
 
-		<div class="container">
+		<div class="container" id="tabs_section">
 		
 			<div class="row justify-content-center">
 				<div class="col-auto">
@@ -718,7 +718,10 @@
 																>
 															Edit
 														</button>
-														<form method="POST" action="{{ route }}" class="d-inline">
+														<form method="POST" 
+															  action="{{ url_for('ims.edit_structure_type',id=id, _anchor='tabs_section') }}" 
+															  class="d-inline"
+															  >
 															<input type="hidden" name="tab_index" value="{{ loop.index0 }}">
 															<input type="hidden" name="action" value="remove">
 															<input type="hidden" name="list_id" value="tabs">
