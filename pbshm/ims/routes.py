@@ -550,7 +550,7 @@ def edit_structure_type(id):
                     pass
                 
                 
-                
+            #--------------------------------------------------------------------------------------------------    
             # update the zones in app store
             current_structure_type_json["metadata"] = metadata
             
@@ -612,7 +612,35 @@ def edit_structure_type(id):
                             tabs.pop(index)
                     except ValueError:
                         pass
-            
+                        
+            #--------------------------------------------------------------------------------------------------
+            # Clear all tab section
+            #--------------------------------------------------------------------------------------------------
+            elif action == 'clearAll':
+                tabs.clear()
+                
+            #--------------------------------------------------------------------------------------------------
+            # update tab section
+            #--------------------------------------------------------------------------------------------------            
+            elif action == "update":
+                
+                #print("update")
+                
+                new_tab_name = request.form.get('tab_name_update', '').strip()
+                
+                tab_index = request.form.get('tabs_index_update', '').strip()
+                
+                try:
+                    tab_index_int = int(tab_index)
+                    
+                    if 0 <= tab_index_int < len(tabs):
+                        
+                        # update label
+                        tabs[tab_index_int]["name"] = new_tab_name
+                        
+                except ValueError:
+                    pass
+                
             #--------------------------------------------------------------------------------------------------
             # update the tabs in current structure type
             current_structure_type_json["tabs"] = tabs            
