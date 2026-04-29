@@ -640,7 +640,37 @@ def edit_structure_type(id):
                         
                 except ValueError:
                     pass
+            
+
+            #--------------------------------------------------------------------------------------------------
+            # add tab metadata dropdown value section
+            #--------------------------------------------------------------------------------------------------
+            elif action == "add_dropdown_value":
                 
+                tabs_index = request.form.get('tabs_index')
+                
+                tab_metadata_selected_option = request.form.get('tab_metadata_selected_option')
+                
+                #print("tab_metadata_selected_option  retrieval: {"+str(tab_metadata_selected_option)+"}")
+                
+                if tabs_index is not None:
+                    try:
+                        tabs_index_int = int(tabs_index)
+                        if 0 <= tabs_index_int < len(tabs):
+                            tabs[tabs_index_int]["metadata"].append(tab_metadata_selected_option)
+                    except ValueError:
+                        pass
+            
+            
+            
+            
+            
+            
+            
+            
+            
+
+            
             #--------------------------------------------------------------------------------------------------
             # update the tabs in current structure type
             current_structure_type_json["tabs"] = tabs            
