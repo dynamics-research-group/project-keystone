@@ -662,13 +662,34 @@ def edit_structure_type(id):
                         pass
             
             
+            #--------------------------------------------------------------------------------------------------
+            # remove tab metadata dropdown value section
+            #--------------------------------------------------------------------------------------------------
+            elif action == "remove_dropdown_value":
+                # Remove item by index
+                tabdata_index = request.form.get('tabdata_index')
+                value_index = request.form.get('value_index')
+                #valueRemove = request.form.get('dropdown_value')
+                
+                #print(f"tabs  index: {tabdata_index}")
+                #print(f"Value to be Remove index: {value_index}")
+                
+                if tabdata_index is not None:
+                    try:
+                        tabdata_index_int = int(tabdata_index)
+                        value_index_int = int(value_index)
+                        if 0 <= tabdata_index_int < len(tabs):
+                            if 0 <= value_index_int < len(tabs[tabdata_index_int]):
+                                tabs[tabdata_index_int]["metadata"].pop(value_index_int)
+                    except ValueError:
+                        pass
             
             
             
             
             
             
-            
+             
 
             
             #--------------------------------------------------------------------------------------------------
