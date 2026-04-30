@@ -1,12 +1,17 @@
+import json
+
 from flask import Blueprint, request, render_template, jsonify, current_app
-
-from pbshm.authentication import authenticate_request
-
-from pbshm.resources import config_collection, structure_asset_collection, structure_inspection_collection, structure_works_collection
-
 from bson import ObjectId
 
+from pbshm.authentication import authenticate_request
+from pbshm.resources import (
+    config_collection, 
+    structure_asset_collection, 
+    structure_inspection_collection, 
+    structure_works_collection
+)
 from pbshm.structures import create_empty_structure_type_json,create_empty_structure_json
+
 
 #Create the IMS Blueprint
 bp = Blueprint(
@@ -15,10 +20,6 @@ bp = Blueprint(
     template_folder = "templates"
 )
 
-import json
-
-
-#--------------------------------------------------------------------------------------------------------------
 @bp.route("/ims/")
 @authenticate_request("ims-test")
 def blah():
@@ -30,6 +31,10 @@ def blah():
 @bp.route("/ims/view_structures/<id>", methods=['GET', 'POST'])
 @authenticate_request("ims-test")
 def view_structures_page(id):
+    '''
+    
+    
+    '''
     
     # perform updates first, then check newly updated list
     if request.method == 'POST':
@@ -38,7 +43,7 @@ def view_structures_page(id):
         action = request.form.get('action')
         
         # debug prints
-        print("Action: "+str(action))
+        #print("Action: "+str(action))
         
         if action == "add":
         
@@ -47,36 +52,22 @@ def view_structures_page(id):
             print("new_name: "+new_name)
             print("id: "+id)
             
-            configCollection = config_collection()
-            data = {}
-            
-            # get the structure type using aggregate, include metadata
-            sturturesList = configCollection.aggregate([
-                # stage 1 match/find type = structure
-                {
-                    "$match": { "_id":ObjectId(id) }
-                },
-                #stage 2 project/filter for id,name, metadata
+            for structure in config_collection().aggregate([
+                { "$match": { "_id":ObjectId(id) } },
                 {
                     "$project": {
                         "name" : 1,
                         "metadata": 1,
-                        #"_id" : 1
                     }
                 },
-                #stage 3 limit to one result
-                {
-                "$limit": 1  # Limits to just one document
-                },
-            
-            ])
-            
-            for structure in sturturesList:
+                { "$limit": 1 }
+            ]):
         
-                data = { "id":str(structure["_id"]),
-                         "name":structure["name"],
-                         "metadata":structure["metadata"],
-                         } 
+                data = { 
+                    "id":str(structure["_id"]),
+                     "name":structure["name"],
+                     "metadata":structure["metadata"],
+                } 
                 
                 
             
@@ -306,8 +297,8 @@ def edit_structure_type(id):
     #current_structure_type_json = current_app.config['STRUCTURE_TYPE_BASE']
     current_structure_type_json = get_structure_type_jsonData(id)
     
-    #ensure the tabs are sorted by their order attribute
-    current_structure_type_json['tabs'].sort(key=lambda x: x['order'])
+    #ensure the tabs are sorted by their order attribute (should be created sorted and remain so)...
+    # current_structure_type_json['tabs'].sort(key=lambda x: x['order'])
     
     
     
@@ -390,7 +381,7 @@ def edit_structure_type(id):
             elif 'clear' in request.form:
                 subtypes.clear()
                 
-            # update the zones in app store
+            # update the sub_types in app store
             current_structure_type_json["sub_types"] = subtypes
         
         
@@ -556,7 +547,7 @@ def edit_structure_type(id):
                 
                 
             #--------------------------------------------------------------------------------------------------    
-            # update the zones in app store
+            # update the metadata in app store
             current_structure_type_json["metadata"] = metadata
             
         #######################################################################################################
