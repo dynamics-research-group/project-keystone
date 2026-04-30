@@ -1,6 +1,8 @@
 {% extends 'portal.html' %}
 {% block content %}
 
+<!-- icons for up and down arrows -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
 <div class="container">
 
@@ -652,6 +654,8 @@
 									<table class="table table-hover align-middle">
 										<thead class="table-light">
 											<tr>
+											
+												<th>Order</th>
 												<th>Name</th>
 												<th>Type</th>
 												<th>Values</th>
@@ -662,6 +666,58 @@
 											{% for tabs in current_structure_type_json["tabs"] %}
 												{% set tab_index = loop.index0 %}
 												<tr>
+												
+													<td>
+														<!-- order column -->
+														
+														<div class="btn-toolbar" role="toolbar" aria-label="Toolbar with button groups">
+														
+														
+															{% if not loop.first %}
+																<form method="POST" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='tabs_section') }}" >
+																
+																	<input type="hidden" name="tab_index" value="{{ loop.index0 }}">
+																	<!-- <input type="hidden" name="action" value="move"> -->
+																	<input type="hidden" name="list_id" value="tabs">
+																
+																	<button type="submit" class="btn btn-sm btn-outline-secondary">
+																		<i class="bi bi-arrow-up"></i>
+																		<input type="hidden" name="action" value="move_up">
+																	</button>
+																	
+																</form>
+															{% else %}
+																<button disabled class="btn btn-sm btn-outline-secondary">
+																	<i class="bi bi-circle"></i>
+																</button>
+															{% endif %}
+															
+															<span class="badge bg-secondary">{{ tab_index + 1 }}</span>
+															
+															<!-- temp debug, show order -->
+															<!-- <span class="small text-muted">{{ tabs["order"] }}</span> -->
+																
+															{% if not loop.last %}
+																<form method="POST" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='tabs_section') }}" >
+																
+																	<input type="hidden" name="tab_index" value="{{ loop.index0 }}">
+																	<!-- <input type="hidden" name="action" value="move"> -->
+																	<input type="hidden" name="list_id" value="tabs">		
+																		
+																	<button type="submit" class="btn btn-sm btn-outline-secondary">
+																		<i class="bi bi-arrow-down"></i>
+																		<input type="hidden" name="action" value="move_down">
+																	</button>
+																
+																</form>
+															{% else %}
+																<button disabled class="btn btn-sm btn-outline-secondary">
+																	<i class="bi bi-circle"></i>
+																</button>
+															{% endif %}
+														</div>
+													
+													</td>
 
 													<td>
 														<code class="fw-medium">{{ tabs["name"] }}</code>

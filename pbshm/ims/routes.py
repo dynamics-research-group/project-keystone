@@ -306,6 +306,11 @@ def edit_structure_type(id):
     #current_structure_type_json = current_app.config['STRUCTURE_TYPE_BASE']
     current_structure_type_json = get_structure_type_jsonData(id)
     
+    #ensure the tabs are sorted by their order attribute
+    current_structure_type_json['tabs'].sort(key=lambda x: x['order'])
+    
+    
+    
     zones = current_structure_type_json["zones"]
     
     if request.method == 'POST':
@@ -581,7 +586,7 @@ def edit_structure_type(id):
                 new_tab = {
                                 "name":new_tab_name,
                                 "type":new_tab_type_selected_option,
-                                #"order":,  ### TODO?!
+                                "order":str(len(tabs)+1),
                                 
                                 }
                 
@@ -684,7 +689,58 @@ def edit_structure_type(id):
                     except ValueError:
                         pass
             
+            #--------------------------------------------------------------------------------------------------
+            # Move tab section up
+            #--------------------------------------------------------------------------------------------------
+            elif action == 'move_up':
+                
+                index_str = request.form.get('tab_index')
+                
+                print(f"tabs  index: {index_str}")
+                
+                try:
+                    
+                    index = int(index_str)
+                
+                    # Swap order attributes
+                    tabs[index]['order'], tabs[index - 1]['order'] = \
+                        tabs[index - 1]['order'], tabs[index]['order']
+                    
+                    # Swap positions in list
+                    tabs[index], tabs[index - 1] = tabs[index - 1], tabs[index]
+                    
+                    # # Optional: renumber all orders to keep sequential (0,1,2...)
+                    # for i, tabs in enumerate(tabs):
+                        # tabs['order'] = i
+                except ValueError:
+                        pass        
             
+            #--------------------------------------------------------------------------------------------------
+            # Move tab section down
+            #--------------------------------------------------------------------------------------------------
+            elif action == 'move_down':
+                
+                index_str = request.form.get('tab_index')
+                
+                print(f"tabs  index: {index_str}")
+                
+                
+                try:
+                    
+                    index = int(index_str)
+                    
+                    # Swap order attributes
+                    tabs[index]['order'], tabs[index + 1]['order'] = \
+                        tabs[index + 1]['order'], tabs[index]['order']
+                    
+                    # Swap positions in list
+                    tabs[index], tabs[index + 1] = tabs[index + 1], tabs[index]
+                    
+                    # # Optional: renumber all orders to keep sequential (0,1,2...)
+                    # for i, tabs in enumerate(tabs):
+                        # tabs['order'] = i
+                except ValueError:
+                    pass
             
             
             
