@@ -578,6 +578,7 @@ def edit_structure_type(id):
                 new_tab_name = request.form.get('tab_name', '').strip()
                 new_tab_type_selected_option = request.form.get('tab_type_selected_option')
                 
+                
                 # debug print
                 #print("label: "+new_tab_name)
                 #print(f"Selected option: {new_tab_type_selected_option}")

@@ -593,7 +593,11 @@
 						
 						<div class="card-body">
 							<!-- Add new tab form -->
-							<form method="POST" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='tabs_section') }}" class="mb-4">
+							<form method="POST" 
+								  action="{{ url_for('ims.edit_structure_type',id=id, _anchor='tabs_section') }}" 
+								  class="mb-4"
+								  id="add_tab_input_form"
+								  >
 								<!-- Input fields -->
 								<div class="mb-3">
 									<input type="text" 
@@ -605,27 +609,59 @@
 								</div>
 								
 								<!-- Select dropdown -->
-								<div class="mb-3">
-									<label class="form-label">Choose an tab type:</label>
-									<select class="form-select form-select-lg" id="option" name="tab_type_selected_option">
+								<!-- <div class="mb-3"> -->
+									<!-- <label class="form-label">Choose an tab type:</label> -->
+									<!-- <select class="form-select form-select-lg" id="option" name="tab_type_selected_option"> -->
 									
-										<option value="metadata">MetaData</option>
-										<option value="custom">Custom</option>
+										<!-- <option value="metadata">MetaData</option> -->
+										<!-- <option value="custom">Custom</option> -->
 										
-									</select>
-								</div>
+									<!-- </select> -->
+								<!-- </div> -->
 								
 								<!-- add/Submit button -->
-								<button type="submit" 
-										name="add" 
-										class="btn btn-primary btn-lg">
-									<i class="bi bi-plus-lg"></i>
-									Add Tab
-								</button>
+								<!-- <button type="submit"  -->
+										<!-- name="add"  -->
+										<!-- class="btn btn-primary btn-lg"> -->
+									<!-- <i class="bi bi-plus-lg"></i> -->
+									<!-- Add Tab -->
+								<!-- </button> -->
 								
 								<input type="hidden" name="action" value="add">
 								<input type="hidden" name="list_id" value="tabs">
+								
+								<div class="btn-toolbar d-flex justify-content-center gap-3" role="toolbar" aria-label="Toolbar with button groups">
+								  <div class="btn-group mr-2" role="group" aria-label="First group">
+									<button type="submit"  
+											class="btn btn-primary btn-lg"
+											name="tab_type_selected_option"
+											value="metadata"
+											>
+										<i class="bi bi-plus-lg">Add MetaData Tab</i>
+										
+									</button>
+									
+								  </div>
+								  <div class="btn-group mr-2" role="group" aria-label="Second group">
+									<button type="submit"  
+											class="btn btn-primary btn-lg"
+											name="tab_type_selected_option"
+											value="custom"
+											>
+										<i class="bi bi-plus-lg">Add Custom Tab</i>
+										
+									</button>
+									
+								  </div>
+								  
+								</div>
+								
+								
 							</form>
+							
+							
+							
+							
 
 							<!-- tab List clear -->
 							<div class="d-flex justify-content-between align-items-center mb-3">
