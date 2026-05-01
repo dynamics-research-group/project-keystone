@@ -446,14 +446,29 @@
 																<!-- Existing values list  -->
 																{% if metadata["values"] %}
 																	<ul class="list-unstyled mb-2" style="min-width: 150px;">
-																		{% for value in metadata["values"] %}
-																			<span class="badge bg-light text-dark border me-1">{{ value }}</span>
-																			{%- if not loop.last %}, {% endif %}
+																		<table class="table table-hover align-middle">
+																			<thead class="table-light">
+																				<tr>
+																					<th>Key</th>
+																					<th>Label</th>
+																				</tr>
+																			</thead>
+																			<tbody>
+																				
+																				{% for value in metadata["values"] %}
+																					<tr>
+																						<td>
+																							{{ value["key"] }}
+																						</td>
+																						<td>
+																							{{ value["label"] }}
+																						</td>
+																					</tr>
+																				{% endfor %}
 
-																			<!-- remove value -->
-																			
-
-																		{% endfor %}
+																				
+																			</tbody>
+																		</table>
 																	</ul>
 																{% else %}
 																	<div class="text-muted fst-italic small mb-2">No values set</div>
@@ -953,10 +968,11 @@
             <div class="modal-body">
 			
                 <!-- Your edit form -->
-                <form id="editForm" method="post" action="{{ route }}">
+                <form id="editForm" method="post" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='metadata_section') }}">
                     <!-- <input type="hidden" id="item-id" name="id"> -->
 					
 					<input type="hidden" name="list_id" value="metadata">
+					<input type="hidden" name="action" value="update">
 					<!-- Hidden field for index -->
 					<input type="hidden" id="itemIndex" name="metadata_index_update" value="">
 					
@@ -997,34 +1013,56 @@
 				<div class="mb-3" id="dropdownItemsContainer" >
 				
 					<!-- Add new value form --> 
-					<form method="POST" action="{{ route }}" class="d-flex align-items-center gap-1 mt-2">
-					
-						<div class="input-group mb-3">
+					<form method="POST" id="metadata_values_list_form" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='metadata_section') }}" class="mt-2">
+						<input type="hidden" id="additemIndex" name="metadata_index" value="">
+						<input type="hidden" name="action" value="add_dropdown_value">
+						<input type="hidden" name="list_id" value="metadata">
 						
-							<input type="hidden" id="additemIndex" name="metadata_index" value="">
-							<input type="hidden" name="action" value="add_dropdown_value">
-							<input type="hidden" name="list_id" value="metadata">
+						<div class="d-flex">
+							<!-- Left side: Stacked inputs (takes remaining space) -->
+							<div class="flex-grow-1">
+								<div class="input-group">
+									<span class="input-group-text">Key</span>
+									<input type="text" 
+										   name="new_dropdown_key" 
+										   class="form-control" 
+										   placeholder="New Key"
+										   required
+										   autocomplete="off">
+								</div>
+								<div class="input-group mt-1">
+									<span class="input-group-text">Label</span>
+									<input type="text" 
+										   name="new_dropdown_label" 
+										   class="form-control" 
+										   placeholder="New Label"
+										   required
+										   autocomplete="off">
+								</div>
+							</div>
 							
-							
-							<input type="text" 
-								   name="new_dropdown_value" 
-								   class="form-control form-control-sm" 
-								   placeholder="New value"
-								   required
-								   autocomplete="off">
-							    
-							   
-							   
-							<button type="submit" class="btn btn-outline-success btn-sm">
+							<!-- Right side: Add button -->
+							<button type="submit" form="metadata_values_list_form" class="btn btn-outline-success ms-1 d-flex align-items-center">
 								<i class="bi bi-plus"></i> Add
 							</button>
 						</div>
 					</form>
-				
-					<ul id="dropdownItemsList" class="list-group">
-						<!-- Items will be populated dynamically -->
-					</ul>
 					
+					<table class="table table-sm table-hover align-middle">
+							
+						<thead class="table-light">
+							<tr>
+								<th>Key</th>
+								<th>Label</th>
+								<th>Action</th>
+							</tr>
+						</thead>
+			
+						<tbody id="dropdownItemsList" >
+							<!-- Items will be populated dynamically -->
+						</tbody>
+				
+					</table>
 					
 				</div>
 				
@@ -1091,9 +1129,9 @@
 				
 				
 				<div class="modal-footer">
-					<input type="hidden" name="action" value="update">
+					
 					<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-					<button type="submit" class="btn btn-primary">Save changes</button>
+					<button type="submit" form="editForm" class="btn btn-primary">Save changes</button>
 				</div>
 				
 				
@@ -1233,30 +1271,45 @@
 			
 				if (metaData.values && metaData.values.length > 0) {
 					metaData.values.forEach((dropdownItem, idx) => {
-						const li = document.createElement('li');
-						li.className = 'list-group-item d-flex justify-content-between align-items-center';
-						li.innerHTML = `
-							<form method="POST" action="{{ route }}" class="d-flex gap-2" >
-								<div class="input-group mb-3">
-									<!-- <input type="hidden" name="parent_item_index" value="${index}"> -->
-									<!-- <input type="hidden" name="dropdown_item_index" value="${idx}"> -->
+						const tr = document.createElement('tr');
+						tr.className = '';
+						tr.innerHTML = `
+						
+							<!-- <tr> -->
+								<form method="POST" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='metadata_section') }}"  >
+								
 									
-									<input type="hidden" name="metadata_index" value="${index}">
-									<input type="hidden" name="value_index" value="${idx}">
-									<!-- <input type="hidden" name="dropdown_value" value="{{ value }}"> -->
-									<input type="hidden" name="action" value="remove_dropdown_value">
-									<input type="hidden" name="list_id" value="metadata">
+								
 									
-									<input type="text" name="dropdown_item_value" value="${escapeHtml(dropdownItem)}" 
-										   class="form-control form-control-sm flex-grow-1">
-									<!-- <button type="submit" name="action" value="update" class="btn btn-sm btn-primary"> -->
-										<!-- <i class="bi bi-check"></i> Update -->
-									<!-- </button> -->
-									<button type="submit" name="action" value="remove" class="btn btn-sm btn-danger">
-										<i class="bi bi-trash"></i> Remove
-									</button>
-								</div>
-							</form>
+									<td class="p-0">	
+										<span name="dropdown_item_key" class="form-control form-control-sm rounded-0 mb-0">
+											${escapeHtml(dropdownItem['key'])}
+										</span>
+									</td>
+									<td class="p-0">	
+										<input type="text" name="dropdown_item_label_${idx}" value="${escapeHtml(dropdownItem['label'])}"
+											class="form-control form-control-sm rounded-0 mb-0"
+										>
+									</td>
+									<td class="p-0">
+										<!-- <input type="hidden" name="parent_item_index" value="${index}"> -->
+										<!-- <input type="hidden" name="dropdown_item_index" value="${idx}"> -->
+										
+										<input type="hidden" name="metadata_index" value="${index}">
+										<input type="hidden" name="value_index" value="${idx}">
+										<!-- <input type="hidden" name="dropdown_value" value="{{ value }}"> -->
+										<input type="hidden" name="action" value="remove_dropdown_value">
+										<input type="hidden" name="list_id" value="metadata">									
+										<button type="submit" name="bt_value_index" value="${idx}" class="mb-0 rounded-0 btn btn-sm btn-danger">
+											<i class="bi bi-trash"></i> Remove
+										</button>
+									</td>
+									
+									
+									
+								
+								</form>
+							<!-- </tr> -->
 							
 						`;
 						
@@ -1266,10 +1319,18 @@
 						//	// You can do something with the selection
 						//});
 						
-						dropdownList.appendChild(li);
+						dropdownList.appendChild(tr);
 					});
 				} else {
-					dropdownList.innerHTML = '<li class="list-group-item text-muted">No options available</li>';
+					const tr = document.createElement('tr');
+					tr.innerHTML = `
+						<tr class="badge bg-light text-dark border me-1">
+							<td colspan="100%" class="text-center py-3">
+								---------   No options available   ---------
+							</td>
+						</tr>
+					`
+					dropdownList.appendChild(tr);
 				}
 			
 			

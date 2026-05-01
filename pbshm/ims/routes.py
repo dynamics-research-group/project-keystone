@@ -34,6 +34,7 @@ def view_structures_page(id):
     '''
     
     
+    
     '''
     
     # perform updates first, then check newly updated list
@@ -465,7 +466,8 @@ def edit_structure_type(id):
             elif action == "remove_dropdown_value":
                 # Remove item by index
                 metadata_index = request.form.get('metadata_index')
-                value_index = request.form.get('value_index')
+                #value_index = request.form.get('value_index')
+                value_index = request.form.get('bt_value_index')
                 #valueRemove = request.form.get('dropdown_value')
                 
                 #print(f"MetaData  index: {metadata_index}")
@@ -488,17 +490,20 @@ def edit_structure_type(id):
                 
                 metadata_index = request.form.get('metadata_index')
                 
-                new_metadata_value = request.form.get('new_dropdown_value', '').strip()
+                new_metadata_key = request.form.get('new_dropdown_key', '').strip()
+                new_metadata_label = request.form.get('new_dropdown_label', '').strip()
                 
-                #print(f"MetaData  retrieval: {'new_dropdown_value'+metadata_index}")
-                #print(f"MetaData  index: {metadata_index}")
-                #print(f"Value to be added: {new_metadata_value}")
                 
                 if metadata_index is not None:
                     try:
                         metadata_index_int = int(metadata_index)
                         if 0 <= metadata_index_int < len(metadata):
-                            metadata[metadata_index_int]["values"].append(new_metadata_value)
+                            new_value = {
+                                "key":new_metadata_key,
+                                "label":new_metadata_label
+                            }
+                            
+                            metadata[metadata_index_int]["values"].append(new_value)
                     except ValueError:
                         pass
             
@@ -541,6 +546,14 @@ def edit_structure_type(id):
                             #print("date_format: "+str(date_format))
                             
                             metadata[metadata_index_int]["values"] = [date_format]
+                            
+                        if(metadata[metadata_index_int]["type"] == 'dropdown'):
+                            
+                            for index, value in enumerate(metadata[metadata_index_int]["values"]):
+                                print("index:"+str(index))
+                                print("Value:" + json.dumps(value, indent=4, sort_keys=True))
+                                new_value_label = request.form.get('dropdown_item_label_'+str(index), '').strip()
+                                value['label']=new_value_label
                         
                 except ValueError:
                     pass
