@@ -4,11 +4,16 @@ from flask import Blueprint, request, render_template, jsonify, current_app
 from bson import ObjectId
 
 from pbshm.authentication import authenticate_request
-from pbshm.resources import (
+from pbshm.ims_db_utils import (
     config_collection, 
     structure_asset_collection, 
     structure_inspection_collection, 
-    structure_works_collection
+    structure_works_collection,
+    get_structure_type_jsonData,
+    write_structure_type_jsonData,
+    add_structure,
+    add_structure_type,
+    remove_structure_type
 )
 from pbshm.structures import create_empty_structure_type_json,create_empty_structure_json
 
@@ -91,74 +96,6 @@ def list_page():
     
     return render_template("liststruturetypes.html", data=data)
    
-
-#--------------------------------------------------------------------------------------------------------------
-def get_structure_type_jsonData(id):
-    
-    configCollection = config_collection()
-    
-    query_filter = {"_id": ObjectId(id)}
-    
-    #replace with aggregate
-    strutureType = configCollection.find_one(query_filter)
-    
-    #error checking needed.
-    
-    return strutureType
-
-
-
-#--------------------------------------------------------------------------------------------------------------
-def write_structure_type_jsonData(id, structureType):
-    
-    configCollection = config_collection()
-    
-    #query_filter = {"_id": ObjectId(id)}
-    #strutureType = configCollection.find_one(query_filter)
-    
-    #error checking needed.
-    
-    configCollection.update_one(
-        {"_id": ObjectId(id)},  # Filter to find the document
-        {"$set": structureType}                # Update operation
-    )
-    
-#--------------------------------------------------------------------------------------------------------------
-def add_structure(structure):
-    
-    structureAssetCollection = structure_asset_collection()
-    
-    
-    #error checking needed.
-    
-    structureAssetCollection.insert_one(structure)
-
-
-#--------------------------------------------------------------------------------------------------------------
-def add_structure_type(structureType):
-    
-    configCollection = config_collection()
-    
-    #query_filter = {"_id": ObjectId(id)}
-    #strutureType = configCollection.find_one(query_filter)
-    
-    #error checking needed.
-    
-    configCollection.insert_one(structureType)
-
-
-#--------------------------------------------------------------------------------------------------------------
-def remove_structure_type(id):
-    
-    configCollection = config_collection()
-    
-    #query_filter = {"_id": ObjectId(id)}
-    #strutureType = configCollection.find_one(query_filter)
-    
-    #error checking needed.
-    
-    #configCollection.insert_one(structureType)
-    result = configCollection.delete_one({"_id": ObjectId(id)})
 
 
 #--------------------------------------------------------------------------------------------------------------

@@ -1,6 +1,14 @@
 from flask import Blueprint, request, render_template, jsonify, current_app
+from bson import ObjectId
 
 from pbshm.authentication import authenticate_request
+from pbshm.ims_db_utils import (
+    config_collection,
+    structure_asset_collection,
+    add_structure
+)
+
+from pbshm.structures import create_empty_structure_type_json,create_empty_structure_json
 
 # #Create the IMS Blueprint
 # bp = Blueprint(
@@ -15,7 +23,9 @@ from pbshm.ims.routes import bp
 def view_structures_page(id):
     '''Return a Flask template to a View page for individual Structures in the database.
     
-    The function allow for interactions with the given set of structures, given the ID of their type.
+    The function allow for interactions with the given set of structures, given the ID of their
+     type.
+
     This includes:
         -adding a new structure
     
@@ -27,23 +37,12 @@ def view_structures_page(id):
         str: the rendered HTML context for the view structures page
     
     '''
-    
-    # perform updates first, then check newly updated list
+
     if request.method == 'POST':
-        
-        #check from which section the button was clicked:
         action = request.form.get('action')
-        
-        # debug prints
-        #print("Action: "+str(action))
-        
         if action == "add":
-        
             new_name = request.form.get('new_name', '').strip()
-            
-            print("new_name: "+new_name)
-            print("id: "+id)
-            
+            # get the structure type json
             for structure in config_collection().aggregate([
                 { "$match": { "_id":ObjectId(id) } },
                 {
@@ -60,22 +59,10 @@ def view_structures_page(id):
                      "name":structure["name"],
                      "metadata":structure["metadata"],
                 } 
-                
-                
-            
-            #print("--------------data----------------")
-            #print(json.dumps(data, indent=4, sort_keys=True))
-            
+            # create empty structure based on structure type
             new_empty_structure = create_empty_structure_json(data,id)
-            
-            
-            #print("--------------new empty----------------")
-            #print(json.dumps(new_empty_structure, indent=4, sort_keys=True))
-            
-            
-            
             new_empty_structure["name"] = new_name
-            
+            # add the structure type to 
             
             add_structure(new_empty_structure)
             
