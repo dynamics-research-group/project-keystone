@@ -5,10 +5,10 @@ from pbshm.authentication import authenticate_request
 from pbshm.ims_db_utils import (
     config_collection,
     structure_asset_collection,
-    add_structure
+    add_structure,
+    create_empty_structure_type_json,
+    create_empty_structure_json
 )
-
-from pbshm.structures import create_empty_structure_type_json,create_empty_structure_json
 
 # #Create the IMS Blueprint
 # bp = Blueprint(

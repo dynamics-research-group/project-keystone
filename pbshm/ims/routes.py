@@ -13,9 +13,11 @@ from pbshm.ims_db_utils import (
     write_structure_type_jsonData,
     add_structure,
     add_structure_type,
-    remove_structure_type
+    remove_structure_type,
+    create_empty_structure_type_json,
+    create_empty_structure_json
 )
-from pbshm.structures import create_empty_structure_type_json,create_empty_structure_json
+
 
 #Create the IMS Blueprint
 bp = Blueprint(
