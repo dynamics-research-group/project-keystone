@@ -195,7 +195,6 @@ def create_empty_structure_json(structure_type, id):
         structure_type: The json object describing the structure type to be used template for this structure
         id: Mongodb object id string for the structure type
 
-
     Return:
         json: The empty structure json
     

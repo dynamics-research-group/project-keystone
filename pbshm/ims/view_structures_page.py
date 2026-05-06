@@ -66,6 +66,8 @@ def view_structures_page(id):
             
             add_structure(new_empty_structure)
             
+            
+            ### TODO ###
         # elif action == "remove":
             
             # #index = request.form.get('struct_type_index')

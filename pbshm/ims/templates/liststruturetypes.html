@@ -59,7 +59,7 @@
 					</button>
 				</form>
 			
-				<form method="POST" action="{{ url_for('ims.list_page') }}" class="d-inline">
+				<form method="POST" action="{{ url_for('ims.list_structures_types_page') }}" class="d-inline">
 					<!-- <input type="hidden" name="struct_type_index" value="{{ loop.index0 }}"> -->
 					<input type="hidden" name="struct_type_id" value="{{ entity["id"] }}">
 					<input type="hidden" name="action" value="remove">

@@ -24,9 +24,7 @@ def create_app(test_config=None):
         FOOTER_MESSAGE="PBSHM Debug & Development - PBSHM {{ cookiecutter.module_name }}",
         NAVIGATION={
             "modules":{
-                "IMS" : "ims.list_page",
-                
-                #"IMS List type" : "ims.list_page",
+                "IMS" : "ims.list_structures_types_page",
                 "Help": "layout.home"
             }
         },

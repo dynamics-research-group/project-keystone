@@ -18,7 +18,6 @@ from pbshm.ims_db_utils import (
     create_empty_structure_json
 )
 
-
 #Create the IMS Blueprint
 bp = Blueprint(
     "ims",
@@ -26,81 +25,6 @@ bp = Blueprint(
     template_folder = "templates"
 )
 
-
-
-@bp.route("/ims/list-page", methods=['GET', 'POST'])
-@authenticate_request("ims-test")
-def list_page():
-    
-    # perform updates first, then check newly updated list
-    if request.method == 'POST':
-        
-        #check from which section the button was clicked:
-        action = request.form.get('action')
-        
-        # debug prints
-        #print("Action: "+str(action))
-        
-        if action == "add":
-        
-            new_name = request.form.get('new_name', '').strip()
-            
-            #print("new_name: "+new_name)
-            
-            new_structure_type = create_empty_structure_type_json()
-            
-            new_structure_type["name"] = new_name
-            
-            add_structure_type(new_structure_type)
-            
-        elif action == "remove":
-            
-            #index = request.form.get('struct_type_index')
-            id = request.form.get('struct_type_id')
-            
-            #print("id: "+id)
-            #print("index: "+index)
-            
-            remove_structure_type(id)
-            
-    
-    #///////////////////////////////////////////////////////////////////
-    # having performed any updates, we now check the list
-    
-    configCollection = config_collection()
-    data = []
-    
-    
-    sturturesList = configCollection.aggregate([
-        # stage 1 match/find type = structure
-        {
-            "$match": { "type":"structure" }
-        },
-        #stage 2 project/filter for id,name
-        {
-            "$project": {
-                "name" : 1,
-                #"_id" : 1
-            }
-        }
-    
-    ])
-    
-    # sturturesList = configCollection.find({}, {"name": 1})
-
-    
-    for structure in sturturesList:
-        
-        data.append ( { "id":structure["_id"],"name":structure["name"] } )
-        #print(structureName)
-    
-        
-    
-    return render_template("liststruturetypes.html", data=data)
-   
-
-
-#--------------------------------------------------------------------------------------------------------------
 @bp.route("/ims/edit-type/<id>", methods=['GET', 'POST'])
 @authenticate_request("ims-test")
 def edit_structure_type(id):
