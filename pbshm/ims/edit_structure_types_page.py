@@ -77,101 +77,55 @@ def edit_structure_type(id):
         "6": ["date","Date"],
         "7": ["checkboxes","Checkboxes"],
     }
-    
-    
-    
-    #route = "/ims/ims/edit-type/" + str(id)
-    #current_structure_type_json = current_app.config['STRUCTURE_TYPE_BASE']
+    # get the structure type from database to work on.
     current_structure_type_json = get_structure_type_jsonData(id)
-    
-    #ensure the tabs are sorted by their order attribute (should be created sorted and remain so)...
-    # current_structure_type_json['tabs'].sort(key=lambda x: x['order'])
-    
-    
-    
-    zones = current_structure_type_json["zones"]
-    
+    # note as the id param is required, all will be posts
     if request.method == 'POST':
         
-        #check from which section the button was clicked:
+        #check from which section the button was clicked and which action, 
+        #will be null if equivilent of GET
         action = request.form.get('action')
         list_id = request.form.get('list_id')
-        
-        
-        # debug prints
-        print("Action: "+str(action))
-        print("list_id: "+str(list_id))
-        
-        #print("ALL FORM DATA:", request.form)
-        #print("FORM KEYS:", list(request.form.keys()))
-
-        
-        
         if list_id == 'zones':
-        
-            # Check which button was clicked
-            if 'add' in request.form:
-                # Add new item
+            if action == 'add':
                 new_zone = request.form.get('new_zone', '').strip()
                 if new_zone:
-                    zones.append(new_zone)
-            
-            elif 'remove' in request.form:
-                # Remove item by index
+                    current_structure_type_json["zones"].append(new_zone)
+            elif action == 'remove':
                 zone_index = request.form.get('zone_index')
                 if zone_index is not None:
                     try:
                         index = int(zone_index)
-                        if 0 <= index < len(zones):
-                            zones.pop(index)
+                        if 0 <= index < len(current_structure_type_json["zones"]):
+                            current_structure_type_json["zones"].pop(index)
                     except ValueError:
                         pass
-            elif 'clear' in request.form:
-                zones.clear()
-                
-            # update the zones in app store
-            current_structure_type_json["zones"] = zones
-        
-        
-        
+            elif action == 'clear':
+                current_structure_type_json["zones"].clear()
         elif list_id == 'descriptors':
-            
             current_structure_type_json["descriptor"] = request.form['descriptor']
             current_structure_type_json["name"] = request.form['name']
-            
         elif list_id == 'subtype':
-            
-            subtypes = current_structure_type_json["sub_types"]
-            
-            # Check which button was clicked
-            if 'add' in request.form:
-                # Add new item
+            if action == 'add':
                 new_subtype_name = request.form.get('new_subtype', '').strip()
-                
-                new_subtype = {"name":new_subtype_name,
-                # could make descriptor programatic
-                                "descriptor":""
-                                }
                 if new_subtype_name:
-                    subtypes.append(new_subtype)
-            
-            elif 'remove' in request.form:
-                # Remove item by index
+                    new_subtype = {
+                                    "name":new_subtype_name,
+                                    # descriptor: need look up from pear... ### TODO ###
+                                    "descriptor":""
+                                  }
+                    current_structure_type_json["sub_types"].append(new_subtype)
+            elif action == 'remove':
                 subtype_index = request.form.get('subtype_index')
                 if subtype_index is not None:
                     try:
                         index = int(subtype_index)
-                        if 0 <= index < len(subtypes):
-                            subtypes.pop(index)
+                        if 0 <= index < len(current_structure_type_json["sub_types"]):
+                            current_structure_type_json["sub_types"].pop(index)
                     except ValueError:
                         pass
-            elif 'clear' in request.form:
-                subtypes.clear()
-                
-            # update the sub_types in app store
-            current_structure_type_json["sub_types"] = subtypes
-        
-        
+            elif action == 'clear':
+                current_structure_type_json["sub_types"].clear()
         #######################################################################################################
         ### MetaData section ###
         #######################################################################################################
@@ -560,7 +514,7 @@ def edit_structure_type(id):
     
     
     return render_template("editstructuretypepage.html",
-                            zones=zones, 
+                            #zones=zones, 
                             #route=route,
                             current_structure_type_json = current_structure_type_json,
                             metadata_type_switch=metadata_type_switch,
