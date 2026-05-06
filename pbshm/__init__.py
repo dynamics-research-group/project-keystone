@@ -19,9 +19,9 @@ def create_app(test_config=None):
 
     # Load Configuration
     app.config.from_mapping(
-        PAGE_SUFFIX=" - PBSHM Debug & Development",
-        LOGIN_MESSAGE="PBSHM Debug & Development Mode: Enter your authentication credentials below.",
-        FOOTER_MESSAGE="PBSHM Debug & Development - PBSHM {{ cookiecutter.module_name }}",
+        PAGE_SUFFIX=" - PBSHM IMS Debug & Development",
+        LOGIN_MESSAGE="PBSHM IMS Debug & Development: Enter your authentication credentials below.",
+        FOOTER_MESSAGE="PBSHM IMS Debug & Development",
         NAVIGATION={
             "modules":{
                 "IMS" : "ims.list_structures_types_page",
@@ -38,11 +38,6 @@ def create_app(test_config=None):
         
     )
 
-    #"ims" : {
-    #                "ims-test-message" : "ims.blah",
-    #                "ims-edit-structure-type" : "ims.edit",
-    #            },
-    
     app.config.from_file("config.json", load=json.load, silent=True) if test_config is None else app.config.from_mapping(test_config)
 
     # Ensure Instance Folder
@@ -115,7 +110,6 @@ def create_app(test_config=None):
     from pbshm import ims
     
     app.register_blueprint(ims.bp, url_prefix="/ims")
-    #app.register_blueprint(ims.bp, url_prefix="/ims/edit-type")
     
     # Set Root Page
     app.add_url_rule("/", endpoint="layout.home")
