@@ -126,401 +126,180 @@ def edit_structure_type(id):
                         pass
             elif action == 'clear':
                 current_structure_type_json["sub_types"].clear()
-        #######################################################################################################
-        ### MetaData section ###
-        #######################################################################################################
         elif list_id == 'metadata':
-            
-            metadata = current_structure_type_json["metadata"]
-            
-            #--------------------------------------------------------------------------------------------------
-            # add metadata section
-            #--------------------------------------------------------------------------------------------------
-            # Check which button was clicked
             if action == "add":
-                # Add new item
                 new_metadata_key = request.form.get('metadata_key', '').strip()
                 new_metadata_label = request.form.get('metadata_label', '').strip()
-                
                 new_metadata_selected_type = request.form.get('metadata_selected_option')
                 is_required = request.form.get('metadata_is_required')
-                
-                #print(f"Selected option: {new_metadata_selected_type}")
                 if is_required:
-                    # Checkbox was checked
-                    #print(f"Checkbox is checked with value: {is_required}")
                     required_status = True
                 else:
-                    # Checkbox was unchecked
-                    #print("Checkbox is unchecked")
                     required_status = False
-                
-                
-                
-                
+                # get the type name from switch dictionary, coded at top of function.
                 metadata_type_name = metadata_type_switch.get(new_metadata_selected_type,"Invalid type?!")[0]
-                
-                
-                new_metadata = {
-                                "key":new_metadata_key,
-                                "label":new_metadata_label,
-                                "type":metadata_type_name,
-                                "required":required_status
-                                }
-                
-                # if type == dropdown, then initilise values list
-                #if metadata_type_name == metadata_type_switch["2"][0]: 
-                new_metadata["values"] = []
-                                
-                # add new metadata to local list
                 if new_metadata_key and new_metadata_label:
-                    metadata.append(new_metadata)
-            
-            #--------------------------------------------------------------------------------------------------
-            # remove metadata section
-            #--------------------------------------------------------------------------------------------------
+                    current_structure_type_json["metadata"].append({
+                        "key":new_metadata_key,
+                        "label":new_metadata_label,
+                        "type":metadata_type_name,
+                        "required":required_status,
+                        "values":[]
+                    })
             elif action == "remove":
-                
-                # Remove item by index
                 metadata_index = request.form.get('metadata_index')
-                
-                #print(f"Remove index: {metadata_index}")
-                
                 if metadata_index is not None:
                     try:
                         index = int(metadata_index)
-                        if 0 <= index < len(metadata):
-                            metadata.pop(index)
+                        if 0 <= index < len(current_structure_type_json["metadata"]):
+                            current_structure_type_json["metadata"].pop(index)
                     except ValueError:
                         pass
-                        
-            #--------------------------------------------------------------------------------------------------
-            # Clear all metadata section
-            #--------------------------------------------------------------------------------------------------
             elif 'clear' in request.form:
-                metadata.clear()
-                
-            #--------------------------------------------------------------------------------------------------
-            # remove metadata dropdown value section
-            #--------------------------------------------------------------------------------------------------
+                current_structure_type_json["metadata"].clear()
             elif action == "remove_dropdown_value":
-                # Remove item by index
                 metadata_index = request.form.get('metadata_index')
-                #value_index = request.form.get('value_index')
                 value_index = request.form.get('bt_value_index')
-                #valueRemove = request.form.get('dropdown_value')
-                
-                #print(f"MetaData  index: {metadata_index}")
-                #print(f"Value to be Remove index: {value_index}")
-                
                 if metadata_index is not None:
                     try:
                         metadata_index_int = int(metadata_index)
                         value_index_int = int(value_index)
-                        if 0 <= metadata_index_int < len(metadata):
-                            if 0 <= value_index_int < len(metadata[metadata_index_int]):
-                                metadata[metadata_index_int]["values"].pop(value_index_int)
+                        if 0 <= metadata_index_int < len(current_structure_type_json["metadata"]):
+                            if 0 <= value_index_int < len(current_structure_type_json["metadata"][metadata_index_int]):
+                                current_structure_type_json["metadata"][metadata_index_int]["values"].pop(value_index_int)
                     except ValueError:
                         pass
-            
-            #--------------------------------------------------------------------------------------------------
             # add metadata dropdown value section
-            #--------------------------------------------------------------------------------------------------
             elif action == "add_dropdown_value":
-                
                 metadata_index = request.form.get('metadata_index')
-                
                 new_metadata_key = request.form.get('new_dropdown_key', '').strip()
                 new_metadata_label = request.form.get('new_dropdown_label', '').strip()
-                
-                
                 if metadata_index is not None:
                     try:
                         metadata_index_int = int(metadata_index)
-                        if 0 <= metadata_index_int < len(metadata):
+                        if 0 <= metadata_index_int < len(current_structure_type_json["metadata"]):
                             new_value = {
                                 "key":new_metadata_key,
                                 "label":new_metadata_label
                             }
-                            
-                            metadata[metadata_index_int]["values"].append(new_value)
+                            current_structure_type_json["metadata"][metadata_index_int]["values"].append(new_value)
                     except ValueError:
                         pass
-            
-
-            #--------------------------------------------------------------------------------------------------
-            # update metadata section
-            #--------------------------------------------------------------------------------------------------            
             elif action == "update":
-                
-                #print("update")
-                
                 new_metadata_label = request.form.get('metadata_label_update', '').strip()
                 metadata_index = request.form.get('metadata_index_update', '').strip()
-                
                 try:
                     metadata_index_int = int(metadata_index)
-                    
-                    
-                    
-                    if 0 <= metadata_index_int < len(metadata):
-                        
-                        # update label
-                        metadata[metadata_index_int]["label"] = new_metadata_label
-                        
-                        if( metadata[metadata_index_int]["type"] == 'numeric'):
+                    if 0 <= metadata_index_int < len(current_structure_type_json["metadata"]):
+                        current_structure_type_json["metadata"][metadata_index_int]["label"] = new_metadata_label
+                        if( current_structure_type_json["metadata"][metadata_index_int]["type"] == 'numeric'):
                             minValue = request.form.get('minValue', '').strip()
                             maxValue = request.form.get('maxValue', '').strip()
                             unit = request.form.get('unit', '').strip()
-                            
-                            #print("minValue: "+str(minValue))
-                            #print("maxValue: "+str(maxValue))
-                            #print("unit: "+str(unit))
-                        
-                            metadata[metadata_index_int]["values"] = [minValue,maxValue,unit]
-                        
-                        if(metadata[metadata_index_int]["type"] == 'date'):
+                            current_structure_type_json["metadata"][metadata_index_int]["values"] = [minValue,maxValue,unit]
+                        if(current_structure_type_json["metadata"][metadata_index_int]["type"] == 'date'):
                             date_format = request.form.get('date_format', '').strip()
-                            
-                            
-                            #print("date_format: "+str(date_format))
-                            
-                            metadata[metadata_index_int]["values"] = [date_format]
-                            
-                        if(metadata[metadata_index_int]["type"] == 'dropdown'):
-                            
-                            for index, value in enumerate(metadata[metadata_index_int]["values"]):
-                                #print("index:"+str(index))
-                                #print("Value:" + json.dumps(value, indent=4, sort_keys=True))
+                            current_structure_type_json["metadata"][metadata_index_int]["values"] = [date_format]
+                        if(current_structure_type_json["metadata"][metadata_index_int]["type"] == 'dropdown'):
+                            for index, value in enumerate(current_structure_type_json["metadata"][metadata_index_int]["values"]):
                                 new_value_label = request.form.get('dropdown_item_label_'+str(index), '').strip()
                                 value['label']=new_value_label
-                        
                 except ValueError:
                     pass
-                
-                
-            #--------------------------------------------------------------------------------------------------    
-            # update the metadata in app store
-            current_structure_type_json["metadata"] = metadata
-            
-        #######################################################################################################
-        ### Tabs section ###
-        #######################################################################################################
         elif list_id == 'tabs':
-            
-            tabs = current_structure_type_json["tabs"]
-            
-            #--------------------------------------------------------------------------------------------------
-            # add tabs section
-            #--------------------------------------------------------------------------------------------------
-            # Check which button was clicked
             if action == "add":
-                
-                
-                
-                # get data from page
                 new_tab_name = request.form.get('tab_name', '').strip()
                 new_tab_type_selected_option = request.form.get('tab_type_selected_option')
-                
-                
-                # debug print
-                #print("label: "+new_tab_name)
-                #print(f"Selected option: {new_tab_type_selected_option}")
-                
-                # create new tab to insert
                 new_tab = {
-                                "name":new_tab_name,
-                                "type":new_tab_type_selected_option,
-                                "order":str(len(tabs)+1),
+                            "name":new_tab_name,
+                            "type":new_tab_type_selected_option,
+                            "order":str(len(current_structure_type_json["tabs"])+1),
                                 
-                                }
-                
-                # if type == tab, then initilise values/metadata list
+                            }
                 if new_tab_type_selected_option == "metadata": 
                     new_tab["metadata"] = []
-                                
-                # # add new tab to local list
                 if new_tab_name:
-                    tabs.append(new_tab)
-                    
-            #--------------------------------------------------------------------------------------------------
-            # remove tabs section
-            #--------------------------------------------------------------------------------------------------
-            # Check which button was clicked
+                    current_structure_type_json["tabs"].append(new_tab)
             elif action == "remove":
-                
-                
-                # Remove item by index
                 tab_index = request.form.get('tab_index')
-                
-                #print(f"Remove index: {tab_index}")
-                
                 if tab_index is not None:
                     try:
                         index = int(tab_index)
-                        if 0 <= index < len(tabs):
-                            tabs.pop(index)
+                        if 0 <= index < len(current_structure_type_json["tabs"]):
+                            current_structure_type_json["tabs"].pop(index)
                     except ValueError:
                         pass
-                        
-            #--------------------------------------------------------------------------------------------------
-            # Clear all tab section
-            #--------------------------------------------------------------------------------------------------
             elif action == 'clearAll':
-                tabs.clear()
-                
-            #--------------------------------------------------------------------------------------------------
-            # update tab section
-            #--------------------------------------------------------------------------------------------------            
+                current_structure_type_json["tabs"].clear()
             elif action == "update":
-                
-                #print("update")
-                
                 new_tab_name = request.form.get('tab_name_update', '').strip()
-                
                 tab_index = request.form.get('tabs_index_update', '').strip()
-                
                 try:
                     tab_index_int = int(tab_index)
-                    
-                    if 0 <= tab_index_int < len(tabs):
-                        
-                        # update label
-                        tabs[tab_index_int]["name"] = new_tab_name
-                        
+                    if 0 <= tab_index_int < len(current_structure_type_json["tabs"]):
+                        current_structure_type_json["tabs"][tab_index_int]["name"] = new_tab_name
                 except ValueError:
                     pass
-            
-
-            #--------------------------------------------------------------------------------------------------
-            # add tab metadata dropdown value section
-            #--------------------------------------------------------------------------------------------------
+            # add metadata to tab
             elif action == "add_dropdown_value":
-                
                 tabs_index = request.form.get('tabs_index')
-                
                 tab_metadata_selected_option = request.form.get('tab_metadata_selected_option')
-                
-                #print("tab_metadata_selected_option  retrieval: {"+str(tab_metadata_selected_option)+"}")
-                
                 if tabs_index is not None:
                     try:
                         tabs_index_int = int(tabs_index)
-                        if 0 <= tabs_index_int < len(tabs):
-                            tabs[tabs_index_int]["metadata"].append(tab_metadata_selected_option)
+                        if 0 <= tabs_index_int < len(current_structure_type_json["tabs"]):
+                            current_structure_type_json["tabs"][tabs_index_int]["metadata"].append(tab_metadata_selected_option)
                     except ValueError:
                         pass
-            
-            
-            #--------------------------------------------------------------------------------------------------
-            # remove tab metadata dropdown value section
-            #--------------------------------------------------------------------------------------------------
+            # remove metadata from tab
             elif action == "remove_dropdown_value":
-                # Remove item by index
                 tabdata_index = request.form.get('tabdata_index')
                 value_index = request.form.get('value_index')
-                #valueRemove = request.form.get('dropdown_value')
-                
-                #print(f"tabs  index: {tabdata_index}")
-                #print(f"Value to be Remove index: {value_index}")
-                
                 if tabdata_index is not None:
                     try:
                         tabdata_index_int = int(tabdata_index)
                         value_index_int = int(value_index)
-                        if 0 <= tabdata_index_int < len(tabs):
-                            if 0 <= value_index_int < len(tabs[tabdata_index_int]):
-                                tabs[tabdata_index_int]["metadata"].pop(value_index_int)
+                        if 0 <= tabdata_index_int < len(current_structure_type_json["tabs"]):
+                            if 0 <= value_index_int < len(current_structure_type_json["tabs"][tabdata_index_int]):
+                                current_structure_type_json["tabs"][tabdata_index_int]["metadata"].pop(value_index_int)
                     except ValueError:
                         pass
-            
-            #--------------------------------------------------------------------------------------------------
-            # Move tab section up
-            #--------------------------------------------------------------------------------------------------
             elif action == 'move_up':
-                
                 index_str = request.form.get('tab_index')
-                
-                print(f"tabs  index: {index_str}")
-                
                 try:
-                    
                     index = int(index_str)
-                
                     # Swap order attributes
-                    tabs[index]['order'], tabs[index - 1]['order'] = \
-                        tabs[index - 1]['order'], tabs[index]['order']
-                    
+                    current_structure_type_json["tabs"][index]['order'], current_structure_type_json["tabs"][index - 1]['order'] = \
+                        current_structure_type_json["tabs"][index - 1]['order'], current_structure_type_json["tabs"][index]['order']
                     # Swap positions in list
-                    tabs[index], tabs[index - 1] = tabs[index - 1], tabs[index]
-                    
+                    current_structure_type_json["tabs"][index], current_structure_type_json["tabs"][index - 1] = \
+                        current_structure_type_json["tabs"][index - 1], current_structure_type_json["tabs"][index]
+                    # should be create in order and stay in order
                     # # Optional: renumber all orders to keep sequential (0,1,2...)
                     # for i, tabs in enumerate(tabs):
                         # tabs['order'] = i
                 except ValueError:
                         pass        
-            
-            #--------------------------------------------------------------------------------------------------
-            # Move tab section down
-            #--------------------------------------------------------------------------------------------------
             elif action == 'move_down':
-                
                 index_str = request.form.get('tab_index')
-                
-                print(f"tabs  index: {index_str}")
-                
-                
                 try:
-                    
                     index = int(index_str)
-                    
                     # Swap order attributes
-                    tabs[index]['order'], tabs[index + 1]['order'] = \
-                        tabs[index + 1]['order'], tabs[index]['order']
-                    
+                    current_structure_type_json["tabs"][index]['order'], current_structure_type_json["tabs"][index + 1]['order'] = \
+                        current_structure_type_json["tabs"][index + 1]['order'], current_structure_type_json["tabs"][index]['order']
                     # Swap positions in list
-                    tabs[index], tabs[index + 1] = tabs[index + 1], tabs[index]
-                    
+                    current_structure_type_json["tabs"][index], current_structure_type_json["tabs"][index + 1] = \
+                        current_structure_type_json["tabs"][index + 1], current_structure_type_json["tabs"][index]
+                    # should be create in order and stay in order
                     # # Optional: renumber all orders to keep sequential (0,1,2...)
                     # for i, tabs in enumerate(tabs):
                         # tabs['order'] = i
                 except ValueError:
                     pass
-            
-            
-            
-            
-             
-
-            
-            #--------------------------------------------------------------------------------------------------
-            # update the tabs in current structure type
-            current_structure_type_json["tabs"] = tabs            
-        
-        #######################################################################################################
-        ### default section ###
-        #######################################################################################################
-        else:
-            #except ValueError:
-            print("No list ID detected.")
-    #==========================================================================================================
-    # end of big if block/switch statement
-    #==========================================================================================================
-    
-    # update current app store structure type
-    #current_app.config['STRUCTURE_TYPE_BASE'] = current_structure_type_json
+    # write updated structure type back to database and pass to page
     write_structure_type_jsonData(id, current_structure_type_json)
-    
-    
-    
     return render_template("editstructuretypepage.html",
-                            #zones=zones, 
-                            #route=route,
                             current_structure_type_json = current_structure_type_json,
                             metadata_type_switch=metadata_type_switch,
                             id=id
                             )
-
-
-
-#--------------------------------------------------------------------------------------------------------------
