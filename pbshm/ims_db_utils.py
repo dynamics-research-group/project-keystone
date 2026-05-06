@@ -116,7 +116,6 @@ def create_empty_structure_type_json():
     
     '''
     return {
-    
         #"descriptor": ?,
         "type" : "structure",
         "name": "",
@@ -199,14 +198,11 @@ def create_empty_structure_json(structure_type, id):
         json: The empty structure json
     
     '''
-    
     new_structure = {
         "type" : id
     
     }
-    
     for metadata in structure_type["metadata"]:
-    
         if metadata["type"] == "field":
             new_structure[metadata["key"]] = ""
         elif metadata["type"] == "numeric":
@@ -226,5 +222,4 @@ def create_empty_structure_json(structure_type, id):
         elif metadata["type"] == "date":
             new_structure[metadata["key"]] = None
         # end of metadata type switch
-
     return new_structure
