@@ -12,7 +12,7 @@ from pbshm.ims_db_utils import (
     # __name__,
     # template_folder = "templates"
 # )
-from pbshm.ims.routes import bp
+from pbshm.ims.edit_structure_types_page import bp
 
 @bp.route("/ims/list-page", methods=['GET', 'POST'])
 @authenticate_request("ims-test")

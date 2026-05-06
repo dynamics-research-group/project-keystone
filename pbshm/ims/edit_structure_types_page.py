@@ -28,9 +28,46 @@ bp = Blueprint(
 @bp.route("/ims/edit-type/<id>", methods=['GET', 'POST'])
 @authenticate_request("ims-test")
 def edit_structure_type(id):
+    '''Return a Flask template to a Edit page for Structure types, given the id of the structure
+    type in question.
     
+    The function allow for interactions with the given set of structures, given the ID of their
+     type.
+
+    This includes:
+        -adding a zone
+        -removing a zone
+        -clearing all zones
+        -update decriptor and name
+        -add a sub type
+        -remove a sub type
+        -clear all sub types
+        -add metadata
+        -remove metadata
+        -clear all metadatas
+        -add values to metadata with type dropdown
+        -remove values to metadata with type dropdown
+        -update metadata labels, and values use in type numeric for the min,max, and unit; in type 
+            date the value of the date format can be updated; in the dropdown types list of values
+            the labels for the these values can be updated.
+        -add a tab
+        -remove a tab
+        -clear all tabs
+        -update the tab name
+        -add metadata to the tabs of type metadata
+        -remove metadata to the tabs of type metadata
+        -sorting int he ability to move tabs up and down in the list
     
-    # dictionary contain names used internally and on page for metadata types
+    Args:
+        id (MongoDB objectID string): The ID string of the structure type which links all similar 
+                                        structures
+        
+    Return:
+        str: the rendered HTML context for the view structures page
+    
+    '''
+    
+    # dictionary defines names used internally and on page for metadata types
     metadata_type_switch = {
         "1": ["field","Text Field"],
         "2": ["numeric","Numeric"],
@@ -39,11 +76,11 @@ def edit_structure_type(id):
         "5": ["multiline","Multiline"],
         "6": ["date","Date"],
         "7": ["checkboxes","Checkboxes"],
-}
+    }
     
     
     
-    route = "/ims/ims/edit-type/" + str(id)
+    #route = "/ims/ims/edit-type/" + str(id)
     #current_structure_type_json = current_app.config['STRUCTURE_TYPE_BASE']
     current_structure_type_json = get_structure_type_jsonData(id)
     
@@ -524,7 +561,7 @@ def edit_structure_type(id):
     
     return render_template("editstructuretypepage.html",
                             zones=zones, 
-                            route=route,
+                            #route=route,
                             current_structure_type_json = current_structure_type_json,
                             metadata_type_switch=metadata_type_switch,
                             id=id

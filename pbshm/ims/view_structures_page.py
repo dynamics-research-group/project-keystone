@@ -16,7 +16,7 @@ from pbshm.ims_db_utils import (
     # __name__,
     # template_folder = "templates"
 # )
-from pbshm.ims.routes import bp
+from pbshm.ims.edit_structure_types_page import bp
 
 @bp.route("/ims/view_structures/<id>", methods=['GET', 'POST'])
 @authenticate_request("ims-test")
@@ -53,7 +53,6 @@ def view_structures_page(id):
                 },
                 { "$limit": 1 }
             ]):
-        
                 data = { 
                     "id":str(structure["_id"]),
                      "name":structure["name"],

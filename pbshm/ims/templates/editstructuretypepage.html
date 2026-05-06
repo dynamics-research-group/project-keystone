@@ -50,7 +50,7 @@
 		<!-- ############################################################################################################ -->
 		<!-- Sub-types list section -->
 
-		<div class="container">
+		<div class="container" id="subtype_section">
 
 			<!-- <h2>Sub-types List:</h2> -->
 			
@@ -70,7 +70,7 @@
 						
 						<div class="card-body">
 							<!-- Add new sub-type form -->
-							<form method="POST" action="{{ route }}" class="mb-4">
+							<form method="POST" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='subtype_section') }}" class="mb-4">
 								<div class="input-group">
 									<input type="text" 
 										   class="form-control form-control-lg" 
@@ -97,7 +97,7 @@
 									Sub-Type List:
 								</h6>
 								{% if current_structure_type_json["sub_types"] %}
-									<form method="POST" action="{{ route }}" class="m-0">
+									<form method="POST" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='subtype_section') }}" class="m-0">
 										<button type="submit" 
 												name="clear"
 												class="btn btn-outline-danger btn-sm"
@@ -120,7 +120,7 @@
 												
 												<span class="fw-medium">{{ subtype["name"] }}</span>
 											</div>
-											<form method="POST" action="{{ route }}" class="m-0">
+											<form method="POST" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='subtype_section') }}" class="m-0">
 												<input type="hidden" name="subtype_index" value="{{ loop.index0 }}">
 												<button type="submit" 
 														name="remove" 
@@ -175,7 +175,7 @@
 		<!-- ############################################################################################################ -->
 		<!-- Zones list section -->
 
-		<div class="container">
+		<div class="container" id="zones_section">
 
 			<!-- <h2>Zones List:</h2> -->
 			
@@ -195,7 +195,7 @@
 						
 						<div class="card-body">
 							<!-- Add new zone form -->
-							<form method="POST" action="{{ route }}" class="mb-4">
+							<form method="POST" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='zones_section') }}" class="mb-4">
 								<div class="input-group">
 									<input type="text" 
 										   class="form-control form-control-lg" 
@@ -222,7 +222,7 @@
 									Zones List:
 								</h6>
 								{% if zones %}
-									<form method="POST" action="{{ route }}" class="m-0">
+									<form method="POST" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='zones_section') }}" class="m-0">
 										<button type="submit" 
 												name="clear"
 												class="btn btn-outline-danger btn-sm"
@@ -245,7 +245,7 @@
 												
 												<span class="fw-medium">{{ zone }}</span>
 											</div>
-											<form method="POST" action="{{ route }}" class="m-0">
+											<form method="POST" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='zones_section') }}" class="m-0">
 												<input type="hidden" name="zone_index" value="{{ loop.index0 }}">
 												<button type="submit" 
 														name="remove" 
@@ -383,7 +383,7 @@
 									MetaData List:
 								</h6>
 								{% if current_structure_type_json["metadata"] %}
-									<form method="POST" action="{{ route }}" class="m-0">
+									<form method="POST" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='metadata_section') }}" class="m-0">
 										<button type="submit" 
 												name="clear"
 												class="btn btn-outline-danger btn-sm"
@@ -537,7 +537,7 @@
 																>
 															Edit
 														</button>
-														<form method="POST" action="{{ route }}" class="d-inline">
+														<form method="POST" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='metadata_section') }}" class="d-inline">
 															<input type="hidden" name="metadata_index" value="{{ loop.index0 }}">
 															<input type="hidden" name="action" value="remove">
 															<input type="hidden" name="list_id" value="metadata">
