@@ -1,13 +1,6 @@
 {% extends 'portal.html' %}
 {% block content %}
 
-
-
-
-<!-- ################################################################################################################# -->
-<!-- ######       Creation form for new structure types                            ################################### -->
-<!-- ################################################################################################################# -->
-
 <!-- Add new tab form -->
 <form method="POST" action="{{ url_for('ims.structure_types.catalogue') }}" class="mb-4">
 
@@ -29,9 +22,7 @@
 	
 </form>
 
-<!-- ################################################################################################################# -->
-<!-- ######            Table/list of links to structure types                     #################################### -->
-<!-- ################################################################################################################# -->
+<!-- Table/list of links to structure types -->
 <table>
     <thead>
         <tr>
@@ -44,23 +35,15 @@
 		{% for entity in data %}
         <tr>
 			<td>
-				<!-- <a href="{{ url_for('ims.structure_types.edit',id=entity["id"]) }}"> -->
-				
-					{{ entity["name"] }}
-				<!-- </a> -->
+				{{ entity["name"] }}
 			</td>
 			<td>
-				
-				<form method="POST" action="{{ url_for('ims.structure_types.edit',id=entity['id']) }}" class="d-inline">
-					<button type="submit" 
-							class="btn btn-primary btn-sm edit-btn"
-							>
-						Edit
-					</button>
-				</form>
-			
+				<a href="{{ url_for('ims.structure_types.edit',structure_type_id=entity['id']) }}" class="btn btn-primary btn-sm edit-btn">
+					Edit
+				</a>
+							
 				<form method="POST" action="{{ url_for('ims.structure_types.catalogue') }}" class="d-inline">
-					<!-- <input type="hidden" name="struct_type_index" value="{{ loop.index0 }}"> -->
+
 					<input type="hidden" name="struct_type_id" value="{{ entity["id"] }}">
 					<input type="hidden" name="action" value="remove">
 					
@@ -73,20 +56,14 @@
 				</form>
 			</td>
 			<td>
-				<form method="POST" action="{{ url_for('ims.structures.catalogue',structure_type_id=entity["id"]) }}" class="d-inline">
-					<button type="submit" 
-							class="btn btn-primary btn-sm edit-btn"
-							>
-						View structures
-					</button>
-				</form>
+				<a href="{{ url_for('ims.structures.catalogue',structure_type_id=entity['id']) }}" class="btn btn-outline-primary btn-sm">
+					View structures
+				</a>
 			</td>
 		</tr>
 
 		{% endfor %}
     </tbody>
 </table>
-
-<!-- ################################################################################################################# -->
 
 {% endblock %}
