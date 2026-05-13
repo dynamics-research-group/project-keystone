@@ -5,7 +5,7 @@ from pbshm.authentication import authenticate_request
 from pbshm.ims_db_utils import (
     config_collection,
     structure_asset_collection,
-    add_structure,
+
 
 )
 
@@ -62,7 +62,7 @@ def default_document(structure_type, structure_type_id):
 #     return "hello world"
 
 
-@structure_bp.route("/<id>", methods=['GET', 'POST'])
+@structure_bp.route("/<structure_type_id>", methods=['GET', 'POST'])
 @authenticate_request("ims-structures-view")
 def catalogue(structure_type_id):
     '''Return a Flask template to a View page for individual Structures in the database.
@@ -107,7 +107,8 @@ def catalogue(structure_type_id):
             new_empty_structure["name"] = new_name
             # add the structure type to 
             
-            add_structure(new_empty_structure)
+            structure_asset_collection().insert_one(new_empty_structure)
+            
             
             
             ### TODO ###
@@ -159,4 +160,4 @@ def catalogue(structure_type_id):
     
         
     
-    return render_template(f"{structure_bp.name}/catalog.html", data=data, id=structure_type_id)
+    return render_template(f"{structure_bp.name}/catalogue.html", data=data, id=structure_type_id)

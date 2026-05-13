@@ -6,14 +6,7 @@ from pbshm.authentication import authenticate_request
 
 from pbshm.ims_db_utils import (
     config_collection,
-    structure_asset_collection,
-    structure_inspection_collection,
-    structure_works_collection,
-    get_structure_type_jsonData,
-    write_structure_type_jsonData,
-    add_structure,
-    add_structure_type,
-    remove_structure_type,
+
 
 )
 
@@ -66,10 +59,22 @@ def catalogue():
             new_name = request.form.get('new_name', '').strip()
             new_structure_type = default_document()
             new_structure_type["name"] = new_name
-            add_structure_type(new_structure_type)
+
+
+
+            config_collection().insert_one(new_structure_type)
+
+            
+
+
+
         elif action == "remove":
             id = request.form.get('struct_type_id')
-            remove_structure_type(id)
+
+            config_collection().delete_one({"_id": ObjectId(id)})
+
+
+
     data = []
     for structure in config_collection().aggregate([
                 { "$match": { "type":"structure" } },
@@ -86,7 +91,7 @@ def catalogue():
                     } 
                 )
     
-    return render_template(f"{structure_type_bp.name}/catalog.html", data=data)
+    return render_template(f"{structure_type_bp.name}/catalogue.html", data=data)
 
 @structure_type_bp.route("/edit/<id>", methods=['GET', 'POST'])
 @authenticate_request("ims-structure-types-edit")
@@ -141,7 +146,17 @@ def edit(id):
         "7": ["checkboxes","Checkboxes"],
     }
     # get the structure type from database to work on.
-    current_structure_type_json = get_structure_type_jsonData(id)
+    current_structure_type_json = next(
+        config_collection().aggregate([
+            { "$match": { "_id":ObjectId(id) } },
+            {"$limit": 1}
+        ]),
+        None
+    )
+    
+    
+    
+    
     # note as the id param is required, all will be posts
     if request.method == 'POST':
         
@@ -360,7 +375,17 @@ def edit(id):
                 except ValueError:
                     pass
     # write updated structure type back to database and pass to page
-    write_structure_type_jsonData(id, current_structure_type_json)
+
+
+    config_collection().update_one(
+            {"_id": ObjectId(id)},
+            {"$set": current_structure_type_json}
+    )
+
+
+    
+
+
     return render_template(f"{structure_type_bp.name}/edit.html",
                             current_structure_type_json = current_structure_type_json,
                             metadata_type_switch=metadata_type_switch,
