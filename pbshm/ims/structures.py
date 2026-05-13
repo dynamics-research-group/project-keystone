@@ -6,21 +6,65 @@ from pbshm.ims_db_utils import (
     config_collection,
     structure_asset_collection,
     add_structure,
-    create_empty_structure_type_json,
-    create_empty_structure_json
+
 )
 
-# #Create the IMS Blueprint
-# bp = Blueprint(
-    # "ims",
-    # __name__,
-    # template_folder = "templates"
-# )
-from pbshm.ims.edit_structure_types_page import bp
+#Create the IMS Blueprint
+structure_bp = Blueprint(
+    "structures",
+    __name__,
+    url_prefix = "/structures",
+    template_folder = "templates"
+)
 
-@bp.route("/ims/view_structures/<id>", methods=['GET', 'POST'])
-@authenticate_request("ims-test")
-def view_structures_page(id):
+def default_document(structure_type, structure_type_id):
+    '''
+    Returns an empty structure json data given the structure type json and ObjectID
+    
+    Args:
+        structure_type: The json object describing the structure type to be used template for this structure
+        id: Mongodb object id string for the structure type
+
+    Return:
+        json: The empty structure json
+    
+    '''
+    new_structure = {
+        "type" : structure_type_id
+    
+    }
+    for metadata in structure_type["metadata"]:
+        if metadata["type"] == "field":
+            new_structure[metadata["key"]] = ""
+        elif metadata["type"] == "numeric":
+            if len(metadata["values"])>1:
+                new_structure[metadata["key"]] = metadata["values"][0] # zero index is minimum value
+            else:
+                new_structure[metadata["key"]] = None
+        elif metadata["type"] == "dropdown":
+            if len(metadata["values"])>1:
+                new_structure[metadata["key"]] = metadata["values"][0] # zero index first value
+            else:
+                new_structure[metadata["key"]] = None
+        elif metadata["type"] == "bool":
+            new_structure[metadata["key"]] = False
+        elif metadata["type"] == "multiline":
+            new_structure[metadata["key"]] = ""
+        elif metadata["type"] == "date":
+            new_structure[metadata["key"]] = None
+        # end of metadata type switch
+    return new_structure
+
+
+# @structure_bp.route("/catalog", methods=['GET', 'POST'])
+# @authenticate_request("ims-structures-view")
+# def catalog():
+#     return "hello world"
+
+
+@structure_bp.route("/<id>", methods=['GET', 'POST'])
+@authenticate_request("ims-structures-view")
+def catalogue(structure_type_id):
     '''Return a Flask template to a View page for individual Structures in the database.
     
     The function allow for interactions with the given set of structures, given the ID of their
@@ -44,7 +88,7 @@ def view_structures_page(id):
             new_name = request.form.get('new_name', '').strip()
             # get the structure type json
             for structure in config_collection().aggregate([
-                { "$match": { "_id":ObjectId(id) } },
+                { "$match": { "_id":ObjectId(structure_type_id) } },
                 {
                     "$project": {
                         "name" : 1,
@@ -59,7 +103,7 @@ def view_structures_page(id):
                      "metadata":structure["metadata"],
                 } 
             # create empty structure based on structure type
-            new_empty_structure = create_empty_structure_json(data,id)
+            new_empty_structure = default_document(data,structure_type_id)
             new_empty_structure["name"] = new_name
             # add the structure type to 
             
@@ -90,7 +134,7 @@ def view_structures_page(id):
     sturturesList = structureAssetCollection.aggregate([
         # stage 1 match/find type = structure
         {
-            "$match": { "type":id }
+            "$match": { "type":structure_type_id }
         },
         #stage 2 project/filter for id,name
         {
@@ -105,9 +149,14 @@ def view_structures_page(id):
     
     for structure in sturturesList:
         
-        data.append ( { "id":structure["_id"],"name":structure["name"] } )
+        
+        
+        if "name" in structure:
+            data.append ( { "id":structure["_id"],"name":structure["name"] } )
+        else:
+            data.append ( { "id":structure["_id"],"name":"No_Name" } )
         #print(structureName)
     
         
     
-    return render_template("viewstructurespage.html", data=data, id=id)
+    return render_template(f"{structure_bp.name}/catalog.html", data=data, id=structure_type_id)

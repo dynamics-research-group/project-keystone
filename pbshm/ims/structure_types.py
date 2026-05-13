@@ -2,32 +2,95 @@ import json
 
 from flask import Blueprint, request, render_template, jsonify, current_app
 from bson import ObjectId
-
 from pbshm.authentication import authenticate_request
+
 from pbshm.ims_db_utils import (
-    config_collection, 
-    structure_asset_collection, 
-    structure_inspection_collection, 
+    config_collection,
+    structure_asset_collection,
+    structure_inspection_collection,
     structure_works_collection,
     get_structure_type_jsonData,
     write_structure_type_jsonData,
     add_structure,
     add_structure_type,
     remove_structure_type,
-    create_empty_structure_type_json,
-    create_empty_structure_json
+
 )
 
 #Create the IMS Blueprint
-bp = Blueprint(
-    "ims",
+structure_type_bp = Blueprint(
+    "structure_types",
     __name__,
+    url_prefix = "/types",
     template_folder = "templates"
 )
 
-@bp.route("/ims/edit-type/<id>", methods=['GET', 'POST'])
-@authenticate_request("ims-test")
-def edit_structure_type(id):
+def default_document():
+    '''
+    Returns an empty structure type json data
+       
+    Return:
+        json: The empty structure type json
+    
+    '''
+    return {
+        "type" : "structure",
+        "name": "",
+        "sub_types": [ ],
+        "zones": [ ],
+        "metadata": [ ],
+        "tabs": [ ],
+        "inspections": { 
+        }
+    }
+
+@structure_type_bp.route("/catalog", methods=['GET', 'POST'])
+@authenticate_request("ims-structure-types-catalog")
+def catalogue():
+    '''Return a Flask template to a List page for Structure types in the database.
+    
+    The function allow for interactions with the given the set of structures types in
+    the database
+
+    This includes:
+        -adding a new structure
+        
+    Return:
+        str: the rendered HTML context for the list structures types page
+    
+    '''
+    # note perform last button click before checking updated list
+    if request.method == 'POST':
+        action = request.form.get('action')
+        if action == "add":
+            new_name = request.form.get('new_name', '').strip()
+            new_structure_type = default_document()
+            new_structure_type["name"] = new_name
+            add_structure_type(new_structure_type)
+        elif action == "remove":
+            id = request.form.get('struct_type_id')
+            remove_structure_type(id)
+    data = []
+    for structure in config_collection().aggregate([
+                { "$match": { "type":"structure" } },
+                {
+                    "$project": {
+                        "name" : 1
+                    }
+                }
+            ]):
+                data.append ( 
+                    {
+                        "id":structure["_id"],
+                        "name":structure["name"]
+                    } 
+                )
+    
+    return render_template(f"{structure_type_bp.name}/catalog.html", data=data)
+
+@structure_type_bp.route("/edit/<id>", methods=['GET', 'POST'])
+@authenticate_request("ims-structure-types-edit")
+def edit(id):
     '''Return a Flask template to a Edit page for Structure types, given the id of the structure
     type in question.
     
@@ -298,7 +361,7 @@ def edit_structure_type(id):
                     pass
     # write updated structure type back to database and pass to page
     write_structure_type_jsonData(id, current_structure_type_json)
-    return render_template("editstructuretypepage.html",
+    return render_template(f"{structure_type_bp.name}/edit.html",
                             current_structure_type_json = current_structure_type_json,
                             metadata_type_switch=metadata_type_switch,
                             id=id
