@@ -13,7 +13,7 @@
 
 
 <!-- Add new structure form -->
-<form method="POST" action="{{ url_for('ims.view_structures_page', id=id) }}" class="mb-4">
+<form method="POST" action="{{ url_for('ims.structures.view', id=id) }}" class="mb-4">
 
 	<!-- Input fields -->
 	
@@ -47,7 +47,7 @@
 		{% for entity in data %}
         <tr>
 			<td>
-				<!-- <a href="{{ url_for('ims.view_structures_page',id=entity["id"]) }}"> -->
+				<!-- <a href="{{ url_for('ims.structures.view',id=entity["id"]) }}"> -->
 				
 					{{ entity["name"] }}
 				<!-- </a> -->

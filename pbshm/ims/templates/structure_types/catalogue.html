@@ -44,14 +44,14 @@
 		{% for entity in data %}
         <tr>
 			<td>
-				<!-- <a href="{{ url_for('ims.edit_structure_type',id=entity["id"]) }}"> -->
+				<!-- <a href="{{ url_for('ims.structure_types.edit',id=entity["id"]) }}"> -->
 				
 					{{ entity["name"] }}
 				<!-- </a> -->
 			</td>
 			<td>
 				
-				<form method="POST" action="{{ url_for('ims.edit_structure_type',id=entity["id"]) }}" class="d-inline">
+				<form method="POST" action="{{ url_for('ims.structure_types.edit',id=entity["id"]) }}" class="d-inline">
 					<button type="submit" 
 							class="btn btn-primary btn-sm edit-btn"
 							>
@@ -59,7 +59,7 @@
 					</button>
 				</form>
 			
-				<form method="POST" action="{{ url_for('ims.list_structures_types_page') }}" class="d-inline">
+				<form method="POST" action="{{ url_for('ims.structure_types.catalogue') }}" class="d-inline">
 					<!-- <input type="hidden" name="struct_type_index" value="{{ loop.index0 }}"> -->
 					<input type="hidden" name="struct_type_id" value="{{ entity["id"] }}">
 					<input type="hidden" name="action" value="remove">
@@ -73,7 +73,7 @@
 				</form>
 			</td>
 			<td>
-				<form method="POST" action="{{ url_for('ims.view_structures_page',id=entity["id"]) }}" class="d-inline">
+				<form method="POST" action="{{ url_for('ims.structures.catalogue',id=entity["id"]) }}" class="d-inline">
 					<button type="submit" 
 							class="btn btn-primary btn-sm edit-btn"
 							>

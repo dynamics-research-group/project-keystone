@@ -11,7 +11,7 @@
 					<h4 class="mb-0">Structure Type Editor</h4>
 				</div>
 				<div class="card-body">
-					<form action="{{ url_for('ims.edit_structure_type',id=id, _anchor='name_section') }}" method="POST">
+					<form action="{{ url_for('ims.structure_types.edit',id=id, _anchor='name_section') }}" method="POST">
 						<div class="mb-3">
 							<label class="form-label">Structure Type Name</label>
 							<input type="text" class="form-control" name="name" required
@@ -45,7 +45,7 @@
 						</div>
 						<div class="card-body">
 							<!-- Add new sub-type form -->
-							<form method="POST" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='subtype_section') }}" class="mb-4">
+							<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='subtype_section') }}" class="mb-4">
 								<div class="input-group">
 									<input type="text" 
 										   class="form-control form-control-lg" 
@@ -70,7 +70,7 @@
 									Sub-Type List:
 								</h6>
 								{% if current_structure_type_json["sub_types"] %}
-									<form method="POST" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='subtype_section') }}" class="m-0">
+									<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='subtype_section') }}" class="m-0">
 										<button type="submit" 
 												name="clear"
 												class="btn btn-outline-danger btn-sm"
@@ -92,7 +92,7 @@
 												
 												<span class="fw-medium">{{ subtype["name"] }}</span>
 											</div>
-											<form method="POST" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='subtype_section') }}" class="m-0">
+											<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='subtype_section') }}" class="m-0">
 												<input type="hidden" name="subtype_index" value="{{ loop.index0 }}">
 												<button type="submit" 
 														name="remove" 
@@ -139,7 +139,7 @@
 						</div>
 						<div class="card-body">
 							<!-- Add new zone form -->
-							<form method="POST" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='zones_section') }}" class="mb-4">
+							<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='zones_section') }}" class="mb-4">
 								<div class="input-group">
 									<input type="text" 
 										   class="form-control form-control-lg" 
@@ -165,7 +165,7 @@
 									Zones List:
 								</h6>
 								{% if current_structure_type_json["zones"] %}
-									<form method="POST" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='zones_section') }}" class="m-0">
+									<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='zones_section') }}" class="m-0">
 										<button type="submit" 
 												name="clear"
 												class="btn btn-outline-danger btn-sm"
@@ -187,7 +187,7 @@
 												
 												<span class="fw-medium">{{ zone }}</span>
 											</div>
-											<form method="POST" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='zones_section') }}" class="m-0">
+											<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='zones_section') }}" class="m-0">
 												<input type="hidden" name="zone_index" value="{{ loop.index0 }}">
 												<button type="submit" 
 														name="remove" 
@@ -234,7 +234,7 @@
 						</div>
 						<div class="card-body">
 							<!-- Add new metadata form -->
-							<form method="POST" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='metadata_section') }}" class="mb-4">
+							<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='metadata_section') }}" class="mb-4">
 								<div class="mb-3">
 									<input type="text" 
 										   class="form-control form-control-lg" 
@@ -282,7 +282,7 @@
 									MetaData List:
 								</h6>
 								{% if current_structure_type_json["metadata"] %}
-									<form method="POST" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='metadata_section') }}" class="m-0">
+									<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='metadata_section') }}" class="m-0">
 										<button type="submit" 
 												name="clear"
 												class="btn btn-outline-danger btn-sm"
@@ -419,7 +419,7 @@
 																data-bs-index='{{ loop.index0 }}'>
 															Edit
 														</button>
-														<form method="POST" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='metadata_section') }}" class="d-inline">
+														<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='metadata_section') }}" class="d-inline">
 															<input type="hidden" name="metadata_index" value="{{ loop.index0 }}">
 															<input type="hidden" name="action" value="remove">
 															<input type="hidden" name="list_id" value="metadata">
@@ -470,7 +470,7 @@
 						<div class="card-body">
 							<!-- Add new tab form -->
 							<form method="POST" 
-								  action="{{ url_for('ims.edit_structure_type',id=id, _anchor='tabs_section') }}" 
+								  action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}" 
 								  class="mb-4"
 								  id="add_tab_input_form">
 								<div class="mb-3">
@@ -509,7 +509,7 @@
 									Tab List:
 								</h6>
 								{% if current_structure_type_json["tabs"] %}
-									<form method="POST" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='tabs_section') }}" class="m-0">
+									<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}" class="m-0">
 										<button type="submit" 
 												name="clear"
 												class="btn btn-outline-danger btn-sm"
@@ -542,7 +542,7 @@
 														<!-- order column -->
 														<div class="btn-toolbar" role="toolbar" aria-label="Toolbar with button groups">
 															{% if not loop.first %}
-																<form method="POST" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='tabs_section') }}" >
+																<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}" >
 																	<input type="hidden" name="tab_index" value="{{ loop.index0 }}">
 																	<input type="hidden" name="list_id" value="tabs">
 																	<button type="submit" class="btn btn-sm btn-outline-secondary">
@@ -557,7 +557,7 @@
 															{% endif %}
 															<span class="badge bg-secondary">{{ tab_index + 1 }}</span>
 															{% if not loop.last %}
-																<form method="POST" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='tabs_section') }}" >
+																<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}" >
 																	<input type="hidden" name="tab_index" value="{{ loop.index0 }}">
 																	<input type="hidden" name="list_id" value="tabs">		
 																	<button type="submit" class="btn btn-sm btn-outline-secondary">
@@ -620,7 +620,7 @@
 															Edit
 														</button>
 														<form method="POST" 
-															  action="{{ url_for('ims.edit_structure_type',id=id, _anchor='tabs_section') }}" 
+															  action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}" 
 															  class="d-inline">
 															<input type="hidden" name="tab_index" value="{{ loop.index0 }}">
 															<input type="hidden" name="action" value="remove">
@@ -667,7 +667,7 @@
                 <h1 class="modal-title fs-5" id="editModal_tabs_Label">Edit Tab Entry</h1>
             </div>
             <div class="modal-body">
-                <form id="editForm_tabs" method="post" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='tabs_section') }}">
+                <form id="editForm_tabs" method="post" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}">
 					<input type="hidden" name="list_id" value="tabs">
 					<input type="hidden" name="action" value="update">
 					<!-- Hidden field for index, filled by JavaScript -->
@@ -685,7 +685,7 @@
 				<div class="mb-3" id="tab_metadata_list_container" >
 					<!-- Add new value form --> 
 					<form method="POST" 
-						  action="{{ url_for('ims.edit_structure_type',id=id, _anchor='tabs_section') }}" 
+						  action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}" 
 						  class="d-flex align-items-center gap-1 mt-2">
 						<input type="hidden" id="additemIndex" name="tabs_index" value="">
 						<input type="hidden" name="action" value="add_dropdown_value">
@@ -724,7 +724,7 @@
                 
             </div>
             <div class="modal-body">
-                <form id="editForm" method="post" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='metadata_section') }}">
+                <form id="editForm" method="post" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='metadata_section') }}">
 					<input type="hidden" name="list_id" value="metadata">
 					<input type="hidden" name="action" value="update">
 					<!-- Hidden field for index -->
@@ -757,7 +757,7 @@
 				<!-- values list, if needed (hidden by default)-->
 				<div class="mb-3" id="dropdownItemsContainer" >
 					<!-- Add new value form --> 
-					<form method="POST" id="metadata_values_list_form" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='metadata_section') }}" class="mt-2">
+					<form method="POST" id="metadata_values_list_form" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='metadata_section') }}" class="mt-2">
 						<input type="hidden" id="additemIndex" name="metadata_index" value="">
 						<input type="hidden" name="action" value="add_dropdown_value">
 						<input type="hidden" name="list_id" value="metadata">
@@ -939,7 +939,7 @@
 						const tr = document.createElement('tr');
 						tr.className = '';
 						tr.innerHTML = `
-							<form method="POST" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='metadata_section') }}"  >
+							<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='metadata_section') }}"  >
 								<td class="p-0">	
 									<span name="dropdown_item_key" class="form-control form-control-sm rounded-0 mb-0">
 										${escapeHtml(dropdownItem['key'])}
@@ -1014,7 +1014,7 @@
 						const li = document.createElement('li');
 						li.className = 'list-group-item d-flex justify-content-between align-items-center';
 						li.innerHTML = `
-							<form method="POST" action="{{ url_for('ims.edit_structure_type',id=id, _anchor='tabs_section') }}" class="d-flex gap-2" >
+							<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}" class="d-flex gap-2" >
 								<input type="hidden" name="tabdata_index" value="${index}">
 								<input type="hidden" name="value_index" value="${idx}">
 								<input type="hidden" name="action" value="remove_dropdown_value">
