@@ -9,7 +9,7 @@
 <!-- ################################################################################################################# -->
 
 <!-- Add new tab form -->
-<form method="POST" action="/ims/ims/list-page" class="mb-4">
+<form method="POST" action="{{ url_for('ims.structure_types.catalogue') }}" class="mb-4">
 
 	<!-- Input fields -->
 	
@@ -51,7 +51,7 @@
 			</td>
 			<td>
 				
-				<form method="POST" action="{{ url_for('ims.structure_types.edit',id=entity["id"]) }}" class="d-inline">
+				<form method="POST" action="{{ url_for('ims.structure_types.edit',id=entity['id']) }}" class="d-inline">
 					<button type="submit" 
 							class="btn btn-primary btn-sm edit-btn"
 							>
@@ -73,7 +73,7 @@
 				</form>
 			</td>
 			<td>
-				<form method="POST" action="{{ url_for('ims.structures.catalogue',id=entity["id"]) }}" class="d-inline">
+				<form method="POST" action="{{ url_for('ims.structures.catalogue',structure_type_id=entity["id"]) }}" class="d-inline">
 					<button type="submit" 
 							class="btn btn-primary btn-sm edit-btn"
 							>
