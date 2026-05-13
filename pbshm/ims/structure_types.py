@@ -4,7 +4,7 @@ from flask import Blueprint, request, render_template
 from bson import ObjectId
 from pbshm.authentication import authenticate_request
 
-from pbshm.ims_db_utils import config_collection
+from pbshm.ims.db import config_collection
 
 # Create the IMS Blueprint
 structure_type_bp = Blueprint(

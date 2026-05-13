@@ -2,7 +2,7 @@ from flask import Blueprint, request, render_template
 from bson import ObjectId
 from pbshm.authentication import authenticate_request
 
-from pbshm.ims_db_utils import (
+from pbshm.ims.db import (
     config_collection,
     structure_asset_collection,
 )
