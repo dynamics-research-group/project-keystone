@@ -19,7 +19,7 @@ def create_app(test_config=None):
         LOGIN_MESSAGE="PBSHM IMS Debug & Development: Enter your authentication credentials below.",
         FOOTER_MESSAGE="PBSHM IMS Debug & Development",
         NAVIGATION={
-            "config": {"Structure Types": "ims.list_structures_types_page"},
+            "config": {"Structure Types": "ims.structure_types.catalogue"},
             "help": { "home": "layout.home" }
         },
         TESTING=False,
