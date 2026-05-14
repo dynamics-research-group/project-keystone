@@ -61,15 +61,33 @@ def catalogue():
 
             config_collection().delete_one({"_id": ObjectId(id)})
 
+    # get the list of structure types from database to pass to page
     data = []
     for structure in config_collection().aggregate(
-        [{"$match": {"type": "structure"}}, {"$project": {"name": 1}}]
+        [
+            {"$match": {"type": "structure"}},
+            {
+                "$project": {
+                    "_id": 0,
+                    "id": "$_id",
+                    "name": 1,
+                    "sub_types.name": 1,
+                    "metadata_count": {"$size": "$metadata.key"},
+                    "tabs.name": 1,
+                    "inspections.types.name": 1,
+                    "zones": 1,
+                }
+            },
+            {"$sort": {"name": 1}},
+        ]
     ):
-        data.append({"id": structure["_id"], "name": structure["name"]})
+        print(structure)
+        data.append(structure)
 
     return render_template(f"{structure_type_bp.name}/catalogue.html", data=data)
 
 
+@structure_type_bp.route("/edit/", defaults={"id": None}, methods=["GET", "POST"])
 @structure_type_bp.route("/edit/<id>", methods=["GET", "POST"])
 @authenticate_request("ims-structure-types-edit")
 def edit(id):
@@ -122,6 +140,7 @@ def edit(id):
         "6": ["date", "Date"],
         "7": ["checkboxes", "Checkboxes"],
     }
+
     # get the structure type from database to work on.
     current_structure_type_json = next(
         config_collection().aggregate(
