@@ -81,7 +81,6 @@ def catalogue():
             {"$sort": {"name": 1}},
         ]
     ):
-        print(structure)
         data.append(structure)
 
     return render_template(f"{structure_type_bp.name}/catalogue.html", data=data)
