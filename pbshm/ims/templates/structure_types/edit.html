@@ -3,14 +3,16 @@
 <!-- icons for up and down arrows and other elements -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
 <style type="text/css">
-	.table-edit-column{
-		width:3.6rem;
+	.table-edit-column {
+		width: 3.6rem;
 	}
-	.table-remove-column{
-		width:7.1rem;
+
+	.table-remove-column {
+		width: 7.1rem;
 	}
-	.table-order-column{
-		width:5.7rem;
+
+	.table-order-column {
+		width: 5.7rem;
 	}
 </style>
 {% endblock %}
@@ -290,9 +292,9 @@
 			<tr>
 				<td class="table-edit-column">
 					<button type="button" class="btn btn-outline-dark btn-sm" data-bs-toggle="modal"
-						data-bs-target="#editModal" data-bs-metadata='{{ metadata | tojson }}'
+						data-bs-target="#edit-metadata-modal" data-bs-metadata='{{ metadata | tojson }}'
 						data-bs-index='{{ loop.index0 }}'>
-						<i class="bi bi-pencil-square"></i>						
+						<i class="bi bi-pencil-square"></i>
 					</button>
 				</td>
 				<td>
@@ -424,28 +426,32 @@
 			<tr>
 				<td class="table-edit-column">
 					<button type="button" class="btn btn-outline-dark btn-sm" data-bs-toggle="modal"
-						data-bs-target="#editModal_tab" data-bs-tabs='{{ tabs | tojson }}'
+						data-bs-target="#edit-tab-modal" data-bs-tabs='{{ tabs | tojson }}'
 						data-bs-index='{{ loop.index0 }}'>
 						<i class="bi bi-pencil-square"></i>
 					</button>
 				</td>
 				<td class="table-order-column">
-					<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}" id="tabs-order-up-{{ loop.index0 }}">
+					<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}"
+						id="tabs-order-up-{{ loop.index0 }}">
 						<input type="hidden" name="tab_index" value="{{ loop.index0 }}">
 						<input type="hidden" name="list_id" value="tabs">
 						<input type="hidden" name="action" value="move_up">
 					</form>
-					<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}" id="tabs-order-down-{{ loop.index0 }}">
+					<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}"
+						id="tabs-order-down-{{ loop.index0 }}">
 						<input type="hidden" name="tab_index" value="{{ loop.index0 }}">
 						<input type="hidden" name="list_id" value="tabs">
 						<input type="hidden" name="action" value="move_down">
 					</form>
 					<!-- order column -->
 					<div class="btn-group" role="group">
-						<button type="submit" class="btn btn-outline-secondary btn-sm" form="tabs-order-up-{{ loop.index0 }}" {% if loop.first %}disabled{% endif %}>
+						<button type="submit" class="btn btn-outline-secondary btn-sm"
+							form="tabs-order-up-{{ loop.index0 }}" {% if loop.first %}disabled{% endif %}>
 							<i class="bi bi-arrow-up"></i>
 						</button>
-						<button type="submit" class="btn btn-outline-secondary btn-sm" form="tabs-order-down-{{ loop.index0 }}" {% if loop.last %}disabled{% endif %}>
+						<button type="submit" class="btn btn-outline-secondary btn-sm"
+							form="tabs-order-down-{{ loop.index0 }}" {% if loop.last %}disabled{% endif %}>
 							<i class="bi bi-arrow-down"></i>
 						</button>
 					</div>
@@ -464,16 +470,16 @@
 					{% if tabs["type"] == "metadata" %}
 					{% if tabs["metadata"]|length > 0 %}
 					{% for value in tabs["metadata"] %}
-						<span>{{ value }}</span>{% if not loop.last %}, {% endif %}
+					<span>{{ value }}</span>{% if not loop.last %}, {% endif %}
 					{% endfor %}
 					{% else %}
-						<span class="text-secondary">No metadata selected</span>
+					<span class="text-secondary">No metadata selected</span>
 					{% endif %}
 					{% elif tabs["type"] == "custom" %}
 					{% if tabs["widget"]|length > 0 %}
-						<span>{{ tabs["widget"] }}</span>
+					<span>{{ tabs["widget"] }}</span>
 					{% else %}
-						<span class="text-secondary">No widget selected</span>
+					<span class="text-secondary">No widget selected</span>
 					{% endif %}
 					{% endif %}
 				</td>
@@ -527,71 +533,80 @@
 	</div>
 </div>
 
-<!-- tabs edit model popup -->
-<div class="modal fade" id="editModal_tab" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
-	<div class="modal-dialog">
+<!-- Tabs modal popup -->
+<div class="modal fade" id="edit-tab-modal" tabindex="-1" aria-labelledby="tab-modal-label" aria-hidden="true">
+	<div class="modal-dialog modal-lg">
 		<div class="modal-content">
 			<div class="modal-header">
-				<h1 class="modal-title fs-5" id="editModal_tabs_Label">Edit Tab Entry</h1>
+				<h5 class="modal-title" id="tab-modal-label">Edit Tab Entry</h5>
 			</div>
 			<div class="modal-body">
-				<form id="editForm_tabs" method="post"
-					action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}">
-					<input type="hidden" name="list_id" value="tabs">
-					<input type="hidden" name="action" value="update">
-					<!-- Hidden field for index, filled by JavaScript -->
-					<input type="hidden" id="itemIndex" name="tabs_index_update" value="">
-					<div class="mb-3">
-						<label class="form-label">Name:</label>
-						<input type="text" class="form-control" id="tab-name" name="tab_name_update">
-					</div>
-					<div class="mb-3">
-						<label class="form-label">Type:</label>
-						<label class="form-text" id="tab-type" name="tab_type">
-					</div>
-				</form>
-				<!-- values list, if needed (hidden by default)-->
-				<div class="mb-3" id="tab_metadata_list_container">
-					<!-- Add new value form -->
-					<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}"
-						class="d-flex align-items-center gap-1 mt-2">
-						<input type="hidden" id="additemIndex" name="tabs_index" value="">
-						<input type="hidden" name="action" value="add_dropdown_value">
+				<!-- Overview -->
+				<div class="mb-4">
+					<form id="editForm_tabs" method="post"
+						action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}">
 						<input type="hidden" name="list_id" value="tabs">
-						<div class="mb-3">
-							<label for="option" class="form-label">Choose which metadata:</label>
-							<select class="form-select form-select-lg" id="option" name="tab_metadata_selected_option">
-								{% for metadatas in current_structure_type_json['metadata'] %}
-								<option value="{{ metadatas['key'] }}">[{{ metadatas['key'] }}]:{{ metadatas['label'] }}
-								</option>
-								{% endfor %}
-							</select>
+						<input type="hidden" name="action" value="update">
+						<!-- Hidden field for index, filled by JavaScript -->
+						<input type="hidden" id="itemIndex" name="tabs_index_update" value="">
+						<div class="input-group">
+							<div class="input-group-prepend">
+								<label class="input-group-text">Name</label>
+							</div>
+							<input type="text" class="form-control" id="tab-name" name="tab_name_update">
+							<div class="input-group-append">
+								<label class="input-group-text" id="tab-type" name="tab_type"></label>
+							</div>
 						</div>
-						<button type="submit" class="btn btn-outline-success btn-sm">
+					</form>
+				</div>
+				<!-- Add Metadata -->
+				<div class="row mb-4">
+					<div class="col">
+						<form method="POST"
+							action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}"
+							id="tab-add-metadata">
+							<input type="hidden" id="additemIndex" name="tabs_index" value="">
+							<input type="hidden" name="action" value="add_dropdown_value">
+							<input type="hidden" name="list_id" value="tabs">
+							<div class="input-group">
+								<div class="input-group-prepend">
+									<span class="input-group-text">Add metadata</span>
+								</div>
+								<select class="form-control" id="option" name="tab_metadata_selected_option">
+									{% for metadatas in current_structure_type_json['metadata'] %}
+									<option value="{{ metadatas['key'] }}">[{{ metadatas['key'] }}]:{{
+										metadatas['label'] }}
+									</option>
+									{% endfor %}
+								</select>
+							</div>
+						</form>
+					</div>
+					<div class="col-3">
+						<button type="submit" class="btn btn-outline-success w-100" form="tab-add-metadata">
 							<i class="bi bi-plus"></i> Add
 						</button>
-					</form>
-					<ul id="tab_metadata_list" class="list-group">
-						<!-- Items will be populated dynamically -->
-					</ul>
+					</div>
 				</div>
-				<div class="modal-footer">
-					<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-					<button type="submit" form="editForm_tabs" class="btn btn-primary">Save changes</button>
-				</div>
-				<!--  end of modal-body -->
+				<!-- Section for repeater -->
+				<ul id="tab_metadata_list" class="list-group">
+				</ul>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+				<button type="submit" form="editForm_tabs" class="btn btn-primary">Save changes</button>
 			</div>
 		</div>
 	</div>
 </div>
 
 <!-- MetaData edit model popup -->
-<div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
-	<div class="modal-dialog">
+<div class="modal fade" id="edit-metadata-modal" tabindex="-1" aria-labelledby="metadata-modal-label" aria-hidden="true">
+	<div class="modal-dialog modal-lg">
 		<div class="modal-content">
 			<div class="modal-header">
-				<h1 class="modal-title fs-5" id="editModalLabel">Edit MetaData Entry</h1>
-
+				<h5 class="modal-title" id="metadata-modal-label">Edit Metadata Tab</h5>
 			</div>
 			<div class="modal-body">
 				<form id="editForm" method="post"
@@ -600,148 +615,132 @@
 					<input type="hidden" name="action" value="update">
 					<!-- Hidden field for index -->
 					<input type="hidden" id="itemIndex" name="metadata_index_update" value="">
-					<!-- Key - not editable -->
-					<div class="mb-3">
-						<label for="metadata-key" class="form-label">Key:</label>
-						<br>
-						<code class="fw-medium" id="metadata-key">
-                    </div>
-					<!-- Label -->
-                    <div class="mb-3">
-                        <label for="metadata-label" class="form-label">Label:</label>
-                        <input type="text" class="form-control" id="metadata-label" name="metadata_label_update">
-                    </div>
-					<!-- Type (since not editable, not a drop down -->
-                    <div class="mb-3">
-                        <label  class="form-label"  >Type:</label>
-						<label for="metadata-type" class="form-text" id="metadata-type" name="type">
-                    </div>
-					<!-- Checkbox - not editable -->
-					<div class="mb-3">
-						<!-- <input class="form-check-input" type="checkbox" value="required" id="metadata_required" name="metadata_is_required" checked> -->
-						<label class="form-label" >
-							Required: 
-						</label>
-						<code class="fw-medium" id="metadata-required">
+					<div class="input-group mb-3">
+						<div class="input-group-prepend">
+							<span class="input-group-text">Label</span>
+						</div>
+						<input type="text" class="form-control" id="metadata-label" name="metadata_label_update">
 					</div>
-                </form>
-				<!-- values list, if needed (hidden by default)-->
-				<div class="mb-3" id="dropdownItemsContainer" >
-					<!-- Add new value form --> 
-					<form method="POST" id="metadata_values_list_form" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='metadata_section') }}" class="mt-2">
+				</form>
+				<div class="row mx-0 mb-3 p-2 bg-light border rounded">
+					<div class="col text-center">
+						<span class="text-secondary">Key:</span>
+						<span class="" id="metadata-key"></span>
+					</div>
+					<div class="col text-center">
+						<span class="text-secondary">Type:</span>
+						<span class="" id="metadata-type"></span>
+					</div>
+					<div class="col text-center">
+						<span class="text-secondary">Required:</span>
+						<span class="" id="metadata-required"></span>
+					</div>
+				</div>
+				<!-- Type: Dropdown -->
+				<div id="dropdownItemsContainer" class="d-none">
+					<form method="POST"
+						action="{{ url_for('ims.structure_types.edit',id=id, _anchor='metadata_section') }}">
 						<input type="hidden" id="additemIndex" name="metadata_index" value="">
 						<input type="hidden" name="action" value="add_dropdown_value">
 						<input type="hidden" name="list_id" value="metadata">
-						<div class="d-flex">
-							<!-- Left side: Stacked inputs (takes remaining space) -->
-							<div class="flex-grow-1">
+						<div class="row mb-3">
+							<div class="col-5">
 								<div class="input-group">
-									<span class="input-group-text">Key</span>
-									<input type="text" 
-										   name="new_dropdown_key" 
-										   class="form-control" 
-										   placeholder="New Key"
-										   required
-										   autocomplete="off">
-								</div>
-								<div class="input-group mt-1">
-									<span class="input-group-text">Label</span>
-									<input type="text" 
-										   name="new_dropdown_label" 
-										   class="form-control" 
-										   placeholder="New Label"
-										   required
-										   autocomplete="off">
+									<div class="input-group-prepend">
+										<span class="input-group-text">Key</span>
+									</div>
+									<input type="text" name="new_dropdown_key" class="form-control"
+										placeholder="New Key" required autocomplete="off">
 								</div>
 							</div>
-							<!-- Right side: Add button -->
-							<button type="submit" form="metadata_values_list_form" class="btn btn-outline-success ms-1 d-flex align-items-center">
-								<i class="bi bi-plus"></i> Add
-							</button>
+							<div class="col-7">
+								<div class="input-group">
+									<div class="input-group-prepend">
+										<span class="input-group-text">Label</span>
+									</div>
+									<input type="text" name="new_dropdown_label" class="form-control"
+										placeholder="New Label" required autocomplete="off">
+									<div class="input-group-append">
+										<button type="submit" class="btn btn-outline-success">
+											<i class="bi bi-plus"></i> Add
+										</button>
+									</div>
+								</div>
+							</div>
 						</div>
 					</form>
-					<table class="table table-sm table-hover align-middle">
-						<thead class="table-light">
+
+					<table class="table table-sm mb-0">
+						<thead class="table-dark">
 							<tr>
-								<th>Key</th>
-								<th>Label</th>
-								<th>Action</th>
+								<th class="px-2">Key</th>
+								<th class="px-2">Label</th>
+								<th class="table-remove-column"></th>
 							</tr>
 						</thead>
-						<tbody id="dropdownItemsList" >
+						<tbody id="dropdownItemsList">
 							<!-- Items will be populated dynamically -->
 						</tbody>
 					</table>
 				</div>
-				<div class="mb-3" id="numericItemsContainer" >
-				  <div class="mb-3">
-					<label for="minValue" class="form-label">Minimum Value</label>
-					<input type="number" 
-						   class="form-control" 
-						   id="minValue" 
-						   name="minValue" 
-						   step="any"
-						   placeholder="Enter minimum value"
-						   required>
-					<div class="form-text">Enter the minimum allowed value.</div>
-				  </div>
-				  <div class="mb-3">
-					<label for="maxValue" class="form-label">Maximum Value</label>
-					<input type="number" 
-						   class="form-control" 
-						   id="maxValue" 
-						   name="maxValue" 
-						   step="any"
-						   placeholder="Enter maximum value"
-						   required>
-					<div class="form-text">Enter the maximum allowed value.</div>
-				  </div>
-				  <div class="mb-3">
-					<label for="unit" class="form-label">Unit</label>
-					<input type="text" 
-						   class="form-control" 
-						   id="unit" 
-						   name="unit" 
-						   placeholder="e.g., kg, m, liters, units"
-						   required>
-					<div class="form-text">Specify the unit of measurement (required).</div>
-				  </div>
-				  <div class="invalid-feedback d-none" id="rangeValidationMsg">
-					Please ensure minimum ≤ maximum and all fields are filled.
-				  </div>
-				</div>
-				<div class="mb-3" id="dateFormatContainer" >
-				  <div class="mb-3">
-					<label for="date_format" class="form-label">Date Format</label>
-					<input type="text" 
-						   class="form-control" 
-						   id="date_format" 
-						   name="date_format" 
-						   placeholder="e.g. dd/mm/yy ToBe decided"
-						   required>
-					<div class="form-text">Specify the Date format (required).</div>
-				  </div>
-				</div>
-				<div class="modal-footer">
-					<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-					<button type="submit" form="editForm" class="btn btn-primary">Save changes</button>
-				</div>
-            <!--  end of modal-body -->
-			</div>
-        </div>
-    </div>
-</div>
 
+				<!-- Type: Numeric -->
+				<div id="numericItemsContainer" class="d-none">
+					<form method="POST"
+						action="{{ url_for('ims.structure_types.edit',id=id, _anchor='metadata_section') }}">
+						<div class="row">
+							<div class="col">
+								<label for="minValue" class="form-label">Minimum value</label>
+								<input type="number" class="form-control" id="minValue" name="minValue" step="any"
+									placeholder="Enter minimum value" required>
+							</div>
+							<div class="col">
+								<label for="maxValue" class="form-label">Maximum value</label>
+								<input type="number" class="form-control" id="maxValue" name="maxValue" step="any"
+									placeholder="Enter maximum value" required>
+							</div>
+							<div class="w-100 mb-2"></div>
+							<div class="col">
+								<label for="unit" class="form-label">Unit of measurement</label>
+								<input type="text" class="form-control" id="unit" name="unit"
+									placeholder="e.g., kg, m, liters, units" required>
+							</div>
+						</div>
+
+						<div class="invalid-feedback d-none" id="rangeValidationMsg">
+							Please ensure minimum ≤ maximum and all fields are filled.
+						</div>
+					</form>
+				</div>
+
+				<!-- Type: Date -->
+				<div id="dateFormatContainer" class="d-none">
+					<div class="row mb-3">
+						<div class="col">
+							<label for="date_format" class="form-label">Date Format</label>
+							<input type="text" class="form-control" id="date_format" name="date_format"
+								placeholder="e.g. dd/MM/yyyy" required>
+						</div>
+					</div>
+				</div>
+				<!--  end of modal-body -->
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+				<button type="submit" form="editForm" class="btn btn-primary">Save changes</button>
+			</div>
+		</div>
+	</div>
+</div>
+{% endblock %}
+{% block javascript %}
 <!-- Edit modals scripts -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script>
 	// Wait for the DOM to be fully loaded
 	document.addEventListener('DOMContentLoaded', function () {
-		const editModal = document.getElementById('editModal');
-		const tabEditModal = document.getElementById('editModal_tab');
-		//-----------------------------------------------------------------
-		// metadata edit modal action listener
-		//-----------------------------------------------------------------
+		//metadata event listener
+		const editModal = document.getElementById('edit-tab-modal');
 		editModal.addEventListener('show.bs.modal', function (event) {
 			const button = event.relatedTarget;
 			const index = button.getAttribute('data-bs-index');
@@ -764,22 +763,26 @@
 			const dropdownList = document.getElementById('dropdownItemsList');
 			// clear of previous content
 			dropdownList.innerHTML = '';
+			// date type
 			if (metaData.type === 'date') {
 				// Show dropdown container
-				dateFormatContainer.style.display = 'block';
+				dateFormatContainer.classList.add("d-block");
+				dateFormatContainer.classList.remove("d-none");
 				const modal_DateFormatValue = editModal.querySelector('#date_format');
 				if (metaData.values && metaData.values.length > 0)
 					modal_DateFormatValue.value = metaData.values[0]
 				modal_DateFormatValue.setAttribute('required', '');
-			}// end if type = numeric
-			else {
+			} else {
 				const modal_DateFormatValue = editModal.querySelector('#date_format');
 				modal_DateFormatValue.removeAttribute('required');
-				dateFormatContainer.style.display = 'none';
+				dateFormatContainer.classList.remove("d-block");
+				dateFormatContainer.classList.add("d-none");
 			}
+			// numeric type
 			if (metaData.type === 'numeric') {
 				// Show dropdown container
-				numericContainer.style.display = 'block';
+				numericContainer.classList.add("d-block");
+				numericContainer.classList.remove("d-none");
 				const modal_minValue = editModal.querySelector('#minValue');
 				const modal_maxValue = editModal.querySelector('#maxValue');
 				const modal_unitValue = editModal.querySelector('#unit');
@@ -791,8 +794,7 @@
 				modal_minValue.setAttribute('required', '');
 				modal_maxValue.setAttribute('required', '');
 				modal_unitValue.setAttribute('required', '');
-			}// end if type = numeric
-			else {
+			} else {
 				// pop up late the pop up values
 				const modal_minValue = editModal.querySelector('#minValue');
 				const modal_maxValue = editModal.querySelector('#maxValue');
@@ -801,54 +803,57 @@
 				modal_maxValue.removeAttribute('required');
 				modal_unitValue.removeAttribute('required');
 				// hide dropdown container
-				numericContainer.style.display = 'none';
+				numericContainer.classList.remove("d-block");
+				numericContainer.classList.add("d-none");
 			}
+			// dropdown type
 			if (metaData.type === 'dropdown') {
 				// Show dropdown container
-				dropdownContainer.style.display = 'block';
+				dropdownContainer.classList.add("d-block");
+				dropdownContainer.classList.remove("d-none");
 				if (metaData.values && metaData.values.length > 0) {
 					metaData.values.forEach((dropdownItem, idx) => {
 						const tr = document.createElement('tr');
 						tr.className = '';
 						tr.innerHTML = `
-							<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='metadata_section') }}"  >
-								<td class="p-0">	
-									<span name="dropdown_item_key" class="form-control form-control-sm rounded-0 mb-0">
-										${escapeHtml(dropdownItem['key'])}
-									</span>
-								</td>
-								<td class="p-0">	
-									<input type="text" name="dropdown_item_label_${idx}" value="${escapeHtml(dropdownItem['label'])}"
-										class="form-control form-control-sm rounded-0 mb-0">
-								</td>
-								<td class="p-0">
+							<td class="p-2">
+								${escapeHtml(dropdownItem['key'])}
+							</td>
+							<td>
+								<form method="POST" id="dropdown_item_form_${idx}"
+									action="{{ url_for('ims.structure_types.edit', id=id, _anchor='metadata_section') }}" >
 									<input type="hidden" name="metadata_index" value="${index}">
 									<input type="hidden" name="value_index" value="${idx}">
 									<input type="hidden" name="action" value="remove_dropdown_value">
-									<input type="hidden" name="list_id" value="metadata">									
-									<button type="submit" name="bt_value_index" value="${idx}" class="mb-0 rounded-0 btn btn-sm btn-danger">
-										<i class="bi bi-trash"></i> Remove
-									</button>
-								</td>
-							</form>
+									<input type="hidden" name="list_id" value="metadata">
+									<input type="text" name="dropdown_item_label_${idx}" value="${escapeHtml(dropdownItem['label'])}"
+										class="form-control form-control-sm">
+								</form>
+							</td>
+							<td class="table-remove-column">
+								<button type="submit" name="bt_value_index" value="${idx}" form="dropdown_item_form_${idx}" 
+									class="btn btn-sm btn-outline-danger">
+									<i class="bi bi-x-lg"></i> Remove
+								</button>
+							</td>
 						`;
 						dropdownList.appendChild(tr);
 					});
 				} else {
 					const tr = document.createElement('tr');
 					tr.innerHTML = `
-						<tr class="badge bg-light text-dark border me-1">
-							<td colspan="100%" class="text-center py-3">
-								---------   No options available   ---------
+						<tr>
+							<td colspan="3" class="text-dark text-center py-3">
+								No options available
 							</td>
 						</tr>
 					`
 					dropdownList.appendChild(tr);
 				}
-			}// end if type = dropdown
-			else {
+			} else {
 				// Hide dropdown container
-				dropdownContainer.style.display = 'none';
+				dropdownContainer.classList.remove("d-block");
+				dropdownContainer.classList.add("d-none");
 			}
 			modal_Label_Key.textContent = metaData.key;
 			modal_InputLabel.value = metaData.label;
@@ -860,7 +865,9 @@
 				modal_Label_Required.textContent = "False"
 			}
 		});
-		// tab edit modal action listener
+
+		// tab event listener
+		const tabEditModal = document.getElementById('edit-metadata-modal');
 		tabEditModal.addEventListener('show.bs.modal', function (event) {
 			const button = event.relatedTarget;
 			const index = button.getAttribute('data-bs-index');
@@ -874,52 +881,45 @@
 			hiddenInput.value = index;
 			const hiddenInputAddButton = tabEditModal.querySelector('#additemIndex');
 			hiddenInputAddButton.value = index;
-			const tablistContainer = document.getElementById('tab_metadata_list_container');
 			const tabList = document.getElementById('tab_metadata_list');
 			// clear of previous content
 			tabList.innerHTML = '';
 			if (tabsData.type === 'metadata') {
 				// Show dropdown container
-				tablistContainer.style.display = 'block';
 				if (tabsData.metadata && tabsData.metadata.length > 0) {
 					tabsData.metadata.forEach((dropdownItem, idx) => {
-						const li = document.createElement('li');
-						li.className = 'list-group-item d-flex justify-content-between align-items-center';
+						let li = document.createElement('li');
+						li.className = 'list-group-item list-group-item-action d-flex justify-content-between';
 						li.innerHTML = `
+							<span>${escapeHtml(dropdownItem)}</span>
 							<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}" class="d-flex gap-2" >
 								<input type="hidden" name="tabdata_index" value="${index}">
 								<input type="hidden" name="value_index" value="${idx}">
 								<input type="hidden" name="action" value="remove_dropdown_value">
 								<input type="hidden" name="list_id" value="tabs">
-								<input type="text" name="tab_item_value" value="${escapeHtml(dropdownItem)}" 
-									   class="form-control form-control-sm flex-grow-1">
-								<button type="submit" name="action" value="remove" class="btn btn-sm btn-danger">
-									<i class="bi bi-trash"></i> Remove
+								<input type="hidden" name="tab_item_value" value="${escapeHtml(dropdownItem)}">
+								<button type="submit" name="action" value="remove" class="btn btn-outline-danger btn-sm">
+									<i class="bi bi-x-lg"></i> Remove
 								</button>
 							</form>
 						`;
 						tabList.appendChild(li);
 					});
 				} else {
-					tabList.innerHTML = '<li class="list-group-item text-muted">No options available</li>';
+					tabList.innerHTML = '<li class="list-group-item text-secondary text-center">No options available</li>';
 				}
 			}// end if type = dropdown
-			else {
-				tablistContainer.style.display = 'none';
-			}
 			modal_Label_name.value = tabsData.name;
 			modal_Label_Type.textContent = tabsData.type;
 		});
 		// end of tab edit modal action listener
 	});
-	// end of DOm finished listener
-	//--------------------------------------------------------------------
+
 	// Helper function to escape HTML
 	function escapeHtml(str) {
 		const div = document.createElement('div');
 		div.textContent = str;
 		return div.innerHTML;
 	}
-	//--------------------------------------------------------------------
 </script>
 {% endblock %}
