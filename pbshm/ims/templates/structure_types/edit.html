@@ -2,14 +2,26 @@
 {% block header %}
 <!-- icons for up and down arrows and other elements -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+<style type="text/css">
+	.table-edit-column{
+		width:3.6rem;
+	}
+	.table-remove-column{
+		width:7.1rem;
+	}
+	.table-order-column{
+		width:5.7rem;
+	}
+</style>
 {% endblock %}
 {% block title %}Structure Type Editor{% endblock %}
 {% block content %}
 
+<!-- Overview -->
 <div class="card mb-4">
 	<div class="card-header d-flex justify-content-between">
 		Details
-		<button type="submit" class="btn btn-outline-success btn-sm" form="details">
+		<button type="submit" class="btn btn-outline-success" form="details">
 			Save Changes
 			<i class="bi bi-save2"></i>
 		</button>
@@ -22,23 +34,35 @@
 			<input type="hidden" name="action" value="update">
 			<div class="row">
 				<div class="col col-md-7 mb-2 mb-md-0">
-					<label for="name" class="form-label">Name</label>
-					<input type="text" id="name" name="name" placeholder="Name" required class="form-control"
-						value="{{ current_structure_type_json['name'] if current_structure_type_json else '' }}">
+					<div class="input-group">
+						<div class="input-group-prepend">
+							<span class="input-group-text">Name</span>
+						</div>
+						<input type="text" id="name" name="name" placeholder="Name" required class="form-control"
+							value="{{ current_structure_type_json['name'] if current_structure_type_json else '' }}">
+					</div>
 				</div>
+
 				<div class="d-xs-block d-sm-block d-md-none w-100"></div>
+
 				<div class="col col-md-5">
-					<label for="name" class="form-label">Descriptor</label>
-					<input type="number" id="descriptor" name="descriptor" required class="form-control"
-						value="{{ current_structure_type_json['descriptor'] if current_structure_type_json else '' }}">
+					<div class="input-group">
+						<div class="input-group-prepend">
+							<span class="input-group-text">Descriptor</span>
+						</div>
+						<input type="number" id="descriptor" name="descriptor" required class="form-control"
+							value="{{ current_structure_type_json['descriptor'] if current_structure_type_json else '' }}">
+					</div>
 				</div>
 			</div>
 		</form>
 	</div>
 </div>
 
+<!-- Sub-types & Zones -->
 <div class="row mb-4">
 	<div class="col">
+		<!-- Sub-types -->
 		<div class="card">
 			<div class="card-header">
 				<!-- Add new sub-type form -->
@@ -76,6 +100,11 @@
 					</form>
 				</li>
 				{% endfor %}
+				{% if current_structure_type_json["sub_types"]|length == 0 %}
+				<li class="list-group-item text-center text-secondary">
+					No Sub-types
+				</li>
+				{% endif %}
 			</ul>
 
 			<div class="card-footer">
@@ -96,7 +125,8 @@
 						{% endif %}
 					</div>
 
-					<div class="col text-right">
+					<div
+						class="col text-right {{ 'pt-1' if current_structure_type_json['sub_types']|length > 0 else 'pt-0'}}">
 						<i class="bi bi-bar-chart"></i>
 						Total: <strong>{{ current_structure_type_json["sub_types"]|length }}</strong>
 						Sub-type{% if current_structure_type_json["sub_types"]|length != 1 %}s{% endif %}
@@ -109,6 +139,7 @@
 	<div class="d-block d-lg-none w-100 mb-4"></div>
 
 	<div class="col">
+		<!-- Zones -->
 		<div class="card">
 			<div class="card-header">
 				<!-- Add new zone form -->
@@ -145,6 +176,11 @@
 					</form>
 				</li>
 				{% endfor %}
+				{% if current_structure_type_json["zones"]|length == 0 %}
+				<li class="list-group-item text-center text-secondary">
+					No Zones
+				</li>
+				{% endif %}
 			</ul>
 
 			<div class="card-footer">
@@ -165,7 +201,8 @@
 						{% endif %}
 					</div>
 
-					<div class="col text-right">
+					<div
+						class="col text-right {{ 'pt-1' if current_structure_type_json['zones']|length > 0 else 'pt-0'}}">
 						<i class="bi bi-bar-chart"></i>
 						Total: <strong>{{ current_structure_type_json["zones"]|length }}</strong>
 						Zone{% if current_structure_type_json["zones"]|length != 1 %}s{% endif %}
@@ -176,7 +213,8 @@
 	</div>
 </div>
 
-<div class="card">
+<!-- Metadata -->
+<div class="card mb-4">
 	<div class="card-header">
 		<!-- Add new metadata form -->
 		<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='metadata_section') }}">
@@ -198,7 +236,7 @@
 				<div class="col">
 					<div class="input-group">
 						<div class="input-group-prepend">
-							<label for="option" class="input-group-text">Choose an option:</label>
+							<label for="option" class="input-group-text">Type</label>
 						</div>
 						<select class="custom-select" id="option" name="metadata_selected_option">
 							{% for value, names in metadata_type_switch.items() %}
@@ -208,22 +246,22 @@
 					</div>
 				</div>
 
-				<div class="col">
+				<div class="col-4">
 					<div class="input-group">
-						<div class="input-group-text bg-transparent">
-							<input type="checkbox" value="required" id="flexCheckChecked" name="metadata_is_required"
-								checked>
+						<div class="input-group-prepend">
+							<div class="input-group-text">
+								<input type="checkbox" value="required" id="flexCheckChecked"
+									name="metadata_is_required" checked>
+							</div>
 						</div>
-						<div class="input-group-append">
-							<label class="input-group-text" for="flexCheckChecked">
-								Required?
-							</label>
-						</div>
+						<label class="form-control" for="flexCheckChecked">
+							Required?
+						</label>
 					</div>
 				</div>
 
-				<div class="col">
-					<button type="submit" name="add" class="btn btn-primary w-100">
+				<div class="col-2">
+					<button type="submit" name="add" class="btn btn-success w-100">
 						<i class="bi bi-plus-lg"></i>
 						Add Metadata
 					</button>
@@ -234,125 +272,67 @@
 		</form>
 	</div>
 
-	<table class="table table-hover">
+	<table class="table table-hover mb-0">
 		<thead class="table-light">
 			<tr>
+				<th class="table-edit-column"></th>
 				<th>Key</th>
 				<th>Label</th>
 				<th>Type</th>
 				<th>Required</th>
 				<th>Values</th>
-				<th>Actions</th>
+				<th class="table-remove-column"></th>
 			</tr>
 		</thead>
 		<tbody>
 			{% for metadata in current_structure_type_json["metadata"] %}
 			{% set metadata_index = loop.index0 %}
 			<tr>
-				<td class="">
-					<button type="button" class="btn btn-primary btn-sm edit-btn" data-bs-toggle="modal"
+				<td class="table-edit-column">
+					<button type="button" class="btn btn-outline-dark btn-sm" data-bs-toggle="modal"
 						data-bs-target="#editModal" data-bs-metadata='{{ metadata | tojson }}'
 						data-bs-index='{{ loop.index0 }}'>
-						{{ metadata["key"] }}
+						<i class="bi bi-pencil-square"></i>						
 					</button>
+				</td>
+				<td>
+					{{ metadata["key"] }}
 				</td>
 				<td>
 					{{ metadata["label"] }}
 				</td>
 				<td>
-					{% if metadata["type"] == "dropdown" %}
-					<span class="badge bg-info text-dark">dropdown</span>
-					{% elif metadata["type"] == "text" %}
-					<span class="badge bg-secondary">text</span>
-					{% elif metadata["type"] == "number" %}
-					<span class="badge bg-success">number</span>
-					{% else %}
-					<span class="badge bg-light text-dark">{{ metadata["type"] }}</span>
-					{% endif %}
+					{{ metadata["type"] }}
 				</td>
 				<td>
 					{% if metadata["required"] %}
-					<span class="badge bg-danger">Required</span>
+					<span class="text-danger">Required</span>
 					{% else %}
-					<span class="badge bg-secondary">Optional</span>
-					{% endif %}
-				</td>
-				<td class="dropdown-values-cell">
-					{% if metadata["type"] == "dropdown" %}
-					<div class="dropdown-values-container">
-						<!-- Existing values list  -->
-						{% if metadata["values"] %}
-						<ul class="list-unstyled mb-2" style="min-width: 150px;">
-							<table class="table table-hover align-middle">
-								<thead class="table-light">
-									<tr>
-										<th>Key</th>
-										<th>Label</th>
-									</tr>
-								</thead>
-								<tbody>
-									{% for value in metadata["values"] %}
-									<tr>
-										<td>
-											{{ value["key"] }}
-										</td>
-										<td>
-											{{ value["label"] }}
-										</td>
-									</tr>
-									{% endfor %}
-								</tbody>
-							</table>
-						</ul>
-						{% else %}
-						<div class="text-muted fst-italic small mb-2">No values set</div>
-						{% endif %}
-					</div>
-					{% elif metadata["type"] == "numeric" %}
-					<div class="numeric-values-container">
-						<!-- Existing values list  -->
-						{% if metadata["values"] %}
-						<ul class="list-unstyled mb-2" style="min-width: 150px;">
-							{% set value_list = metadata["values"] %}
-							{% if value_list|length >= 3 %}
-							<li>min : {{ value_list[0] }}</li>
-							<li>max : {{ value_list[1] }}</li>
-							<li>unit : {{ value_list[2] }}</li>
-							{% else %}
-							<!-- Fallback: display what values are available -->
-							{% for value in value_list %}
-							<span class="badge bg-light text-dark border me-1">{{ value
-								}}</span>
-							{%- if not loop.last %}, {% endif %}
-							{% endfor %}
-							{% endif %}
-						</ul>
-						{% else %}
-						<!-- Handle empty values case -->
-						<p>No data available</p>
-						{% endif %}
-					</div>
-					{% elif metadata["type"] == "date" %}
-					<div class="date-values-container">
-						<!-- Existing values list  -->
-						{% if metadata["values"] %}
-						{% if metadata["values"]|length > 0 %}
-						<!--not sure this always works unless initialised properly -->
-						<ul class="list-unstyled mb-2" style="min-width: 150px;">
-							<li>date format : {{ metadata["values"][0] }}</li>
-						</ul>
-						{% else %}
-						<p>No data available</p>
-						{% endif %}
-						{% else %}
-						<p>No data available</p>
-						{% endif %}
-					</div>
-					{% else %}
-					<span class="text-muted">—</span>
+					<span class="text-dark">Optional</span>
 					{% endif %}
 				</td>
 				<td>
+					{% if metadata["type"] in ["dropdown", "numeric", "date"] %}
+					{% if metadata["values"]|length > 0 %}
+					{% if metadata["type"] == "dropdown" %}
+					<span>
+						{% for value in metadata["values"] %}
+						{{ value["label"] }}{% if not loop.last %}, {% endif %}
+						{% endfor %}
+					</span>
+					{% elif metadata["type"] == "numeric" and metadata["values"]|length == 3 %}
+					<span>min: {{ metadata["values"][0] }}</span>,
+					<span>max: {{ metadata["values"][1] }}</span>,
+					<span>unit: {{ metadata["values"][2] }}</span>
+					{% elif metadata["type"] == "date" %}
+					<span>format: {{ metadata["values"][0] }}</span>
+					{% endif %}
+					{% else %}
+					<span class="text-secondary">No values set</span>
+					{% endif %}
+					{% endif %}
+				</td>
+				<td class="table-remove-column text-right">
 					<form method="POST"
 						action="{{ url_for('ims.structure_types.edit',id=id, _anchor='metadata_section') }}"
 						class="d-inline">
@@ -361,13 +341,20 @@
 						<input type="hidden" name="list_id" value="metadata">
 						<button type="submit" class="btn btn-outline-danger btn-sm"
 							onclick="return confirm('Remove this MetaData?')">
-							<i class="bi bi-trash"></i>
+							<i class="bi bi-x-lg"></i>
 							Remove
 						</button>
 					</form>
 				</td>
 			</tr>
 			{% endfor %}
+			{% if current_structure_type_json["metadata"]|length == 0 %}
+			<tr>
+				<td colspan="7" class="text-center text-secondary">
+					No Metadata
+				</td>
+			</tr>
+			{% endif %}
 		</tbody>
 	</table>
 
@@ -388,7 +375,7 @@
 				{% endif %}
 			</div>
 
-			<div class="col text-right">
+			<div class="col text-right {{ 'pt-1' if current_structure_type_json['metadata']|length > 0 else 'pt-0'}}">
 				<i class="bi bi-bar-chart"></i>
 				Total: <strong>{{ current_structure_type_json["metadata"]|length }}</strong>
 				Metadata
@@ -397,249 +384,149 @@
 	</div>
 </div>
 
-
-
-
-
-
-
-
-
-
-
-
-<div class="container">
-	<div class="row g-4">
-
-
-		<!-- MetaData list section -->
-		<div class="container" id="metadata_section">
-			<div class="row justify-content-center">
-				<div class="col-auto">
-					<!-- Main Card -->
-					<div class="card shadow-sm border-0">
-						<div class="card-header">
-
-
-
-
-
-
-						</div>
-						<div class="card-body">
-
-							<!-- MetaData List -->
-							<div class="d-flex justify-content-between align-items-center mb-3">
-
-
-							</div>
-							<!-- Display MetaData table -->
-
-
-
-						</div>
-					</div>
+<!-- Tabs -->
+<div class="card">
+	<div class="card-header">
+		<!-- Add new tab form -->
+		<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}"
+			id="add_tab_input_form">
+			<div class="input-group">
+				<input type="text" class="form-control" name="tab_name" placeholder="Enter the tab name..." required
+					autocomplete="off">
+				<div class="input-group-append">
+					<button type="submit" class="btn btn-success" name="tab_type_selected_option" value="metadata">
+						<i class="bi bi-plus-lg"></i>
+						Add MetaData Tab
+					</button>
+					<button type="submit" class="btn btn-success" name="tab_type_selected_option" value="custom">
+						<i class="bi bi-plus-lg"></i>
+						Add Custom Tab
+					</button>
 				</div>
 			</div>
-		</div>
-		<!-- Tabs list section -->
-		<div class="container" id="tabs_section">
-			<div class="row justify-content-center">
-				<div class="col-auto">
-					<!-- Main Card -->
-					<div class="card shadow-sm border-0">
-						<div class="card-header bg-white py-3">
-							<h5 class="card-title mb-0 text-primary">
-								<i class="bi bi-plus-circle"></i>
-								Add New Tabs
-							</h5>
-						</div>
-						<div class="card-body">
-							<!-- Add new tab form -->
-							<form method="POST"
-								action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}"
-								class="mb-4" id="add_tab_input_form">
-								<div class="mb-3">
-									<input type="text" class="form-control form-control-lg" name="tab_name"
-										placeholder="Enter the tab name..." required autocomplete="off">
-								</div>
-								<input type="hidden" name="action" value="add">
-								<input type="hidden" name="list_id" value="tabs">
-								<div class="btn-toolbar d-flex justify-content-center gap-3" role="toolbar"
-									aria-label="Toolbar with button groups">
-									<div class="btn-group mr-2" role="group" aria-label="First group">
-										<button type="submit" class="btn btn-primary btn-lg"
-											name="tab_type_selected_option" value="metadata">
-											<i class="bi bi-plus-lg">Add MetaData Tab</i>
-										</button>
-									</div>
-									<div class="btn-group mr-2" role="group" aria-label="Second group">
-										<button type="submit" class="btn btn-primary btn-lg"
-											name="tab_type_selected_option" value="custom">
-											<i class="bi bi-plus-lg">Add Custom Tab</i>
-										</button>
-									</div>
-								</div>
-							</form>
-							<!-- tab List clear -->
-							<div class="d-flex justify-content-between align-items-center mb-3">
-								<h6 class="text-secondary mb-0">
-									<i class="bi bi-list-ul"></i>
-									Tab List:
-								</h6>
-								{% if current_structure_type_json["tabs"] %}
-								<form method="POST"
-									action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}"
-									class="m-0">
-									<button type="submit" name="clear" class="btn btn-outline-danger btn-sm"
-										onclick="return confirm('Are you sure you want to clear all Tabs?')">
-										<i class="bi bi-trash"></i>
-										Clear All
-									</button>
-									<input type="hidden" name="action" value="clearAll">
-									<input type="hidden" name="list_id" value="tabs">
-								</form>
-								{% endif %}
-							</div>
-							<!-- Display Tabs list -->
-							{% if current_structure_type_json["tabs"] %}
-							<div class="table-responsive">
-								<table class="table table-hover align-middle">
-									<thead class="table-light">
-										<tr>
-											<th>Order</th>
-											<th>Name</th>
-											<th>Type</th>
-											<th>Values</th>
-										</tr>
-									</thead>
-									<tbody>
-										{% for tabs in current_structure_type_json["tabs"] %}
-										{% set tab_index = loop.index0 %}
-										<tr>
-											<td>
-												<!-- order column -->
-												<div class="btn-toolbar" role="toolbar"
-													aria-label="Toolbar with button groups">
-													{% if not loop.first %}
-													<form method="POST"
-														action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}">
-														<input type="hidden" name="tab_index" value="{{ loop.index0 }}">
-														<input type="hidden" name="list_id" value="tabs">
-														<button type="submit" class="btn btn-sm btn-outline-secondary">
-															<i class="bi bi-arrow-up"></i>
-															<input type="hidden" name="action" value="move_up">
-														</button>
-													</form>
-													{% else %}
-													<button disabled class="btn btn-sm btn-outline-secondary">
-														<i class="bi bi-circle"></i>
-													</button>
-													{% endif %}
-													<span class="badge bg-secondary">{{ tab_index + 1 }}</span>
-													{% if not loop.last %}
-													<form method="POST"
-														action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}">
-														<input type="hidden" name="tab_index" value="{{ loop.index0 }}">
-														<input type="hidden" name="list_id" value="tabs">
-														<button type="submit" class="btn btn-sm btn-outline-secondary">
-															<i class="bi bi-arrow-down"></i>
-															<input type="hidden" name="action" value="move_down">
-														</button>
-													</form>
-													{% else %}
-													<button disabled class="btn btn-sm btn-outline-secondary">
-														<i class="bi bi-circle"></i>
-													</button>
-													{% endif %}
-												</div>
-											</td>
-											<td>
-												<code class="fw-medium">{{ tabs["name"] }}</code>
-											</td>
-											<td>
-												{% if tabs["type"] == "metadata" %}
-												<span class="badge bg-info text-dark">metadata</span>
-												{% else %}
-												<span class="badge bg-light text-dark">{{ tabs["type"] }}</span>
-												{% endif %}
-											</td>
-											<td class="metadata-values-cell">
-												{% if tabs["type"] == "metadata" %}
-												<div class="metadata-values-container">
-													<!-- Existing values list  -->
-													{% if tabs["metadata"] %}
-													<ul class="list-unstyled mb-2">
-														{% for value in tabs["metadata"] %}
-														<span class="badge bg-light text-dark border me-1">{{ value
-															}}</span>
-														{%- if not loop.last %}, {% endif %}
-														{% endfor %}
-													</ul>
-													{% else %}
-													<div class="text-muted fst-italic small mb-2">No values set</div>
-													{% endif %}
-												</div>
-												{% elif tabs["type"] == "custom" %}
-												<div class="custom-widget-container">
-													<!-- Existing values list  -->
-													{% if tabs["widget"] %}
-													<span class="badge bg-light text-dark border me-1">{{ tabs["widget"]
-														}}</span>
-													{% else %}
-													<p>No data available</p>
-													{% endif %}
-												</div>
-												{% else %}
-												<span class="text-muted">—</span>
-												{% endif %}
-											</td>
-											<td>
-												<button type="button" class="btn btn-primary btn-sm edit-btn"
-													data-bs-toggle="modal" data-bs-target="#editModal_tab"
-													data-bs-tabs='{{ tabs | tojson }}'
-													data-bs-index='{{ loop.index0 }}'>
-													Edit
-												</button>
-												<form method="POST"
-													action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}"
-													class="d-inline">
-													<input type="hidden" name="tab_index" value="{{ loop.index0 }}">
-													<input type="hidden" name="action" value="remove">
-													<input type="hidden" name="list_id" value="tabs">
-													<button type="submit" class="btn btn-outline-danger btn-sm"
-														onclick="return confirm('Remove this Tab?')">
-														<i class="bi bi-trash"></i>
-														Remove
-													</button>
-												</form>
-											</td>
-										</tr>
-										{% endfor %}
-									</tbody>
-								</table>
-								<!-- Summary Badge -->
-								<div class="alert alert-light mt-3 mb-0 text-center" role="alert">
-									<i class="bi bi-info-circle"></i>
-									Total: <strong>{{ current_structure_type_json["tabs"]|length }}</strong>
-									Tabs {{ 'Item' if current_structure_type_json["tabs"]|length == 1 else 'Items' }}
-								</div>
-							</div>
-							{% else %}
-							<!-- Empty State -->
-							<div class="text-center py-5">
-								<i class="bi bi-inbox display-1 text-secondary opacity-50"></i>
-								<p class="text-secondary mt-3 mb-0">Your list is empty</p>
-								<p class="text-secondary small">Add some tabs using the form above</p>
-							</div>
-							{% endif %}
-						</div>
+		</form>
+	</div>
+
+	<table class="table table-hover mb-0">
+		<thead class="table-light">
+			<tr>
+				<th class="table-edit-column"></th>
+				<th class="table-order-column">Order</th>
+				<th>Name</th>
+				<th>Type</th>
+				<th>Values</th>
+				<th class="table-remove-column"></th>
+			</tr>
+		</thead>
+		<tbody>
+			{% for tabs in current_structure_type_json["tabs"] %}
+			{% set tab_index = loop.index0 %}
+			<tr>
+				<td class="table-edit-column">
+					<button type="button" class="btn btn-outline-dark btn-sm" data-bs-toggle="modal"
+						data-bs-target="#editModal_tab" data-bs-tabs='{{ tabs | tojson }}'
+						data-bs-index='{{ loop.index0 }}'>
+						<i class="bi bi-pencil-square"></i>
+					</button>
+				</td>
+				<td class="table-order-column">
+					<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}" id="tabs-order-up-{{ loop.index0 }}">
+						<input type="hidden" name="tab_index" value="{{ loop.index0 }}">
+						<input type="hidden" name="list_id" value="tabs">
+						<input type="hidden" name="action" value="move_up">
+					</form>
+					<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}" id="tabs-order-down-{{ loop.index0 }}">
+						<input type="hidden" name="tab_index" value="{{ loop.index0 }}">
+						<input type="hidden" name="list_id" value="tabs">
+						<input type="hidden" name="action" value="move_down">
+					</form>
+					<!-- order column -->
+					<div class="btn-group" role="group">
+						<button type="submit" class="btn btn-outline-secondary btn-sm" form="tabs-order-up-{{ loop.index0 }}" {% if loop.first %}disabled{% endif %}>
+							<i class="bi bi-arrow-up"></i>
+						</button>
+						<button type="submit" class="btn btn-outline-secondary btn-sm" form="tabs-order-down-{{ loop.index0 }}" {% if loop.last %}disabled{% endif %}>
+							<i class="bi bi-arrow-down"></i>
+						</button>
 					</div>
-				</div>
+				</td>
+				<td>
+					<span class="text-dark">{{ tabs["name"] }}</span>
+				</td>
+				<td>
+					{% if tabs["type"] == "metadata" %}
+					<span class="text-dark">metadata</span>
+					{% else %}
+					<span class="text-danger">{{ tabs["type"] }}</span>
+					{% endif %}
+				</td>
+				<td>
+					{% if tabs["type"] == "metadata" %}
+					{% if tabs["metadata"]|length > 0 %}
+					{% for value in tabs["metadata"] %}
+						<span>{{ value }}</span>{% if not loop.last %}, {% endif %}
+					{% endfor %}
+					{% else %}
+						<span class="text-secondary">No metadata selected</span>
+					{% endif %}
+					{% elif tabs["type"] == "custom" %}
+					{% if tabs["widget"]|length > 0 %}
+						<span>{{ tabs["widget"] }}</span>
+					{% else %}
+						<span class="text-secondary">No widget selected</span>
+					{% endif %}
+					{% endif %}
+				</td>
+				<td class="table-remove-column text-right">
+					<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}"
+						class="d-inline">
+						<input type="hidden" name="tab_index" value="{{ loop.index0 }}">
+						<input type="hidden" name="action" value="remove">
+						<input type="hidden" name="list_id" value="tabs">
+						<button type="submit" class="btn btn-outline-danger btn-sm"
+							onclick="return confirm('Remove this Tab?')">
+							<i class="bi bi-x-lg"></i>
+							Remove
+						</button>
+					</form>
+				</td>
+			</tr>
+			{% endfor %}
+			{% if current_structure_type_json["tabs"]|length == 0 %}
+			<tr>
+				<td colspan="6" class="text-center text-secondary">
+					No Tabs
+				</td>
+			</tr>
+			{% endif %}
+		</tbody>
+	</table>
+
+	<div class="card-footer">
+		<div class="row">
+			<div class="col">
+				{% if current_structure_type_json["tabs"] %}
+				<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}">
+					<button type="submit" name="clear" class="btn btn-outline-danger btn-sm"
+						onclick="return confirm('Are you sure you want to clear all Tabs?')">
+						<i class="bi bi-trash"></i>
+						Clear All
+					</button>
+					<input type="hidden" name="action" value="clearAll">
+					<input type="hidden" name="list_id" value="tabs">
+				</form>
+				{% endif %}
+			</div>
+
+			<div class="col text-right {{ 'pt-1' if current_structure_type_json['tabs']|length > 0 else 'pt-0'}}">
+				<i class="bi bi-info-circle"></i>
+				Total: <strong>{{ current_structure_type_json["tabs"]|length }}</strong>
+				Tabs {{ 'Item' if current_structure_type_json["tabs"]|length == 1 else 'Items' }}
 			</div>
 		</div>
 	</div>
 </div>
+
 <!-- tabs edit model popup -->
 <div class="modal fade" id="editModal_tab" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
 	<div class="modal-dialog">
@@ -697,6 +584,7 @@
 		</div>
 	</div>
 </div>
+
 <!-- MetaData edit model popup -->
 <div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
 	<div class="modal-dialog">
@@ -843,6 +731,7 @@
         </div>
     </div>
 </div>
+
 <!-- Edit modals scripts -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script>
