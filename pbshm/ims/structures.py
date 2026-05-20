@@ -27,37 +27,47 @@ def default_document(structure_type, structure_type_id):
         json: The empty structure json
 
     """
-    # add common fields to the new structure json
     new_structure = {
-        "type": structure_type_id,
-        "descriptor": None,
-        "zone": None,
-        "sub_types": [],
+        "structure_type": structure_type_id, # currently used a linking unique key
+        "asset":{
+            "tag": None,
+            "name": None,
+            "owner": None,
+            "manager": None,
+            "zone": None,
+        },
+        "models": {},
+        "type": {},
+        "metadata": {},
+        "segments": [],
+        "enabled": True,
     }
+    metadata_dict = {}
     for metadata in structure_type["metadata"]:
         if metadata["type"] == "field":
-            new_structure[metadata["key"]] = ""
+            metadata_dict[metadata["key"]] = ""
         elif metadata["type"] == "numeric":
             if len(metadata["values"]) > 1:
-                new_structure[metadata["key"]] = metadata["values"][
+                metadata_dict[metadata["key"]] = metadata["values"][
                     0
                 ]  # zero index is minimum value
             else:
-                new_structure[metadata["key"]] = None
+                metadata_dict[metadata["key"]] = None
         elif metadata["type"] == "dropdown":
             if len(metadata["values"]) > 1:
-                new_structure[metadata["key"]] = metadata["values"][
+                metadata_dict[metadata["key"]] = metadata["values"][
                     0
                 ]  # zero index first value
             else:
-                new_structure[metadata["key"]] = None
+                metadata_dict[metadata["key"]] = None
         elif metadata["type"] == "bool":
-            new_structure[metadata["key"]] = False
+            metadata_dict[metadata["key"]] = False
         elif metadata["type"] == "multiline":
-            new_structure[metadata["key"]] = ""
+            metadata_dict[metadata["key"]] = ""
         elif metadata["type"] == "date":
-            new_structure[metadata["key"]] = None
+            metadata_dict[metadata["key"]] = None
         # end of metadata type switch
+    new_structure["metadata"] = metadata_dict
     return new_structure
 
 
@@ -117,13 +127,15 @@ def catalogue(structure_type_id):
 
     for structure in structure_asset_collection().aggregate(
         [
-            {"$match": {"type": structure_type_id}},
+            {"$match": {"structure_type": structure_type_id}},
             {
                 "$project": {
+                    "_id": 0,
+                    "id": "$_id",
                     "name": 1,
-                    "descriptor": 1,
-                    "zone": 1,
-                    "sub_types.name": 1,
+                    # "descriptor": 1,
+                    # "zone": 1,
+                    # "sub_types.name": 1,
                 }
             },
             {"$sort": {"name": 1}},
@@ -191,21 +203,60 @@ def edit(structure_type_id, structure_id):
         str: the rendered HTML context for the view structures page
 
     """
-    # if request.method == 'POST':
+    # note perform last button click before checking updated list
+    if request.method == "POST":
+        action = request.form.get("action")
+        tab = request.form.get("tab")
+        if action == "update":
+            if tab == "asset":
+                structure_data = next(
+                    structure_asset_collection().aggregate(
+                        [{"$match": {"_id": ObjectId(structure_id)}}, {"$limit": 1}]
+                    ),
+                    None,
+                )
+                for asset_attr in structure_data["asset"].keys():
+                    structure_data["asset"][asset_attr] = request.form.get(asset_attr)
+                structure_asset_collection().update_one(
+                    {"_id": ObjectId(structure_id)},
+                    {"$set": {"asset": structure_data["asset"]}}
+                )
 
     #######################
 
-    # get the data from the structure type.
+    # get the data from the structure type. updated
     structure_type_data = next(
         config_collection().aggregate(
-            [{"$match": {"_id": ObjectId(structure_type_id)}}, {"$limit": 1}]
+            [{"$match": {"_id": ObjectId(structure_type_id)}},
+             {
+                    "$project": {
+                        "_id": 0,
+                        "id": "$_id",
+                        "name": 1,
+                        "metadata": 1,
+                        "tabs": 1,
+                    }
+             },
+              {"$limit": 1}]
         ),
         None,
     )
     # get the data from the individual structure.
     structure_data = next(
         structure_asset_collection().aggregate(
-            [{"$match": {"_id": ObjectId(structure_id)}}, {"$limit": 1}]
+            [{"$match": {"_id": ObjectId(structure_id)}},
+             {
+                 
+                    "$project": {
+                        "_id": 0,
+                        "id": "$_id",
+                        "name": 1,
+                        "asset": 1,
+                        "metadata": 1,
+                    }
+             },
+             
+             {"$limit": 1}]
         ),
         None,
     )
