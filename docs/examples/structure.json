@@ -1,0 +1,33 @@
+{
+    "asset":{
+        "tag":"bridge-1-1",
+        "name":"bridge-name",
+        "owner":"owner name",
+        "manager":"operator name",
+        "zone":"north"
+    },
+    "models": {
+        "irreducibleElement": {
+            "name": "bridge-1-1-1",
+            "population": "documentation-examples"
+        }
+    },
+    "type": {
+        "name": "bridge",
+        "type": {"name": "beam-and-slab"}
+    },
+    "metadata": {
+        "location": "middle of a field",
+        "function": "road over river",
+        "listed": true,
+        "notes": ""
+    },
+    "segments": [
+        {
+            "name": "segment 1",
+            "elements": ["element-1", "element-2"],
+            "critical": true
+        }
+    ],
+    "enabled": true
+}

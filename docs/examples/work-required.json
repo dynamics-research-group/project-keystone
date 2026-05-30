@@ -1,0 +1,45 @@
+{
+    "asset": {
+        "tag": "bridge-1-1-1",
+        "name": "bridge-name"
+    },
+    "description": "fixing of masonary on abutment",
+    "segments": ["segment-1"],
+    "contractors": {
+        "name": "contractor name",
+        "contact": "key person name",
+        "email": "person@contractor.domain",
+        "phone": "01140000000"
+    },
+    "costs": {
+        "projected": 40000,
+        "actual": 50000
+    },
+    "files": [],
+    "duration": {
+        "start": "2020-07-01",
+        "end": "2020-12-01"
+    },
+    "phases": {
+        "proposed":{
+            "date": "2020-05-01",
+            "person": "d.s.brennan@sheffield.ac.uk"
+        },
+        "quoted": {
+            "date": "2020-05-01",
+            "person": "d.s.brennan@sheffield.ac.uk"
+        },
+        "appointed": {
+            "date": "2020-06-01",
+            "person": "d.s.brennan@sheffield.ac.uk"
+        },
+        "completed": {
+            "date": "2021-01-01",
+            "person": "d.s.brennan@sheffield.ac.uk"
+        },
+        "signedoff": {
+            "date": "2021-02-01",
+            "person": "d.s.brennan@sheffield.ac.uk"
+        }
+    }
+}

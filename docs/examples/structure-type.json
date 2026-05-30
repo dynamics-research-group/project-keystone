@@ -1,0 +1,52 @@
+{
+    "descriptor": "bridge-1-1",
+    "name": "bridge",
+    "sub_types": [
+        {"descriptor": "1.1", "name": "ladder deck"},
+        {"descriptor": "1.2", "name": "beam and slab"}
+    ],
+    "zones": ["north", "south", "east", "west"],
+    "metadata": [
+        {
+            "key": "function",
+            "label": "What is the function of the bridge",
+            "type": "dropdown",
+            "values": ["road over river", "rail over road"],
+            "required": true
+        }
+    ],
+    "tabs": [
+        {
+            "name": "General",
+            "metadata": ["location", "function"],
+            "type": "metadata",
+            "order": 1
+        }
+    ],
+    "inspections": {
+        "types": [
+            {"name": "general", "interval": 365},
+            {"name": "principal", "interval": 1825}
+        ],
+        "scoring": {
+            "segment": {
+                "extent": {
+                    "values": [1, 2], "labels": ["1", "2"], "type": "manual"
+                },
+                "severity": {
+                    "values": [1, 2], "labels": ["A", "B"], "type": "manual"
+                },
+                "score": {
+                    "formula": "{$extent}x{$severity}",
+                    "type": "automatic"
+                }
+            },
+            "structure": {
+                "score": {
+                    "formula": "{$extent}x{$severity}",
+                    "type": "automatic"
+                }
+            }
+        }
+    }
+}

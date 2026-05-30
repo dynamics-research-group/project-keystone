@@ -1,0 +1,39 @@
+{
+    "asset": {
+        "tag": "bridge-1-1-1",
+        "name": "bridge-name"
+    },
+    "phases": {
+        "inspected": {
+            "date": "2025-10-10 08:00",
+            "person": "d.s.brennan@sheffield.ac.uk"
+        },
+        "recorded": {
+            "date": "2025-10-10 08:00",
+            "person": "c.ohiggins@domain.tld"
+        },
+        "approved": {
+            "date": "2025-10-10 08:00",
+            "person": "d.hester@domain.tld"
+        }
+    },
+    "description": "summary of performed inspection",
+    "maintenance": "potential maintenance highlighted by inspection",
+    "segments": [
+        {
+            "name": "segment 1",
+            "scoring": {
+                "extent": 5,
+                "severity": 5,
+                "score": 25
+            },
+            "notes": "notes on the condition of the segment",
+            "files": [],
+            "inspected": true
+        }
+    ],
+    "files": [],
+    "current": true,
+    "work_required": true,
+    "type": "principle"
+}
