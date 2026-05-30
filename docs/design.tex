@@ -1,0 +1,355 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[top=1.8cm, bottom=1.8cm, left=1.4cm, right=1.1cm]{geometry} % page setup
+\usepackage[hidelinks]{hyperref} % links
+\usepackage{titling} % using title variables
+% \usepackage[numbers,sort&compress]{natbib} % references
+\usepackage[most]{tcolorbox} % colour boxes for notes
+\usepackage{minted} % code highlighting
+\usepackage{tabularx} % tables
+\usepackage{multicol}
+\usepackage{tikz} % diagrams
+\usepackage{tikz-cd}
+\usetikzlibrary{positioning}
+\usetikzlibrary{arrows.meta}
+\usetikzlibrary{calc}
+
+% Document Settings
+\linespread{1.3}
+\emergencystretch 3em
+\setcounter{secnumdepth}{0}
+
+% Override title layout
+\makeatletter
+\renewcommand{\maketitle}{
+    \begin{center}
+        \textit{Revolutionising Operational Safety \& Economy for High-value Infrastructure using Population-based SHM}\\
+        \vspace{2em}
+        {\Large\textbf{\@title}}\\
+        \vspace{2em}
+        \@author
+    \end{center}
+}
+\makeatother
+
+% Title Variables
+\title{IMS Design Document}
+\author{
+    Daniel S Brennan
+}
+
+% Custom Commands
+\newcommand{\vectorprop}[1]{#1 $:n$}
+\newcommand{\namedprop}[1]{#1 $:n[y]$}
+
+% Create Document
+\begin{document}
+\maketitle
+
+\section{Entities}
+An \textit{Entity} represents a class of real-world objects being modelled within our system. Each \textit{Entity} defines what data can be stored against itself. An \textit{Entry} within the system is an instance of an \textit{Entity}.
+
+\vspace{2em}
+
+\begin{tabularx}{\textwidth}{>{\raggedleft\arraybackslash\hsize=.25\hsize}X|X}
+Structure Type & The definition of class of assets within the system. This contains the configuration information of how the system should handle any assets of this class. \\
+Sub Type & Within an asset class, there will need to be subtypes of asset. These are purely for information for the end users, they have no cascading effects on the functionality. An example of a subtype would be `beam and slab' if the asset class was `bridge'. \\
+Zone & An area of region that the asset could be location within e.g. England, Scotland, Wales, Northern Ireland, etc.\\
+Metadata & Additional user-defined information that can be stored on an asset.\\
+Tab & A method for grouping together metadata --- and other related information --- into a visual section on the systems UI.\\
+Inspection & The information gathered when a human --- or automated system --- inspects an asset to gather condition information. \\
+Structure & An asset within the system. The data available to populate within this entity is defined by the selected `structure type`. \\
+Asset & The unique information required to identify the `structure' as unique.\\
+Model & Reference information to the IE model used to describe the asset.\\
+Segment & The groupings of IE model `element's and `relationship's for `inspection's to be filled against.\\
+Phase & A stage within a `inspection' or `work' that required a user to interact with the system.\\
+Cost & A monitory value associated with the containing entity.\\
+Contractor & A third-party organisation.\\
+\end{tabularx}
+\pagebreak
+
+\subsection{Hierarchy}
+
+\begin{center}
+    \begin{tikzpicture}[
+        entity/.style={draw=black, rectangle, align=center},
+        onetomany/.style={draw, thick, {Turned Square}-{Turned Square[sep]Turned Square[]}},
+        scale=1.0, every node/.style={scale=1.0},
+    ]
+        %% Structure Type
+        \node [entity] at (-9, 0) (structuretype) {
+            \textbf{Structure Type}
+        };
+        \node [entity, dashed, below left = 0.5cm and -1cm of structuretype]  (subtype) {
+            \textit{Sub Type}
+        };
+        \node [entity, dashed, below right = 0.5cm and -1cm of structuretype] (zone) {
+            \textit{Zone}
+        };
+        \node [entity, dashed, below = 0.5cm of subtype] (metadata) {
+            \textit{Metadata}
+        };
+        \node [entity, dashed, below = 0.5cm of zone] (tab) {
+            \textit{Tab}
+        };
+        \node [entity, dashed, below left = 0.5cm and -0.3cm of tab] (inspection) {
+            \textit{Inspection}
+        };
+        \draw [draw, dashed] (structuretype) -- (subtype.east);
+        \draw [draw, dashed] (structuretype) -- (zone.west);
+        \draw [draw, dashed] (structuretype) -- (metadata.east);
+        \draw [draw, dashed] (structuretype) -- (tab.west);
+        \draw [draw, dashed] (structuretype) -- (inspection);
+
+        %% Structure
+        \node at (0, 0) [entity] (structure) {
+            \textbf{Structure}
+        };
+        \node [entity, dashed, below left = 0.5cm and -0.25cm of structure]  (asset) {
+            \textit{Asset}
+        };
+        \node [entity, dashed, below right = 0.5cm and -0.25cm of structure]  (type) {
+            \textit{Type}
+        };
+        \node [entity, dashed, below = 0.5cm of asset]  (model) {
+            \textit{Model}
+        };
+        \node [entity, dashed, below = 0.5cm of type]  (metadata) {
+            \textit{Metadata}
+        };
+        \node [entity, dashed, below left = 0.5cm and -0.3cm of metadata]  (segment) {
+            \textit{Segment}
+        };
+        \draw [draw, dashed] (structure) -- (asset.east);
+        \draw [draw, dashed] (structure) -- (type.west);
+        \draw [draw, dashed] (structure) -- (model.east);
+        \draw [draw, dashed] (structure) -- (metadata.west);
+        \draw [draw, dashed] (structure) -- (segment);
+
+        %% Inspection Report
+        \node at (-2.75, -5) [entity] (inspection) {
+            \textbf{Inspection Report}
+        };
+        \node [entity, dashed, below left = 0.5cm and -1cm of inspection]  (asset) {
+            \textit{Asset}
+        };
+        \node [entity, dashed, below right = 0.5cm and -1cm of inspection]  (phase) {
+            \textit{Phase}
+        };
+        \node [entity, dashed, below left = 0.5cm and -0.0cm of phase]  (segment) {
+            \textit{Segment}
+        };
+        \draw [draw, dashed] (inspection) -- (asset.east);
+        \draw [draw, dashed] (inspection) -- (phase.west);
+        \draw [draw, dashed] (inspection) -- (segment);
+
+        %% Work Required
+        \node at (2.75, -5) [entity] (work){
+            \textbf{Work Required}
+        };
+        \node [entity, dashed, below left = 0.5cm and -1cm of work]  (asset) {
+            \textit{Asset}
+        };
+        \node [entity, dashed, below right = 0.5cm and -1cm of work]  (cost) {
+            \textit{Cost}
+        };
+        \node [entity, dashed, below = 0.5cm of asset]  (contractor) {
+            \textit{Contractor}
+        };
+        \node [entity, dashed, below = 0.5cm of cost]  (phase) {
+            \textit{Phase}
+        };
+        \draw [draw, dashed] (work) -- (asset.east);
+        \draw [draw, dashed] (work) -- (cost.west);
+        \draw [draw, dashed] (work) -- (contractor.east);
+        \draw [draw, dashed] (work) -- (phase.west);
+
+        %% Relationships
+        \draw [onetomany] (structuretype) -- (structure);
+        \draw [onetomany] (structure.south west) --  ++(-1.625, -0.4) -- (inspection);
+        \draw [onetomany] (structure.south east) -- ++(1.625, -0.4) -- (work);
+
+        %% Zones
+        \draw [draw, dashed] (-12, 1) -- (-6, 1) -- (-6, -6) -- node[midway, above] {Config: \textit{Managers}} (-12, -6) -- (-12, 1);
+        \draw [draw, dashed] (-5.5, 1) -- (5.5, 1) -- (5.5, -9) -- node[midway, above] {App: \textit{Inspectors}}  (-5.5, -9) -- (-5.5, 1);
+
+    \end{tikzpicture}
+\end{center}
+
+\subsection{Structure Type}
+\begin{multicols}{2}
+
+    \inputminted[fontsize=\tiny]{json}{./examples/structure-type.json}
+
+    \begin{tikzpicture}[
+        plainnode/.style={rectangle, draw=none, fill=none,align=left},
+        scale=0.75, every node/.style={scale=0.75},
+    ]
+        \node at (0,0) [plainnode] {
+            \textbf{Structure Type}\\
+            \textit{Name}\\
+            \textit{\vectorprop{Sub Types}}\\
+            \textit{\hspace{.5em} - Descriptor}\\
+            \textit{\hspace{.5em} - Name}\\
+            \textit{\vectorprop{Zones}}\\
+            \textit{\vectorprop{Metadata}}\\
+            \textit{\hspace{.5em} - Key}\\
+            \textit{\hspace{.5em} - Label}\\
+            \textit{\hspace{.5em} - Type}\\
+            \textit{\hspace{.5em} - Values}\\
+            \textit{\hspace{.5em} - Required}\\
+            \textit{\vectorprop{Tabs}}\\
+            \textit{\hspace{.5em} - Name}\\
+            \textit{\hspace{.5em} - Metadata}\\
+            \textit{\hspace{.5em} - Type}\\
+            \textit{\hspace{.5em} - Order}\\
+        };
+
+        \node at (5, 0) [plainnode] {
+            \textit{Inspections}\\
+            \textit{\hspace{.5em} - \vectorprop{Types}}\\
+            \textit{\hspace{.5em} - - Name}\\
+            \textit{\hspace{.5em} - - Interval}\\
+            \textit{\hspace{.5em} - Scoring}\\
+            \textit{\hspace{.5em} - - \namedprop{Segment}}\\
+            \textit{\hspace{.5em} - - - \vectorprop{Extent / Severity}}\\
+            \textit{\hspace{.5em} - - - - \vectorprop{Values}}\\
+            \textit{\hspace{.5em} - - - - \vectorprop{Labels}}\\
+            \textit{\hspace{.5em} - - - - Type}\\
+            \textit{\hspace{.5em} - - - Score}\\
+            \textit{\hspace{.5em} - - - - Formula}\\
+            \textit{\hspace{.5em} - - - - Type}\\
+        };
+
+    \end{tikzpicture}
+
+\end{multicols}
+
+\subsection{Structure}
+\begin{multicols}{2}
+
+    \inputminted[fontsize=\tiny]{json}{./examples/structure.json}
+
+    \begin{tikzpicture}[
+        plainnode/.style={rectangle, draw=none, fill=none, align=left},
+        scale=0.75, every node/.style={scale=0.75},
+    ]
+
+        \node at (0,0) [plainnode] {
+            \textbf{Structure}\\
+            \textit{Asset}\\
+            \textit{\hspace{.5em} - Tag}\\
+            \textit{\hspace{.5em} - Name}\\
+            \textit{\hspace{.5em} - Owner}\\
+            \textit{\hspace{.5em} - Manager}\\
+            \textit{\hspace{.5em} - Zone}\\
+            \textit{Models}\\
+            \textit{\hspace{.5em} - IE}\\
+            \textit{\hspace{.5em} - - Name}\\
+            \textit{\hspace{.5em} - - Population}\\
+        };
+
+        \node at (5, 0) [plainnode] {
+            \textit{Type}\\
+            \textit{\hspace{.5em} - Name}\\
+            \textit{\hspace{.5em} - Type}\\
+            \textit{\hspace{.5em} - - Name}\\
+            \textit{\namedprop{Metadata}}\\
+            \textit{\hspace{.5em} - Value}\\
+            \textit{\vectorprop{Segments}}\\
+            \textit{\hspace{.5em} - Name}\\
+            \textit{\hspace{.5em} - Elements}\\
+            \textit{\hspace{.5em} - Critical}\\
+            \textit{Enabled}\\
+        };
+
+    \end{tikzpicture}
+    
+\end{multicols}
+
+\section{Inspection Report}
+\begin{multicols}{2}
+
+    \inputminted[fontsize=\tiny]{json}{./examples/inspection-report.json}
+
+    \begin{tikzpicture}[
+        plainnode/.style={rectangle, draw=none, fill=none, align=left},
+        scale=0.75, every node/.style={scale=0.75},
+    ]
+
+        \node at (0,0) [plainnode] {
+            \textbf{Inspection}\\
+            \textit{Asset}\\
+            \textit{\hspace{.5em} - Tag}\\
+            \textit{\hspace{.5em} - Name}\\
+            \textit{\namedprop{Phases}}\\
+            \textit{\hspace{0.5em} - - Date}\\
+            \textit{\hspace{0.5em} - - Person}\\
+            \textit{Description}\\
+            \textit{Maintenance}\\
+            \textit{\vectorprop{Segments}}\\
+            \textit{\hspace{.5em} - Name}\\
+            \textit{\hspace{.5em} - Scoring}\\
+            \textit{\hspace{1.5em} - Extent}\\
+            \textit{\hspace{1.5em} - Severity}\\
+            \textit{\hspace{1.5em} - Score}\\
+            \textit{\hspace{.5em} - Notes}\\
+            \textit{\hspace{.5em} - Files}\\
+            \textit{\hspace{.5em} - Inspected}\\
+        };
+
+        \node at (5, 0) [plainnode] {
+            \textit{\vectorprop{Files}}\\
+            \textit{Current}\\
+            \textit{Work Required}\\
+            \textit{Type}\\
+        };
+
+    \end{tikzpicture}
+    
+\end{multicols}
+
+\pagebreak
+\section{Work Required}
+\begin{multicols}{2}
+
+    \inputminted[fontsize=\tiny]{json}{./examples/work-required.json}
+
+    \begin{tikzpicture}[
+        plainnode/.style={rectangle, draw=none, fill=none, align=left},
+        scale=0.75, every node/.style={scale=0.75},
+    ]
+
+        \node at (0,0) [plainnode] {
+            \textbf{Work}\\
+            \textit{Asset}\\
+            \textit{\hspace{.5em} - Tag}\\
+            \textit{\hspace{.5em} - Name}\\
+            \textit{Description}\\
+            \textit{\vectorprop{Segments}}\\
+            \textit{\namedprop{Costs}}\\
+            \textit{\hspace{.5em} - Value}\\
+            \textit{Contractors}\\
+            \textit{\hspace{.5em} - Name}\\
+            \textit{\hspace{.5em} - Contact}\\
+            \textit{\hspace{.5em} - Email}\\
+            \textit{\hspace{.5em} - Phone}\\
+        };
+
+        \node at (5,0) [plainnode] {
+            \textit{\vectorprop{Files}}\\
+            \textit{Duration}\\
+            \textit{\hspace{.5em} - Start}\\
+            \textit{\hspace{.5em} - End}\\
+            \textit{\namedprop{Phases}}\\
+            \textit{\hspace{0.5em} - - Date}\\
+            \textit{\hspace{0.5em} - - Person}\\
+        };
+
+    \end{tikzpicture}
+
+\end{multicols}
+
+% references
+% \bibliography{references}
+
+\end{document}
