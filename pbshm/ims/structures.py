@@ -283,6 +283,7 @@ def edit(structure_id, structure_type_id=None):
                         "_id": 0,
                         "id": "$_id",
                         "name": 1,
+                        "zones": 1,
                         "metadata": 1,
                         "tabs": 1,
                     }

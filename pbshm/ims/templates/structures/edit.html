@@ -80,9 +80,21 @@
 									<p> {{ asset_attr }} </p>
 								</td>
 								<td>
+								{% if asset_attr == "zone" %}
+									<select class="form-select" name="{{ asset_attr }}">
+										{% for zone in structure_type_data["zones"] %}
+											<option value="{{ zone }}"
+												{% if structure_data["asset"][asset_attr] == zone %}selected{% endif %}
+												>
+													{{ zone }}
+											</option>
+										{% endfor %}
+									</select>
+								{% else %}
 									<!-- data -->
 									<input type="text" class="form-control" name="{{ asset_attr }}"
 										value="{{ structure_data['asset'][asset_attr] }}">
+								{% endif %}
 								</td>
 							</tr>
 							{% endfor %}
