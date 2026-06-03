@@ -38,7 +38,8 @@ def default_document(structure_type):
         },
         "models": {},
         "type": {
-                "name": structure_type["name"]
+                "name": structure_type["name"],
+                "sub-types":[]
         },
         "metadata": {},
         "segments": [],
@@ -249,6 +250,25 @@ def edit(structure_id, structure_type_id=None):
                     {"_id": ObjectId(structure_id)},
                     {"$set": {"asset": structure_data["asset"]}}
                 )
+        elif action == "add_subtype":
+            subtype_selected_option = request.form.get("subtype_selected_option")
+            structure_asset_collection().update_one(
+                {"_id": ObjectId(structure_id)},
+                {"$push": {"type.sub-types": {"name": subtype_selected_option}}}
+            )
+        elif action == "remove_subtype":
+            subtype_index_to_remove = int(request.form.get("subtype_index"))
+            structure_data = next(
+                    structure_asset_collection().aggregate(
+                        [{"$match": {"_id": ObjectId(structure_id)}}, {"$limit": 1}]
+                    ),
+                    None,
+                )
+            structure_asset_collection().update_one(
+                {"_id": ObjectId(structure_id)},
+                {"$pull": {"type.sub-types":
+                           {"name": structure_data["type"]["sub-types"][subtype_index_to_remove]["name"]}}}
+            )
 
     #######################
     # get the data from the individual structure first
@@ -264,6 +284,7 @@ def edit(structure_id, structure_type_id=None):
                         "asset": 1,
                         "metadata": 1,
                         "type.name": 1,
+                        "type.sub-types": 1,
                     }
              },
              
@@ -284,6 +305,7 @@ def edit(structure_id, structure_type_id=None):
                         "id": "$_id",
                         "name": 1,
                         "zones": 1,
+                        "sub_types": 1,
                         "metadata": 1,
                         "tabs": 1,
                     }

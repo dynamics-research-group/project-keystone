@@ -12,6 +12,20 @@
 <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
 	<!-- common tabs -->
 
+	<!-- General tab -->
+	<li class="nav-item" role="presentation">
+		<button class="nav-link"
+				id="general-tab"
+				data-bs-toggle="pill"
+				data-bs-target="#general-pane"
+				type="button"
+				role="tab"
+				aria-controls="general-pane"
+				aria-selected="false">
+			General
+		</button>
+	</li>
+
 	<!-- asset tab -->
 	<li class="nav-item" role="presentation">
 		<button class="nav-link"
@@ -46,6 +60,106 @@
 
 <div class="tab-content" id="pills-tabContent">
 	<!-- common tab pabels -->
+
+	<!-- General tab panel -->
+	<div class="tab-pane fade"
+		 id="general-pane"
+		 role="tabpanel"
+		 aria-labelledby="general-tab"
+		 tabindex="0">
+		<div class="card">
+			<div class="card-body">
+
+					<h5>General Panel</h5>
+
+					<!-- display Add sub-types button and dropdown -->
+					<div class="row mb-4" id="subtype-add-section">
+						<div class="col">
+							<form method="POST"
+								id="structure-subtype-add-form"
+								action="{{ url_for('ims.structures.edit',structure_type_id=structure_type_data['id'], structure_id=structure_data['id']) }}"
+								>
+								<input type="hidden" name="action" value="add_subtype">
+								<input type="hidden" name="tab" value="general">
+								<div class="input-group">
+									<div class="input-group-prepend">
+										<span class="input-group-text">Add subtype</span>
+									</div>
+									<select class="form-control" id="option" name="subtype_selected_option">
+										{% for subtype in structure_type_data["sub_types"] %}
+											<option value="{{ subtype['name'] }}">{{ subtype['name'] }}</option>
+										{% endfor %}
+									</select>
+								</div>
+							</form>
+						</div>
+						<div class="col-3">
+							<button type="submit" class="btn btn-outline-success w-100" form="structure-subtype-add-form">
+								<i class="bi bi-plus"></i> Add
+							</button>
+						</div>
+					</div>
+
+					<!-- Section for repeater -->
+					<ul id="struct_subtype_list" class="list-group">
+					</ul>
+
+
+
+					<!-- display the data in a table -->
+					<table class="table table-sm table-hover">
+						<thead  class="table-dark">
+							<tr>
+								<th>key</th>
+								<th>Value</th>
+								<th class="table-remove-column"></th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td>
+									<p> Type </p>
+								</td>
+								<td>
+									<!-- type data shouldn't be editable -->
+									{{ structure_data['type']["name"] }}
+								</td>
+							</tr>
+
+							{% for subtype in structure_data["type"]["sub-types"] %}
+
+								<tr>
+									<td>
+										<p> Subtype </p>
+									</td>
+									<td>
+										<!-- data, can't be changed -->
+										{{ subtype['name'] }}
+									</td>
+
+									<td class="table-remove-column text-right">
+										<form method="POST"
+											action="{{ url_for('ims.structures.edit',structure_type_id=structure_type_data['id'], structure_id=structure_data['id']) }}"
+											class="d-inline">
+											<input type="hidden" name="subtype_index" value="{{ loop.index0 }}">
+											<input type="hidden" name="action" value="remove_subtype">
+											<!-- <input type="hidden" name="tab" value="general"> -->
+											<button type="submit" class="btn btn-outline-danger btn-sm"
+												onclick="return confirm('Remove this sub-type?')">
+												<i class="bi bi-x-lg"></i>
+												Remove
+											</button>
+										</form>
+									</td>
+
+								</tr>
+							{% endfor %}
+						</tbody>
+					</table>
+
+			</div>
+		</div>
+	</div>
 
 	<!-- asset tab panel -->
 	<div class="tab-pane fade"

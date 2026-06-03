@@ -20,6 +20,20 @@ Generic Type
 <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
 	<!-- common tabs -->
 
+	<!-- General tab -->
+	<li class="nav-item" role="presentation">
+		<button class="nav-link"
+				id="general-tab"
+				data-bs-toggle="pill"
+				data-bs-target="#general-pane"
+				type="button"
+				role="tab"
+				aria-controls="general-pane"
+				aria-selected="false">
+			General
+		</button>
+	</li>
+
 	<!-- asset tab -->
 	<li class="nav-item" role="presentation">
 		<button class="nav-link"
@@ -54,6 +68,55 @@ Generic Type
 
 <div class="tab-content" id="pills-tabContent">
 	<!-- common tab pabels -->
+
+	<!-- General tab panel -->
+	<div class="tab-pane fade"
+		 id="general-pane"
+		 role="tabpanel"
+		 aria-labelledby="general-tab"
+		 tabindex="0">
+		<div class="card">
+			<div class="card-body">
+				<h5>General Panel</h5>
+
+				<!-- display the data in a table -->
+				<table class="table table-sm table-hover">
+					<thead  class="table-dark">
+						<tr>
+							<td>key</td>
+							<td>Value</td>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<td>
+								<p> Type </p>
+							</td>
+							<td>
+								<!-- data -->
+								{{ structure_data["type"]["name"] }}
+							</td>
+						</tr>
+
+						{% for subtype in structure_data["type"]["sub-types"] %}
+
+							<tr>
+								<td>
+									<p> Subtype </p>
+								</td>
+								<td>
+									<!-- data -->
+									{{ subtype['name'] }}
+								</td>
+							</tr>
+
+						{% endfor %}
+
+					</tbody>
+				</table>
+			</div>
+		</div>
+	</div>
 
 	<!-- asset tab panel -->
 	<div class="tab-pane fade"
