@@ -40,9 +40,21 @@
 <table class="table table-hover table-sm">
 	<thead class="thead-dark">
 		<tr>
-			<td></td>
-			<td>Name</td>
-			<td></td>
+			<td class="table-edit-column"><!-- view --></td>
+			<td class="table-edit-column">Name<!-- edit --></td>
+			{% if struct_type_id %}
+			<!-- type specific page, so no need to show type here -->
+			{% else %}
+			<td>Type</td>
+			{% endif %}
+			<td>Sub-Types</td>
+			<td>Owner</td>
+			<td>Manager</td>
+			<td>Zone</td>
+			<!-- <td>No. of Models</td> -->
+			<td>Segments(Name:[No. of Elements]{critical})</td>
+			<td>Enabled</td>
+			<td class="table-remove-column"><!-- remove form --></td>
 		</tr>
 	</thead>
 	<tbody>
@@ -61,7 +73,7 @@
 				</a>
 			</td>
 			<td>
-				<!-- edit -->
+				<!-- name / edit -->
 				{% if struct_type_id %}
 					<a class="text-reset"
 					href="{{ url_for('ims.structures.edit',structure_type_id=struct_type_id, structure_id=entity['id']) }}">
@@ -71,6 +83,35 @@
 				{% endif %}
 				{{ entity["asset"]["name"] }}
 				</a>
+			</td>
+			{% if struct_type_id %}
+			<!-- type specific page, so no need to show type here -->
+			{% else %}
+			<td>{{ entity["type"]["name"] }}</td>
+			{% endif %}
+			<td>
+				{% for sub_type in entity["type"]["sub-types"] %}
+					<span class="badge bg-light text-dark">{{ sub_type["name"] }}</span>{% if not loop.last %}, {% endif %}
+				{% endfor %}
+			</td>
+			<td>{{ entity["asset"]["owner"] }}</td>
+			<td>{{ entity["asset"]["manager"] }}</td>
+			<td>{{ entity["asset"]["zone"] }}</td>
+			<!-- <td>{{ entity["models_count"] }}</td> -->
+			<td>
+				{% for segment in entity["segments"] %}
+					<span class="badge bg-light text-dark">
+						{{ segment.name }}:[{{ segment.elementCount }}]{% if segment.critical %}✓{% endif %}
+					</span>
+					{% if not loop.last %}, {% endif %}
+				{% endfor %}
+			</td>
+			<td>
+				{% if entity["enabled"] %}
+					<span class="badge bg-success text-white">Enabled</span>
+				{% else %}
+					<span class="badge bg-secondary text-white">Disabled</span>
+				{% endif %}
 			</td>
 			<td>
 				<!-- remove form -->

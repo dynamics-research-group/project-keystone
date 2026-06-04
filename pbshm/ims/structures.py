@@ -151,19 +151,29 @@ def catalogue(structure_type_id=None):
                     "id": "$_id",
                     "name": 1,
                     # "descriptor": 1,
-                    # "zone": 1,
                     "type.name": 1,
+                    "type.sub-types": 1,
                     "asset": 1,
+                    #"model_count": {"$size": "$models.key"},
+                    "segments": {
+                        "$map": {
+                            "input": "$segments",
+                            "as": "segment",
+                            "in": {
+                                "name": "$$segment.name",
+                                "elementCount": { "$size": "$$segment.elements" },
+                                "critical": "$$segment.critical"
+                            }
+                        }
+                    },
+                    "enabled": 1,
                 }
             },
             {"$sort": {"name": 1}},
         ]
     ):
-        # if "name" in structure:
         data.append(structure)
-        # else:
-        #     #structure["name"] = "No_Name"
-        #     data.append(structure)
+
     return render_template(
         f"{structure_bp.name}/catalogue.html",
         data=data,
