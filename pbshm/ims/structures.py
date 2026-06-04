@@ -250,6 +250,18 @@ def edit(structure_id, structure_type_id=None):
                     {"_id": ObjectId(structure_id)},
                     {"$set": {"asset": structure_data["asset"]}}
                 )
+            elif tab == "general":
+                structure_data = next(
+                    structure_asset_collection().aggregate(
+                        [{"$match": {"_id": ObjectId(structure_id)}}, {"$limit": 1}]
+                    ),
+                    None,
+                )
+                structure_data["enabled"] = request.form.get("structure_enabled") == "required"
+                structure_asset_collection().update_one(
+                    {"_id": ObjectId(structure_id)},
+                    {"$set": {"enabled": structure_data["enabled"]}}
+                )
         elif action == "add_subtype":
             subtype_selected_option = request.form.get("subtype_selected_option")
             structure_asset_collection().update_one(
@@ -285,6 +297,7 @@ def edit(structure_id, structure_type_id=None):
                         "metadata": 1,
                         "type.name": 1,
                         "type.sub-types": 1,
+                        "enabled": 1,
                     }
              },
              

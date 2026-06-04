@@ -72,6 +72,38 @@
 
 					<h5>General Panel</h5>
 
+					<form method="POST" action="{{ url_for('ims.structures.edit',structure_type_id=structure_type_data['id'], structure_id=structure_data['id']) }}">
+						<input type="hidden" name="action" value="update">
+						<input type="hidden" name="tab" value="general">
+						<div class="mb-4">
+							<button class="btn btn-outline-secondary" type="submit">
+								Save Changes
+								<i class="bi bi-save"></i>
+							</button>
+						</div>
+
+						<!-- enabled section -->
+						<div class="row mb-4" id="enabled-section">
+
+							<div class="col-4">
+								<div class="input-group">
+									<div class="input-group-prepend">
+										<div class="input-group-text">
+											<input type="checkbox" value="required" id="flexCheckChecked"
+												name="structure_enabled"
+												{% if structure_data["enabled"] %}checked{% endif %}
+												>
+												
+										</div>
+									</div>
+									<label class="form-control" for="flexCheckChecked">
+										Enabled?
+									</label>
+								</div>
+							</div>
+						</div>
+					</form>
+
 					<!-- display Add sub-types button and dropdown -->
 					<div class="row mb-4" id="subtype-add-section">
 						<div class="col">
@@ -169,16 +201,19 @@
 		 tabindex="0">
 		<div class="card">
 			<div class="card-body">
+
+				<h5>Asset Panel</h5>
+
 				<form method="POST" action="{{ url_for('ims.structures.edit',structure_type_id=structure_type_data['id'], structure_id=structure_data['id']) }}">
 					<input type="hidden" name="action" value="update">
 					<input type="hidden" name="tab" value="asset">
-					<div>
+					<div class="mb-4">
 						<button class="btn btn-outline-secondary" type="submit">
 							Save Changes
 							<i class="bi bi-save"></i>
 						</button>
 					</div>
-					<h5>Asset Panel</h5>
+					
 					<!-- display the metadata in a table -->
 					<table class="table table-sm table-hover">
 						<thead  class="table-dark">
