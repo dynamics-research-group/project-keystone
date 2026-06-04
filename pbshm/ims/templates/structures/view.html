@@ -34,6 +34,20 @@ Generic Type
 		</button>
 	</li>
 
+	<!-- Segements tab -->
+	<li class="nav-item" role="presentation">
+		<button class="nav-link"
+				id="segments-tab"
+				data-bs-toggle="pill"
+				data-bs-target="#segments-pane"
+				type="button"
+				role="tab"
+				aria-controls="segments-pane"
+				aria-selected="false">
+			Segments
+		</button>
+	</li>
+
 	<!-- asset tab -->
 	<li class="nav-item" role="presentation">
 		<button class="nav-link"
@@ -132,6 +146,55 @@ Generic Type
 
 						{% endfor %}
 
+					</tbody>
+				</table>
+			</div>
+		</div>
+	</div>
+
+	<!-- Segments tab panel -->
+	<div class="tab-pane fade"
+		 id="segments-pane"
+		 role="tabpanel"
+		 aria-labelledby="segments-tab"
+		 tabindex="0">
+		<div class="card">
+			<div class="card-body">
+				<h5>Segments Panel</h5>
+				<!-- display the data in a table -->
+				<table class="table table-sm table-hover">
+					<thead  class="table-dark">
+						<tr>
+							<th class="table-edit-column"></th>
+							<th>Segment Name</th>
+							<th>Elements</th>
+							<th>Critical?</th>
+							<th class="table-remove-column"></th>
+						</tr>
+					</thead>
+					<tbody>
+						{% for segment in structure_data["segments"] %}
+							<tr>
+								<td class="table-edit-column">
+									<!-- left blank for continuity with edit button in the function, -->
+									 <!-- in edit page -->
+								</td>
+								<td>
+									<p> {{ segment['name'] }} </p>
+								</td>
+								<td>
+									<!-- list of elements -->
+									{{ segment['elements'] }}
+								</td>
+								<td>
+									{{ segment['critical'] }}
+								</td>
+								<td class="table-remove-column text-right">
+									<!-- left blank for continuity with edit button in the function, -->
+									 <!-- in edit page -->
+								</td>
+							</tr>
+						{% endfor %}
 					</tbody>
 				</table>
 			</div>

@@ -28,8 +28,8 @@ def default_document(structure_type):
 
     """
     new_structure = {
-        #"structure_type": structure_type_id, # currently used a linking unique key
-        "asset":{
+        # "structure_type": structure_type_id, # currently used a linking unique key
+        "asset": {
             "tag": None,
             "name": None,
             "owner": None,
@@ -37,10 +37,7 @@ def default_document(structure_type):
             "zone": None,
         },
         "models": {},
-        "type": {
-                "name": structure_type["name"],
-                "sub-types":[]
-        },
+        "type": {"name": structure_type["name"], "sub-types": []},
         "metadata": {},
         "segments": [],
         "enabled": True,
@@ -96,25 +93,27 @@ def catalogue(structure_type_id=None):
 
     """
     if structure_type_id is not None:
-        structure_type = next(config_collection().aggregate(
-            [
-                {"$match": {"_id": ObjectId(structure_type_id)}},
-                {
-                    "$project": {
-                        "_id": 0,
-                        "id": "$_id",
-                        "name": 1,
-                        "metadata": 1,
-                        "type.name": 1,
-                    }
-                },
-                {"$limit": 1},
-            ]
-        ), None)
+        structure_type = next(
+            config_collection().aggregate(
+                [
+                    {"$match": {"_id": ObjectId(structure_type_id)}},
+                    {
+                        "$project": {
+                            "_id": 0,
+                            "id": "$_id",
+                            "name": 1,
+                            "metadata": 1,
+                            "type.name": 1,
+                        }
+                    },
+                    {"$limit": 1},
+                ]
+            ),
+            None,
+        )
 
         if structure_type is None:
             return "Error: Structure type not found", 404
-
 
     if request.method == "POST":
         action = request.form.get("action")
@@ -128,22 +127,20 @@ def catalogue(structure_type_id=None):
             structure_asset_collection().insert_one(new_empty_structure)
         elif action == "remove":
             struct_id = request.form.get("struct_id")
-            structure_asset_collection().delete_one(
-                {"_id": ObjectId(struct_id)}
-                )
+            structure_asset_collection().delete_one({"_id": ObjectId(struct_id)})
     # having performed any updates, we now check the updated list
     data = []
 
-    #print(structure_type)
-    
+    # print(structure_type)
+
     if structure_type_id is None:
         match_dict = {}
         structure_type = None
     else:
         match_dict = {
-            #"structure_type": structure_type_id
+            # "structure_type": structure_type_id
             "type.name": structure_type["name"]
-            }
+        }
 
     for structure in structure_asset_collection().aggregate(
         [
@@ -171,14 +168,14 @@ def catalogue(structure_type_id=None):
         f"{structure_bp.name}/catalogue.html",
         data=data,
         structure_type=structure_type,
-        struct_type_id=structure_type_id #if None will make generic catalog of all structures    
+        struct_type_id=structure_type_id,  # if None will make generic catalog of all structures
     )
 
 
 @structure_bp.route("/view/<structure_type_id>/<structure_id>", methods=["GET", "POST"])
 @structure_bp.route("/view/<structure_id>", methods=["GET", "POST"])
 @authenticate_request("ims-structures-view")
-def view(structure_id,structure_type_id=None):
+def view(structure_id, structure_type_id=None):
     """Return a Flask template to a View page for an individual Structure in the database.
 
     Args:
@@ -202,11 +199,15 @@ def view(structure_id,structure_type_id=None):
     # get the data from the structure type.
     structure_type_data = next(
         config_collection().aggregate(
-            [{"$match": {
-                #"_id": ObjectId(structure_type_id)
-                
-                "name": structure_data["type"]["name"]
-                }}, {"$limit": 1}]
+            [
+                {
+                    "$match": {
+                        # "_id": ObjectId(structure_type_id)
+                        "name": structure_data["type"]["name"]
+                    }
+                },
+                {"$limit": 1},
+            ]
         ),
         None,
     )
@@ -234,61 +235,72 @@ def edit(structure_id, structure_type_id=None):
     """
     # note perform last button click before checking updated list
     if request.method == "POST":
+
+        # most of the actions will require the current data to be loaded first, and when we use this function for 
+        # creating a new structure, we will create a new empty structure based on the structure.
+        current_structure_data = next(
+            structure_asset_collection().aggregate(
+                [{"$match": {"_id": ObjectId(structure_id)}}, {"$limit": 1}]
+            ),
+            None,
+        )
+
         action = request.form.get("action")
         tab = request.form.get("tab")
         if action == "update":
             if tab == "asset":
-                structure_data = next(
-                    structure_asset_collection().aggregate(
-                        [{"$match": {"_id": ObjectId(structure_id)}}, {"$limit": 1}]
-                    ),
-                    None,
-                )
-                for asset_attr in structure_data["asset"].keys():
-                    structure_data["asset"][asset_attr] = request.form.get(asset_attr)
-                structure_asset_collection().update_one(
-                    {"_id": ObjectId(structure_id)},
-                    {"$set": {"asset": structure_data["asset"]}}
-                )
+                for asset_attr in current_structure_data["asset"].keys():
+                    current_structure_data["asset"][asset_attr] = request.form.get(asset_attr)
             elif tab == "general":
-                structure_data = next(
-                    structure_asset_collection().aggregate(
-                        [{"$match": {"_id": ObjectId(structure_id)}}, {"$limit": 1}]
-                    ),
-                    None,
-                )
-                structure_data["enabled"] = request.form.get("structure_enabled") == "required"
-                structure_asset_collection().update_one(
-                    {"_id": ObjectId(structure_id)},
-                    {"$set": {"enabled": structure_data["enabled"]}}
+                current_structure_data["enabled"] = (
+                    request.form.get("structure_enabled") == "required"
                 )
         elif action == "add_subtype":
             subtype_selected_option = request.form.get("subtype_selected_option")
-            structure_asset_collection().update_one(
-                {"_id": ObjectId(structure_id)},
-                {"$push": {"type.sub-types": {"name": subtype_selected_option}}}
-            )
+            current_structure_data["type"]["sub-types"].append({"name": subtype_selected_option})
         elif action == "remove_subtype":
             subtype_index_to_remove = int(request.form.get("subtype_index"))
-            structure_data = next(
-                    structure_asset_collection().aggregate(
-                        [{"$match": {"_id": ObjectId(structure_id)}}, {"$limit": 1}]
-                    ),
-                    None,
-                )
-            structure_asset_collection().update_one(
-                {"_id": ObjectId(structure_id)},
-                {"$pull": {"type.sub-types":
-                           {"name": structure_data["type"]["sub-types"][subtype_index_to_remove]["name"]}}}
-            )
+            current_structure_data["type"]["sub-types"].pop(subtype_index_to_remove)
+        elif action == "add_segment":
+            new_segment_name = request.form.get("segment_name")
+            critical_enabled = request.form.get("segment_critical") == "critical"
+            current_structure_data["segments"].append({
+                "name": new_segment_name,
+                "elements": [],
+                "critical": critical_enabled,
+            })
+        elif action == "remove_segment":
+            segment_index_to_remove = int(request.form.get("segment_index"))
+            current_structure_data["segments"].pop(segment_index_to_remove)
+        elif action == "update_segment":
+            segment_index = int(request.form.get("segments_index_update"))
+            segment_name = request.form.get("segment_name_update")
+            critical_enabled = request.form.get("segment_critical_modal") == "critical"
+            current_structure_data["segments"][segment_index]["name"] = segment_name
+            current_structure_data["segments"][segment_index]["critical"] = critical_enabled
+        elif action == "add_element":
+            segment_index = int(request.form.get("segments_index"))
+            new_element_value = request.form.get("new_elenment_name")
+            current_structure_data["segments"][segment_index]["elements"].append(new_element_value)
+        elif action == "remove_element":
+            segment_index = int(request.form.get("segmentdata_index"))
+            element_index = int(request.form.get("value_index"))
+            current_structure_data["segments"][segment_index]["elements"].pop(element_index)
+
+
+        # lastly update the current structure data in the database with the new changes
+        structure_asset_collection().update_one(
+            {"_id": ObjectId(structure_id)},
+            {"$set": current_structure_data}
+        )
 
     #######################
     # get the data from the individual structure first
     structure_data = next(
         structure_asset_collection().aggregate(
-            [{"$match": {"_id": ObjectId(structure_id)}},
-             {
-                 
+            [
+                {"$match": {"_id": ObjectId(structure_id)}},
+                {
                     "$project": {
                         "_id": 0,
                         "id": "$_id",
@@ -297,22 +309,26 @@ def edit(structure_id, structure_type_id=None):
                         "metadata": 1,
                         "type.name": 1,
                         "type.sub-types": 1,
+                        "segments": 1,
                         "enabled": 1,
                     }
-             },
-             
-             {"$limit": 1}]
+                },
+                {"$limit": 1},
+            ]
         ),
         None,
     )
     # get the data from the structure type. updated
     structure_type_data = next(
         config_collection().aggregate(
-            [{"$match": {
-                #"_id": ObjectId(structure_type_id)
-                "name": structure_data["type"]["name"]
-                }},
-             {
+            [
+                {
+                    "$match": {
+                        # "_id": ObjectId(structure_type_id)
+                        "name": structure_data["type"]["name"]
+                    }
+                },
+                {
                     "$project": {
                         "_id": 0,
                         "id": "$_id",
@@ -322,8 +338,9 @@ def edit(structure_id, structure_type_id=None):
                         "metadata": 1,
                         "tabs": 1,
                     }
-             },
-              {"$limit": 1}]
+                },
+                {"$limit": 1},
+            ]
         ),
         None,
     )
