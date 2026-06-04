@@ -77,7 +77,27 @@ Generic Type
 		 tabindex="0">
 		<div class="card">
 			<div class="card-body">
+
 				<h5>General Panel</h5>
+
+				<!-- enabled section -->
+				<div class="row mb-4" id="enabled-section">
+
+					<div class="col-4">
+						<div class="input-group">
+							<div class="input-group-prepend">
+								<div class="input-group-text">
+
+										{{ structure_data["enabled"] }}
+										
+								</div>
+							</div>
+							<label class="form-control" for="flexCheckChecked">
+								Enabled?
+							</label>
+						</div>
+					</div>
+				</div>
 
 				<!-- display the data in a table -->
 				<table class="table table-sm table-hover">
