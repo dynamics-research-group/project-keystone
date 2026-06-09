@@ -258,10 +258,9 @@ Generic Type
 					<table class="table table-sm table-hover">
 						<thead  class="table-dark">
 							<tr>
-								<td>MetaData key</td>
+								<td>MetaData</td>
 								<!-- <td>Type</td> -->
 								<td>Value</td>
-                                <td></td>
 							</tr>
 						</thead>
 						<tbody>
@@ -269,7 +268,9 @@ Generic Type
 							<tr>
 								{% set metadata_detail = structure_type_data["metadata"] | selectattr("key", "equalto", tab_metadata_key) | first %}
 								<td>
-									<p> {{ tab_metadata_key }} </p>
+									<p>
+										{{ metadata_detail["label"] }} 
+									</p>
 								</td>
 								<!-- <td> -->
                                     <!-- note this is used primiary for debugging and will be removed later -->
@@ -285,20 +286,39 @@ Generic Type
 								</td> -->
 								<td>
                                     <!-- data -->
-									{{ structure_data["metadata"][tab_metadata_key] }}
-								</td>
-								<td>
-									{% if metadata_detail["type"] == "numeric" %}
-										<!-- add the units -->
-										<!-- {{ structure_type_data["metadata"] }} -->
-										{% set metadata_values = structure_type_data["metadata"] | selectattr("key", "equalto", values) | first %}
+									<!-- {{ structure_data["metadata"][tab_metadata_key] }} -->
+
+									{% set metadata_values_has_values = metadata_values is defined and metadata_values is iterable and metadata_values | length > 2 %}
 										
-										{% if metadata_values is defined and metadata_values is iterable and metadata_values | length > 2 %}
-										
-											{{ metadata_values[2] }}
+									{% if metadata_detail["type"] == "bool" %}
+										{% if structure_data["metadata"][tab_metadata_key] == False %}
+											<span class="form-control">No</span>
+										{% elif structure_data["metadata"][tab_metadata_key] == True %}
+											<span class="form-control">Yes</span>
 										{% else %}
-											Unit List is empty
+											<span class="form-control">None</span>
 										{% endif %}
+									
+
+									{% else %}
+										<!-- data - field or date, numeric -->
+										<div class="input-group">
+											
+											<div class="form-control">
+												{{ structure_data["metadata"][tab_metadata_key] }}
+											</div>
+
+											{% if metadata_detail["type"] == "numeric" %}
+												<span class="input-group-text">
+													<!-- add the units -->
+													{% if metadata_values is defined and metadata_values is iterable and metadata_values | length > 2 %}
+														{{ metadata_values[2] }}
+													{% else %}
+														No Units
+													{% endif %}
+												</span>
+											{% endif %}
+										</div>
 									{% endif %}
 								</td>
 							</tr>

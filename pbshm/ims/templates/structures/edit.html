@@ -374,10 +374,9 @@
 					<table class="table table-sm table-hover">
 						<thead  class="table-dark">
 							<tr>
-								<td>MetaData key</td>
+								<td>MetaData</td>
 								<!-- <td>Type</td> -->
 								<td>Value</td>
-                                <td></td>
 							</tr>
 						</thead>
 						<tbody>
@@ -385,10 +384,16 @@
                                 {% for tab_metadata_key in tab["metadata"] %}
                                 <tr>
                                     {% set metadata_detail = structure_type_data["metadata"] | selectattr("key", "equalto", tab_metadata_key) | first %}
+									{% set metadata_values = metadata_detail["values"] %}
                                     <td>
-                                        <p> {{ tab_metadata_key }} </p>
+                                        <p>
+											{{ metadata_detail["label"] }} 
+											{% if metadata_detail["required"] %}
+												<span class="text-danger">*</span>
+											{% endif %}
+										</p>
                                     </td>
-                                    <!-- <td> -->
+                                    <!-- <td>  -->
                                         <!-- note this is used primiary for debugging and will be removed later -->
                                         <!-- {% if metadata_detail["type"] == "dropdown" %}
                                             <span class="badge bg-info text-dark">dropdown</span>
@@ -398,27 +403,96 @@
                                             <span class="badge bg-success">number</span>
                                         {% else %}
                                             <span class="badge bg-light text-dark">{{ metadata_detail["type"] }}</span>
-                                        {% endif %}
-                                    </td> -->
+                                        {% endif %} -->
+                                    <!-- </td> -->
                                     <td>
                                         <!-- data -->
                                         <!-- {{ structure_data[tab_metadata_key] }} -->
-                                        <input type="text" class="form-control" name="{{ tab_metadata_key }}"
-										value="{{ structure_data['metadata'][tab_metadata_key] }}">
-                                    </td>
-                                    <td>
-                                        {% if metadata_detail["type"] == "numeric" %}
-                                            <!-- add the units -->
-                                            <!-- {{ structure_type_data["metadata"] }} -->
-                                            {% set metadata_values = structure_type_data["metadata"] | selectattr("key", "equalto", values) | first %}
-                                            
-                                            {% if metadata_values is defined and metadata_values is iterable and metadata_values | length > 2 %}
-                                            
-                                                {{ metadata_values[2] }}
-                                            {% else %}
-                                                Unit List is empty
-                                            {% endif %}
-                                        {% endif %}
+										{% set metadata_values_has_values = metadata_values is defined and metadata_values is iterable and metadata_values | length > 2 %}
+
+										{% if metadata_detail["type"] == "dropdown" %}
+											<select class="form-control" name="{{ tab_metadata_key }}"
+												{% if metadata_detail["required"] %}required{% endif %}>
+												{% for metadata_option in metadata_values %}
+													<option value="{{ metadata_option["key"] }}"
+														{% if structure_data['metadata'][tab_metadata_key] == metadata_option %}selected{% endif %}
+														>
+															{{ metadata_option["label"] }}
+													</option>
+												{% endfor %}
+											</select>
+										{% elif metadata_detail["type"] == "bool" %}
+										<div class="input-group">
+											<div class="form-control">
+												<div class="form-check form-check-inline">
+													<input class="form-check-input" type="radio" name="agreement-{{ tab_metadata_key }}" 
+														id="radioYes-{{ tab_metadata_key }}" value="yes"
+														{% if metadata_detail["required"] %}required{% endif %}
+														{% if structure_data['metadata'][tab_metadata_key] == True %}checked{% endif %}
+														>
+													<label class="form-check-label" for="radioYes-{{ tab_metadata_key }}">Yes</label>
+												</div>
+												<div class="form-check form-check-inline">
+													<input class="form-check-input" type="radio" name="agreement-{{ tab_metadata_key }}"
+														id="radioNo-{{ tab_metadata_key }}" value="no"
+														{% if metadata_detail["required"] %}required{% endif %}
+														{% if structure_data['metadata'][tab_metadata_key] == False %}checked{% endif %}>
+													<label class="form-check-label" for="radioNo-{{ tab_metadata_key }}">No</label>
+												</div>
+											</div>
+										</div>
+										{% elif metadata_detail["type"] == "multiline" %}
+											<textarea class="form-control" name="{{ tab_metadata_key }}"
+												{% if metadata_detail["required"] %}required{% endif %}
+												>
+													{{ structure_data['metadata'][tab_metadata_key] }}
+											</textarea>
+										{% elif metadata_detail["type"] == "checkboxes" %}
+											{% for checkbox_option in metadata_values %}
+												<div class="form-check">
+													<input class="form-check-input" type="checkbox" name="{{ tab_metadata_key }}-{{ checkbox_option }}"
+														id="checkbox-{{ tab_metadata_key }}-{{ checkbox_option }}" value="true"
+														{% if structure_data['metadata'][tab_metadata_key] is defined and checkbox_option in structure_data['metadata'][tab_metadata_key] %}checked{% endif %}
+														{% if metadata_detail["required"] %}required{% endif %}
+														>
+												</div>
+											{% endfor %}
+										{% else %}
+											<!-- data - field or date, numeric -->
+											<div class="input-group">
+												<input 
+													{% if metadata_detail["type"] == "numeric" %}
+														type="number"
+														{% if metadata_values_has_values %}
+															min="{{ metadata_values[0] }}" 
+															max="{{ metadata_values[1] }}"
+														{% else %}
+															{# No min-max #}
+														{% endif %}
+													{% elif metadata_detail["type"] == "date" %}
+														type="date"	
+														{# Note cant use format in date entry #}
+													{% else %}
+														type="text"
+													{% endif %}
+
+													class="form-control"
+													name="{{ tab_metadata_key }}"
+													value="{{ structure_data['metadata'][tab_metadata_key] }}"
+													{% if metadata_detail["required"] %}required{% endif %}
+												>
+												{% if metadata_detail["type"] == "numeric" %}
+													<span class="input-group-text">
+														<!-- add the units -->
+														{% if metadata_values is defined and metadata_values is iterable and metadata_values | length > 2 %}
+															{{ metadata_values[2] }}
+														{% else %}
+															No Units
+														{% endif %}
+													</span>
+												{% endif %}
+											</div>
+										{% endif %}
                                     </td>
                                 </tr>
                                 {% endfor %}

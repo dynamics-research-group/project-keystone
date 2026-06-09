@@ -354,7 +354,7 @@ def edit(structure_id, structure_type_id=None):
         ),
         None,
     )
-
+    
     #######################
 
     return render_template(
