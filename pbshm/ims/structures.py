@@ -154,20 +154,10 @@ def catalogue(structure_type_id=None):
                     "name": 1,
                     # "descriptor": 1,
                     "type.name": 1,
-                    "type.sub-types": 1,
+                    "type.type.name": 1,
                     "asset": 1,
                     #"model_count": {"$size": "$models.key"},
-                    "segments": {
-                        "$map": {
-                            "input": "$segments",
-                            "as": "segment",
-                            "in": {
-                                "name": "$$segment.name",
-                                "elementCount": { "$size": "$$segment.elements" },
-                                "critical": "$$segment.critical"
-                            }
-                        }
-                    },
+                    "segments_count": {"$size": "$segments"},
                     "enabled": 1,
                 }
             },
