@@ -37,7 +37,9 @@ def default_document(structure_type):
             "zone": None,
         },
         "models": {},
-        "type": {"name": structure_type["name"], "sub-types": []},
+        "type": {"name": structure_type["name"], 
+                 "type": {"name":None}
+                 },
         "metadata": {},
         "segments": [],
         "enabled": True,
@@ -258,19 +260,14 @@ def edit(structure_id, structure_type_id=None):
         action = request.form.get("action")
         tab = request.form.get("tab")
         if action == "update":
-            if tab == "asset":
-                for asset_attr in current_structure_data["asset"].keys():
-                    current_structure_data["asset"][asset_attr] = request.form.get(asset_attr)
-            elif tab == "general":
+            if tab == "overview":
                 current_structure_data["enabled"] = (
                     request.form.get("structure_enabled") == "required"
                 )
-        elif action == "add_subtype":
-            subtype_selected_option = request.form.get("subtype_selected_option")
-            current_structure_data["type"]["sub-types"].append({"name": subtype_selected_option})
-        elif action == "remove_subtype":
-            subtype_index_to_remove = int(request.form.get("subtype_index"))
-            current_structure_data["type"]["sub-types"].pop(subtype_index_to_remove)
+                for asset_attr in current_structure_data["asset"].keys():
+                    current_structure_data["asset"][asset_attr] = request.form.get(asset_attr)
+                subtype_selected_option = request.form.get("subtype_selected_option")
+                current_structure_data["type"]["type"]["name"] = subtype_selected_option
         elif action == "add_segment":
             new_segment_name = request.form.get("segment_name")
             critical_enabled = request.form.get("segment_critical") == "critical"
@@ -318,7 +315,7 @@ def edit(structure_id, structure_type_id=None):
                         "asset": 1,
                         "metadata": 1,
                         "type.name": 1,
-                        "type.sub-types": 1,
+                        "type.type.name": 1,
                         "segments": 1,
                         "enabled": 1,
                     }

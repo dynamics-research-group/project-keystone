@@ -20,47 +20,20 @@ Generic Type
 <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
 	<!-- common tabs -->
 
-	<!-- General tab -->
+	<!-- Overview tab -->
 	<li class="nav-item" role="presentation">
 		<button class="nav-link"
-				id="general-tab"
+				id="overview-tab"
 				data-bs-toggle="pill"
-				data-bs-target="#general-pane"
+				data-bs-target="#overview-pane"
 				type="button"
 				role="tab"
-				aria-controls="general-pane"
+				aria-controls="overview-pane"
 				aria-selected="false">
-			General
+			Overview
 		</button>
 	</li>
 
-	<!-- Segements tab -->
-	<li class="nav-item" role="presentation">
-		<button class="nav-link"
-				id="segments-tab"
-				data-bs-toggle="pill"
-				data-bs-target="#segments-pane"
-				type="button"
-				role="tab"
-				aria-controls="segments-pane"
-				aria-selected="false">
-			Segments
-		</button>
-	</li>
-
-	<!-- asset tab -->
-	<li class="nav-item" role="presentation">
-		<button class="nav-link"
-				id="asset-tab"
-				data-bs-toggle="pill"
-				data-bs-target="#asset-pane"
-				type="button"
-				role="tab"
-				aria-controls="asset-pane"
-				aria-selected="false">
-			Asset
-		</button>
-	</li>
 
 	<!-- defined tabs -->
 	{% for tab in structure_type_data["tabs"] %}
@@ -83,155 +56,118 @@ Generic Type
 <div class="tab-content" id="pills-tabContent">
 	<!-- common tab pabels -->
 
-	<!-- General tab panel -->
+	<!-- Overview tab panel -->
 	<div class="tab-pane fade"
-		 id="general-pane"
+		 id="overview-pane"
 		 role="tabpanel"
-		 aria-labelledby="general-tab"
+		 aria-labelledby="overview-tab"
 		 tabindex="0">
 		<div class="card">
 			<div class="card-body">
-
-				<h5>General Panel</h5>
-
+				<h5>Overview Panel</h5>
 				<!-- enabled section -->
-				<div class="row mb-4" id="enabled-section">
-
+				<div class="row mb-4" id="enabled-type-section">
 					<div class="col-4">
 						<div class="input-group">
 							<div class="input-group-prepend">
 								<div class="input-group-text">
-
-										{{ structure_data["enabled"] }}
-										
+									Enabled?
 								</div>
 							</div>
-							<label class="form-control" for="flexCheckChecked">
-								Enabled?
+							<label class="form-control">
+								{{ structure_data["enabled"] }}
 							</label>
 						</div>
 					</div>
+					<div class="col-4">
+
+							<div class="input-group">
+								<div class="input-group-prepend">
+									<span class="input-group-text">Type</span>
+								</div>
+								<div class="form-control">
+									{{ structure_data['type']["name"] }}
+								</div>
+							</div>
+						</div>
+						<div class="col-4">
+							<div class="input-group">
+								<div class="input-group-prepend">
+									<span class="input-group-text">Sub-type</span>
+								</div>
+								<div class="form-control">
+									{{ structure_data['type']['type']['name'] }}
+								</div>
+							</div>
+						</div>
+					<!-- end of enable, type and subtype section -->
 				</div>
 
-				<!-- display the data in a table -->
-				<table class="table table-sm table-hover">
-					<thead  class="table-dark">
-						<tr>
-							<td>key</td>
-							<td>Value</td>
-						</tr>
-					</thead>
-					<tbody>
-						<tr>
-							<td>
-								<p> Type </p>
-							</td>
-							<td>
-								<!-- data -->
-								{{ structure_data["type"]["name"] }}
-							</td>
-						</tr>
-
-						{% for subtype in structure_data["type"]["sub-types"] %}
-
+				<div class="row mb-4" id="asset-section">
+					<!-- display the metadata in a table -->
+					<table class="table table-sm table-hover">
+						<thead  class="table-dark">
+							<tr>
+								<td>key</td>
+								<td>Value</td>
+							</tr>
+						</thead>
+						<tbody>
+							{% for asset_attr in structure_data["asset"] %}
 							<tr>
 								<td>
-									<p> Subtype </p>
+									<p> {{ asset_attr }} </p>
 								</td>
 								<td>
 									<!-- data -->
-									{{ subtype['name'] }}
+									{{ structure_data["asset"][asset_attr] }}
 								</td>
 							</tr>
+							{% endfor %}
+						</tbody>
+					</table>
+				</div>
 
-						{% endfor %}
-
-					</tbody>
-				</table>
-			</div>
-		</div>
-	</div>
-
-	<!-- Segments tab panel -->
-	<div class="tab-pane fade"
-		 id="segments-pane"
-		 role="tabpanel"
-		 aria-labelledby="segments-tab"
-		 tabindex="0">
-		<div class="card">
-			<div class="card-body">
-				<h5>Segments Panel</h5>
-				<!-- display the data in a table -->
-				<table class="table table-sm table-hover">
-					<thead  class="table-dark">
-						<tr>
-							<th class="table-edit-column"></th>
-							<th>Segment Name</th>
-							<th>Elements</th>
-							<th>Critical?</th>
-							<th class="table-remove-column"></th>
-						</tr>
-					</thead>
-					<tbody>
-						{% for segment in structure_data["segments"] %}
+				<div class="row mb-4" id="segements-add-section">
+					<!-- display the data in a table -->
+					<table class="table table-sm table-hover">
+						<thead  class="table-dark">
 							<tr>
-								<td class="table-edit-column">
-									<!-- left blank for continuity with edit button in the function, -->
-									 <!-- in edit page -->
-								</td>
-								<td>
-									<p> {{ segment['name'] }} </p>
-								</td>
-								<td>
-									<!-- list of elements -->
-									{{ segment['elements'] }}
-								</td>
-								<td>
-									{{ segment['critical'] }}
-								</td>
-								<td class="table-remove-column text-right">
-									<!-- left blank for continuity with edit button in the function, -->
-									 <!-- in edit page -->
-								</td>
+								<th class="table-edit-column"></th>
+								<th>Segment Name</th>
+								<th>Elements</th>
+								<th>Critical?</th>
+								<th class="table-remove-column"></th>
 							</tr>
-						{% endfor %}
-					</tbody>
-				</table>
-			</div>
-		</div>
-	</div>
+						</thead>
+						<tbody>
+							{% for segment in structure_data["segments"] %}
+								<tr>
+									<td class="table-edit-column">
+										<!-- left blank for continuity with edit button in the function, -->
+										<!-- in edit page -->
+									</td>
+									<td>
+										<p> {{ segment['name'] }} </p>
+									</td>
+									<td>
+										<!-- list of elements -->
+										{{ segment['elements'] }}
+									</td>
+									<td>
+										{{ segment['critical'] }}
+									</td>
+									<td class="table-remove-column text-right">
+										<!-- left blank for continuity with edit button in the function, -->
+										<!-- in edit page -->
+									</td>
+								</tr>
+							{% endfor %}
+						</tbody>
+					</table>
 
-	<!-- asset tab panel -->
-	<div class="tab-pane fade"
-		 id="asset-pane"
-		 role="tabpanel"
-		 aria-labelledby="asset-tab"
-		 tabindex="0">
-		<div class="card">
-			<div class="card-body">
-				<h5>Asset Panel</h5>
-				<!-- display the metadata in a table -->
-				<table class="table table-sm table-hover">
-					<thead  class="table-dark">
-						<tr>
-							<td>key</td>
-							<td>Value</td>
-						</tr>
-					</thead>
-					<tbody>
-						{% for asset_attr in structure_data["asset"] %}
-						<tr>
-							<td>
-								<p> {{ asset_attr }} </p>
-							</td>
-							<td>
-								<!-- data -->
-								{{ structure_data["asset"][asset_attr] }}
-							</td>
-						</tr>
-						{% endfor %}
-					</tbody>
-				</table>
+				</div>
+				<!-- end of card body -->
 			</div>
 		</div>
 	</div>
