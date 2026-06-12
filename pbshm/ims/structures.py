@@ -37,9 +37,7 @@ def default_document(structure_type):
             "zone": None,
         },
         "models": {},
-        "type": {"name": structure_type["name"], 
-                 "type": {"name":None}
-                 },
+        "type": {"name": structure_type["name"], "type": {"name": None}},
         "metadata": {},
         "segments": [],
         "enabled": True,
@@ -68,6 +66,8 @@ def default_document(structure_type):
             metadata_dict[metadata["key"]] = ""
         elif metadata["type"] == "date":
             metadata_dict[metadata["key"]] = None
+        elif metadata["type"] == "checkboxes":
+            metadata_dict[metadata["key"]] = []
         # end of metadata type switch
     new_structure["metadata"] = metadata_dict
     return new_structure
@@ -156,7 +156,7 @@ def catalogue(structure_type_id=None):
                     "type.name": 1,
                     "type.type.name": 1,
                     "asset": 1,
-                    #"model_count": {"$size": "$models.key"},
+                    # "model_count": {"$size": "$models.key"},
                     "segments_count": {"$size": "$segments"},
                     "enabled": 1,
                 }
@@ -238,7 +238,7 @@ def edit(structure_id, structure_type_id=None):
     # note perform last button click before checking updated list
     if request.method == "POST":
 
-        # most of the actions will require the current data to be loaded first, and when we use this function for 
+        # most of the actions will require the current data to be loaded first, and when we use this function for
         # creating a new structure, we will create a new empty structure based on the structure.
         current_structure_data = next(
             structure_asset_collection().aggregate(
@@ -248,24 +248,77 @@ def edit(structure_id, structure_type_id=None):
         )
 
         action = request.form.get("action")
-        tab = request.form.get("tab")
+        tab_sender = request.form.get("tab")
         if action == "update":
-            if tab == "overview":
+            if tab_sender == "overview":
                 current_structure_data["enabled"] = (
                     request.form.get("structure_enabled") == "required"
                 )
                 for asset_attr in current_structure_data["asset"].keys():
-                    current_structure_data["asset"][asset_attr] = request.form.get(asset_attr)
+                    current_structure_data["asset"][asset_attr] = request.form.get(
+                        asset_attr
+                    )
                 subtype_selected_option = request.form.get("subtype_selected_option")
                 current_structure_data["type"]["type"]["name"] = subtype_selected_option
+
+            else:
+                # metadata tabs here, so need tab data from type
+                structure_type_data = next(
+                    config_collection().aggregate(
+                        [
+                            {"$match": {"name": current_structure_data["type"]["name"]}},
+                            {"$limit": 1},
+                        ]
+                    ),
+                    None,
+                )
+                for tab in structure_type_data["tabs"]:
+                    if tab_sender == "metadata-tab-"+tab['name'] and tab['type'] == 'metadata':
+                        for metadata_key in tab["metadata"]:
+                            metadata = next(
+                                (item for item in structure_type_data["metadata"] if item["key"] == metadata_key),
+                                None
+                            )
+                            if metadata["type"] == "field":
+                                current_structure_data["metadata"][metadata["key"]] = request.form.get(
+                                    metadata["key"]
+                                )
+                            elif metadata["type"] == "numeric":
+                                value = request.form.get(metadata["key"])
+                                if value:
+                                    current_structure_data["metadata"][metadata["key"]] = float(
+                                        value
+                                    )
+                                else:
+                                    current_structure_data["metadata"][metadata["key"]] = None
+                            elif metadata["type"] == "dropdown":
+                                current_structure_data["metadata"][metadata["key"]] = request.form.get(
+                                    metadata["key"]
+                                )
+                            elif metadata["type"] == "bool":
+                                current_structure_data["metadata"][metadata["key"]] = (
+                                    request.form.get(metadata["key"]) == "True"
+                                )
+                            elif metadata["type"] == "multiline":
+                                current_structure_data["metadata"][metadata["key"]] = request.form.get(
+                                    metadata["key"]
+                                )
+                            elif metadata["type"] == "date":
+                                current_structure_data["metadata"][metadata["key"]] = request.form.get(
+                                    metadata["key"]
+                                )
+                            elif metadata["type"] == "checkboxes":
+                                current_structure_data["metadata"][metadata["key"]] = []
         elif action == "add_segment":
             new_segment_name = request.form.get("segment_name")
             critical_enabled = request.form.get("segment_critical") == "critical"
-            current_structure_data["segments"].append({
-                "name": new_segment_name,
-                "elements": [],
-                "critical": critical_enabled,
-            })
+            current_structure_data["segments"].append(
+                {
+                    "name": new_segment_name,
+                    "elements": [],
+                    "critical": critical_enabled,
+                }
+            )
         elif action == "remove_segment":
             segment_index_to_remove = int(request.form.get("segment_index"))
             current_structure_data["segments"].pop(segment_index_to_remove)
@@ -274,21 +327,25 @@ def edit(structure_id, structure_type_id=None):
             segment_name = request.form.get("segment_name_update")
             critical_enabled = request.form.get("segment_critical_modal") == "critical"
             current_structure_data["segments"][segment_index]["name"] = segment_name
-            current_structure_data["segments"][segment_index]["critical"] = critical_enabled
+            current_structure_data["segments"][segment_index][
+                "critical"
+            ] = critical_enabled
         elif action == "add_element":
             segment_index = int(request.form.get("segments_index"))
             new_element_value = request.form.get("new_elenment_name")
-            current_structure_data["segments"][segment_index]["elements"].append(new_element_value)
+            current_structure_data["segments"][segment_index]["elements"].append(
+                new_element_value
+            )
         elif action == "remove_element":
             segment_index = int(request.form.get("segmentdata_index"))
             element_index = int(request.form.get("value_index"))
-            current_structure_data["segments"][segment_index]["elements"].pop(element_index)
-
+            current_structure_data["segments"][segment_index]["elements"].pop(
+                element_index
+            )
 
         # lastly update the current structure data in the database with the new changes
         structure_asset_collection().update_one(
-            {"_id": ObjectId(structure_id)},
-            {"$set": current_structure_data}
+            {"_id": ObjectId(structure_id)}, {"$set": current_structure_data}
         )
 
     #######################
@@ -341,7 +398,7 @@ def edit(structure_id, structure_type_id=None):
         ),
         None,
     )
-    
+
     #######################
 
     return render_template(

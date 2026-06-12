@@ -241,6 +241,15 @@
 	<div class="tab-pane fade {% if loop.first %}show active{% endif %}" id="{{ tab_id }}-pane" role="tabpanel"
 		aria-labelledby="{{ tab_id }}-tab" tabindex="0">
 		<div class="card">
+			<div class="card-header">
+				<!-- <h4>{{ structure_data["asset"]["name"] }}</h4> -->
+				<div class="d-flex justify-content-end">
+					<button class="btn btn-outline-secondary" type="submit" form="metadata-form-{{ tab_id }}">
+						Save Changes
+						<i class="bi bi-save"></i>
+					</button>
+				</div>
+			</div>
 			<div class="card-body">
 
 				<h5>{{ tab["name"] }} Panel</h5>
@@ -257,8 +266,10 @@
 						</tr>
 					</thead>
 					<tbody>
-						<form method="POST"
+						<form method="POST" id="metadata-form-{{ tab_id }}"
 							action="{{ url_for('ims.structures.edit',structure_type_id=id, structure_id=structure_data['id']) }}">
+							<input type="hidden" name="action" value="update">
+							<input type="hidden" name="tab" value="metadata-tab-{{ tab['name'] }}">
 							{% for tab_metadata_key in tab["metadata"] %}
 							<tr>
 								{% set metadata_detail = structure_type_data["metadata"] | selectattr("key", "equalto",
@@ -295,8 +306,8 @@
 									<select class="form-control" name="{{ tab_metadata_key }}" {% if
 										metadata_detail["required"] %}required{% endif %}>
 										{% for metadata_option in metadata_values %}
-										<option value="{{ metadata_option[" key"] }}" {% if
-											structure_data['metadata'][tab_metadata_key]==metadata_option %}selected{%
+										<option value="{{ metadata_option['key'] }}" {% if
+											structure_data['metadata'][tab_metadata_key]==metadata_option['key'] %}selected{%
 											endif %}>
 											{{ metadata_option["label"] }}
 										</option>
@@ -307,8 +318,8 @@
 										<div class="form-control">
 											<div class="form-check form-check-inline">
 												<input class="form-check-input" type="radio"
-													name="agreement-{{ tab_metadata_key }}"
-													id="radioYes-{{ tab_metadata_key }}" value="yes" {% if
+													name="{{ tab_metadata_key }}"
+													id="radioYes-{{ tab_metadata_key }}" value="True" {% if
 													metadata_detail["required"] %}required{% endif %} {% if
 													structure_data['metadata'][tab_metadata_key]==True %}checked{% endif
 													%}>
@@ -317,8 +328,8 @@
 											</div>
 											<div class="form-check form-check-inline">
 												<input class="form-check-input" type="radio"
-													name="agreement-{{ tab_metadata_key }}"
-													id="radioNo-{{ tab_metadata_key }}" value="no" {% if
+													name="{{ tab_metadata_key }}"
+													id="radioNo-{{ tab_metadata_key }}" value="False" {% if
 													metadata_detail["required"] %}required{% endif %} {% if
 													structure_data['metadata'][tab_metadata_key]==False %}checked{%
 													endif %}>
@@ -329,9 +340,8 @@
 									</div>
 									{% elif metadata_detail["type"] == "multiline" %}
 									<textarea class="form-control" name="{{ tab_metadata_key }}" {% if
-										metadata_detail["required"] %}required{% endif %}>
-													{{ structure_data['metadata'][tab_metadata_key] }}
-											</textarea>
+										metadata_detail["required"] %}required{% endif %}
+										>{{ structure_data['metadata'][tab_metadata_key] }}</textarea>
 									{% elif metadata_detail["type"] == "checkboxes" %}
 									{% for checkbox_option in metadata_values %}
 									<div class="form-check">
@@ -346,8 +356,8 @@
 									{% else %}
 									<!-- data - field or date, numeric -->
 									<div class="input-group">
-										<input {% if metadata_detail["type"]=="numeric" %} type="number" {% if
-											metadata_values_has_values %} min="{{ metadata_values[0] }}"
+										<input {% if metadata_detail["type"]=="numeric" %} type="number" 
+											{% if metadata_values_has_values %} min="{{ metadata_values[0] }}"
 											max="{{ metadata_values[1] }}" {% else %} {# No min-max #} {% endif %} {%
 											elif metadata_detail["type"]=="date" %} type="date" {# Note cant use format
 											in date entry #} {% else %} type="text" {% endif %} class="form-control"
