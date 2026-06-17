@@ -387,11 +387,12 @@
 </div>
 
 <!-- Tabs -->
-<div class="card {{ 'd-none' if id is none or id|length == 0 else '' }}">
+<div class="card {{ 'd-none' if id is none or id|length == 0 else '' }}" id="tabs_section">
 	<div class="card-header">
 		<!-- Add new tab form -->
 		<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}"
 			id="add_tab_input_form">
+
 			<div class="input-group">
 				<input type="text" class="form-control" name="tab_name" placeholder="Enter the tab name..." required
 					autocomplete="off">
@@ -406,6 +407,8 @@
 					</button>
 				</div>
 			</div>
+			<input type="hidden" name="action" value="add">
+			<input type="hidden" name="list_id" value="tabs">
 		</form>
 	</div>
 
