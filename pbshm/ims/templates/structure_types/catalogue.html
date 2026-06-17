@@ -1,0 +1,111 @@
+{% extends 'portal.html' %}
+{% block header %}
+	<!-- icons for up and down arrows and other elements -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+{% endblock %}
+{% block title %}Structure Types Catalogue{% endblock %}
+{% block title_call_to_action %}
+
+	<a href="{{ url_for('ims.structure_types.edit') }}" class="btn btn-info btn-sm edit-btn">
+		Add
+	</a>
+
+
+	<!-- Add new tab form -->
+	<!-- <form method="POST" action="{{ url_for('ims.structure_types.catalogue') }}" class="mb-4"> -->
+
+		<!-- Input fields -->
+		
+		<!-- <div class="input-group mb-3">
+		
+			<input type="text" class="form-control" 
+				name="new_name" required placeholder="Enter new Structure type name..." 
+				aria-label="Enter new Structure type name..." aria-describedby="button-addon2">
+			
+			<div class="input-group-append">
+				<button class="btn btn-outline-secondary" type="submit" id="button-addon2">
+					Add New Structure Type
+				</button>
+			</div>
+		</div>
+
+		
+		<input type="hidden" name="action" value="add">
+		
+	</form> -->
+{% endblock %}
+{% block content %}
+
+<!-- Table/list of links to structure types -->
+<table class="table table-hover table-sm">
+    <thead class="thead-dark">
+        <tr>
+			<td></td>
+            <td>Name</td>
+			<td>Sub types</td>
+			<td>Tabs</td>
+			<td>No. of Metadata</td>
+			<td>Inspections</td>
+			<td>Zones</td>
+			<td></td>
+        </tr>
+    </thead>
+    <tbody>
+		{% for entity in data %}
+        <tr>
+			<td>
+				<a href="{{ url_for('ims.structures.catalogue',structure_type_id=entity['id']) }}" class="btn btn-secondary btn-sm">
+					<i class="bi bi-view-list"></i>
+				</a>
+			</td>
+			<td>
+				<a href="{{ url_for('ims.structure_types.edit',id=entity['id']) }}" class="text-reset">
+					{{ entity["name"] }}
+				</a>
+			</td>
+			<td>
+				{% for sub_type in entity["sub_types"] %}
+					<span class="badge bg-light text-dark">{{ sub_type["name"] }}</span>{% if not loop.last %}, {% endif %}
+				{% endfor %}
+			</td>
+			<td>
+				{% for tab in entity["tabs"] %}
+					<span class="badge bg-light text-dark">{{ tab.name }}</span>{% if not loop.last %}, {% endif %}
+				{% endfor %}
+			</td>
+			<td>
+				{{ entity["metadata_count"] }}
+			</td>
+			<td>
+				{% for type in entity["inspections"]["types"] %}
+					<span class="badge bg-light text-dark">{{ type.name }}</span>{% if not loop.last %}, {% endif %}
+				{% endfor %}
+			</td>
+			<td>
+				{% for zone in entity["zones"] %}
+					<span class="badge bg-light text-dark">{{ zone }}</span>{% if not loop.last %}, {% endif %}
+				{% endfor %}
+			</td>
+			<td>	
+							
+				<form method="POST" action="{{ url_for('ims.structure_types.catalogue') }}" class="d-inline">
+
+					<input type="hidden" name="struct_type_id" value="{{ entity['id'] }}">
+					<input type="hidden" name="action" value="remove">
+					
+					<button type="submit" 
+							class="btn btn-danger btn-sm"
+							onclick="return confirm('Remove this Structure Type?')">
+						<i class="bi bi-trash3"></i>
+					</button>
+				</form>
+
+			</td>
+
+		</tr>
+
+		{% endfor %}
+    </tbody>
+</table>
+
+{% endblock %}
