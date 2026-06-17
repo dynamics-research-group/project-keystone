@@ -1,6 +1,6 @@
 import json
 
-from flask import Blueprint, request, render_template
+from flask import Blueprint, request, redirect, render_template, url_for
 from bson import ObjectId
 from pbshm.authentication import authenticate_request
 
@@ -137,22 +137,25 @@ def edit(id):
         "4": ["bool", "Boolean"],
         "5": ["multiline", "Multiline"],
         "6": ["date", "Date"],
-        "7": ["checkboxes", "Checkboxes"],
+        # "7": ["checkboxes", "Checkboxes"],
     }
 
-    # get the structure type from database to work on.
-    current_structure_type_json = next(
-        config_collection().aggregate(
-            [{"$match": {"_id": ObjectId(id)}}, {"$limit": 1}]
-        ),
-        None,
-    )
+    if id is None or len(id) == 0:
+        current_structure_type_json = None
+    else:
+        # get the structure type from database to work on.
+        current_structure_type_json = next(
+            config_collection().aggregate(
+                [{"$match": {"_id": ObjectId(id)}}, {"$limit": 1}]
+            ),
+            None,
+        )
 
     # note as the id param is required, all will be posts
     if request.method == "POST":
-
         # check from which section the button was clicked and which action,
         # will be null if equivilent of GET
+        document_id = None
         action = request.form.get("action")
         list_id = request.form.get("list_id")
         if list_id == "zones":
@@ -171,9 +174,34 @@ def edit(id):
                         pass
             elif action == "clear":
                 current_structure_type_json["zones"].clear()
+
+            # write updated zone information to db
+            db_document = config_collection().update_one(
+                {"_id": ObjectId(id)},
+                {"$set": {"zones": current_structure_type_json["zones"]}},
+            )
+            document_id = id if db_document.matched_count == 1 else None
         elif list_id == "descriptors":
+            # set default document if id none
+            if id is None or len(id) == 0:
+                current_structure_type_json = default_document()
             current_structure_type_json["descriptor"] = request.form["descriptor"]
             current_structure_type_json["name"] = request.form["name"]
+            # write document to database
+            if id is None or len(id) == 0:
+                db_document = config_collection().insert_one(current_structure_type_json)
+                document_id = db_document.inserted_id
+            else:
+                db_document = config_collection().update_one(
+                    {"_id": ObjectId(id)},
+                    {
+                        "$set": {
+                            "descriptor": current_structure_type_json["descriptor"],
+                            "name": current_structure_type_json["name"],
+                        }
+                    },
+                )
+                document_id = id if db_document.matched_count == 1 else None
         elif list_id == "subtype":
             if action == "add":
                 new_subtype_name = request.form.get("new_subtype", "").strip()
@@ -195,6 +223,12 @@ def edit(id):
                         pass
             elif action == "clear":
                 current_structure_type_json["sub_types"].clear()
+            # write updated subtype information to db
+            db_document = config_collection().update_one(
+                {"_id": ObjectId(id)},
+                {"$set": {"sub_types": current_structure_type_json["sub_types"]}},
+            )
+            document_id = id if db_document.matched_count == 1 else None
         elif list_id == "metadata":
             if action == "add":
                 new_metadata_key = request.form.get("metadata_key", "").strip()
@@ -334,6 +368,13 @@ def edit(id):
                                 value["label"] = new_value_label
                 except ValueError:
                     pass
+
+            # write updated metadata information to db
+            db_document = config_collection().update_one(
+                {"_id": ObjectId(id)},
+                {"$set": {"metadata": current_structure_type_json["metadata"]}},
+            )
+            document_id = id if db_document.matched_count == 1 else None
         elif list_id == "tabs":
             if action == "add":
                 new_tab_name = request.form.get("tab_name", "").strip()
@@ -469,11 +510,16 @@ def edit(id):
                     # tabs['order'] = i
                 except ValueError:
                     pass
-    # write updated structure type back to database and pass to page
 
-    config_collection().update_one(
-        {"_id": ObjectId(id)}, {"$set": current_structure_type_json}
-    )
+            # write updated tab information to db
+            db_document = config_collection().update_one(
+                {"_id": ObjectId(id)},
+                {"$set": {"tabs": current_structure_type_json["tabs"]}},
+            )
+            document_id = id if db_document.matched_count == 1 else None
+        # redirect if document id changed
+        if document_id != id:
+            return redirect(url_for(f"ims.{structure_type_bp.name}.edit", id=document_id))
 
     return render_template(
         f"{structure_type_bp.name}/edit.html",
