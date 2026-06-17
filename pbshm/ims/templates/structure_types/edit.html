@@ -62,7 +62,7 @@
 </div>
 
 <!-- Sub-types & Zones -->
-<div class="row mb-4">
+<div class="row mb-4 {{ 'd-none' if id is none or id|length == 0 else '' }}">
 	<div class="col">
 		<!-- Sub-types -->
 		<div class="card">
@@ -216,7 +216,7 @@
 </div>
 
 <!-- Metadata -->
-<div class="card mb-4">
+<div class="card mb-4 {{ 'd-none' if id is none or id|length == 0 else '' }}">
 	<div class="card-header">
 		<!-- Add new metadata form -->
 		<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='metadata_section') }}">
@@ -387,7 +387,7 @@
 </div>
 
 <!-- Tabs -->
-<div class="card">
+<div class="card {{ 'd-none' if id is none or id|length == 0 else '' }}">
 	<div class="card-header">
 		<!-- Add new tab form -->
 		<form method="POST" action="{{ url_for('ims.structure_types.edit',id=id, _anchor='tabs_section') }}"
