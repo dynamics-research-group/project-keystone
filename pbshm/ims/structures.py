@@ -94,37 +94,35 @@ def catalogue(structure_type_id=None):
         str: the rendered HTML context for the view structures page
 
     """
-    match_dict = {"structure_type": structure_type_id}
-    if structure_type_id is None:
-        match_dict = {}
+    if structure_type_id is not None:
+        structure_type = next(config_collection().aggregate(
+            [
+                {"$match": {"_id": ObjectId(structure_type_id)}},
+                {
+                    "$project": {
+                        "_id": 0,
+                        "id": "$_id",
+                        "name": 1,
+                        "metadata": 1,
+                        "type.name": 1,
+                    }
+                },
+                {"$limit": 1},
+            ]
+        ), None)
+
+        if structure_type is None:
+            return "Error: Structure type not found", 404
+
 
     if request.method == "POST":
         action = request.form.get("action")
         if action == "add":
             new_name = request.form.get("new_name", "").strip()
-            # get the structure type json
-            for structure in config_collection().aggregate(
-                [
-                    {"$match": {"_id": ObjectId(structure_type_id)}},
-                    {
-                        "$project": {
-                            "name": 1,
-                            "metadata": 1,
-                            "type.name": 1,
-                        }
-                    },
-                    {"$limit": 1},
-                ]
-            ):
-                data = {
-                    "id": str(structure["_id"]),
-                    "name": structure["name"],
-                    "metadata": structure["metadata"],
-                    "type": structure["type"],
-                }
+
             # create empty structure based on structure type
-            new_empty_structure = default_document(data)
-            new_empty_structure["name"] = new_name
+            new_empty_structure = default_document(structure_type)
+            new_empty_structure["asset"]["name"] = new_name
             # add the structure type to
             structure_asset_collection().insert_one(new_empty_structure)
         elif action == "remove":
@@ -134,6 +132,17 @@ def catalogue(structure_type_id=None):
                 )
     # having performed any updates, we now check the updated list
     data = []
+
+    #print(structure_type)
+    
+    if structure_type_id is None:
+        match_dict = {}
+        structure_type = None
+    else:
+        match_dict = {
+            #"structure_type": structure_type_id
+            "type.name": structure_type["name"]
+            }
 
     for structure in structure_asset_collection().aggregate(
         [
@@ -146,6 +155,7 @@ def catalogue(structure_type_id=None):
                     # "descriptor": 1,
                     # "zone": 1,
                     "type.name": 1,
+                    "asset": 1,
                 }
             },
             {"$sort": {"name": 1}},
@@ -159,6 +169,7 @@ def catalogue(structure_type_id=None):
     return render_template(
         f"{structure_bp.name}/catalogue.html",
         data=data,
+        structure_type=structure_type,
         struct_type_id=structure_type_id #if None will make generic catalog of all structures    
     )
 
