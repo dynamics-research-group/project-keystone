@@ -10,6 +10,10 @@
 		Add
 	</a> -->
 
+
+{% endblock %}
+{% block content %}
+
 <!-- Add new structure form -->
 <form method="POST" action="{{ url_for('ims.structures.catalogue', structure_type_id=id) }}" class="mb-4">
 
@@ -26,8 +30,7 @@
 
 	<input type="hidden" name="action" value="add">
 </form>
-{% endblock %}
-{% block content %}
+
 <table class="table table-hover table-sm">
 	<thead class="thead-dark">
 		<tr>
@@ -56,7 +59,7 @@
 			<td>
 				<!-- remove form -->
 				<form method="POST"
-					action="{{ url_for('ims.structures.edit',structure_type_id=id, structure_id=entity['id']) }}"
+					action="{{ url_for('ims.structures.catalogue', structure_type_id=id) }}"
 					class="d-inline">
 
 					<input type="hidden" name="struct_id" value="{{ entity['id'] }}">

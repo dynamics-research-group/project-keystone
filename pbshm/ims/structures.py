@@ -27,7 +27,13 @@ def default_document(structure_type, structure_type_id):
         json: The empty structure json
 
     """
-    new_structure = {"type": structure_type_id}
+    # add common fields to the new structure json
+    new_structure = {
+        "type": structure_type_id,
+        "descriptor": None,
+        "zone": None,
+        "sub_types": [],
+    }
     for metadata in structure_type["metadata"]:
         if metadata["type"] == "field":
             new_structure[metadata["key"]] = ""
@@ -65,6 +71,7 @@ def catalogue(structure_type_id):
 
     This includes:
         -adding a new structure
+        -removing an existing structure
 
     Args:
         id (MongoDB objectID string): The ID string of the structure type which links all similar
@@ -114,15 +121,21 @@ def catalogue(structure_type_id):
             {
                 "$project": {
                     "name": 1,
+                    "descriptor": 1,
+                    "zone": 1,
+                    "sub_types.name": 1,
                 }
             },
             {"$sort": {"name": 1}},
         ]
     ):
         if "name" in structure:
-            data.append({"id": structure["_id"], "name": structure["name"]})
+            #data.append({"id": structure["_id"], "name": structure["name"]})
+            data.append(structure)
         else:
-            data.append({"id": structure["_id"], "name": "No_Name"})
+            #data.append({"id": structure["_id"], "name": "No_Name"})
+            structure["name"] = "No_Name"
+            data.append(structure)
     return render_template(
         f"{structure_bp.name}/catalogue.html", data=data, id=structure_type_id
     )
@@ -164,6 +177,7 @@ def view(structure_type_id, structure_id):
         structure_type_data=structure_type_data,
     )
 
+
 @structure_bp.route("/edit/<structure_type_id>/<structure_id>", methods=["GET", "POST"])
 @authenticate_request("ims-structures-edit")
 def edit(structure_type_id, structure_id):
@@ -178,7 +192,6 @@ def edit(structure_type_id, structure_id):
 
     """
     # if request.method == 'POST':
-
 
     #######################
 
