@@ -2,6 +2,7 @@ from bson import ObjectId
 from flask import Blueprint, request, render_template
 
 from pbshm.authentication import authenticate_request
+
 from pbshm.ims.db import (
     config_collection,
     structure_asset_collection,
@@ -54,7 +55,7 @@ def default_document(structure_type, structure_type_id):
     return new_structure
 
 
-@structure_bp.route("/<structure_type_id>", methods=["GET", "POST"])
+@structure_bp.route("/catalog/<structure_type_id>", methods=["GET", "POST"])
 @authenticate_request("ims-structures-catalog")
 def catalogue(structure_type_id):
     """Return a Flask template to a catalogue/list page for individual Structures in the database.
@@ -102,7 +103,7 @@ def catalogue(structure_type_id):
             # add the structure type to
             structure_asset_collection().insert_one(new_empty_structure)
         elif action == "remove":
-            struct_id = request.form.get("struct_type_id")
+            struct_id = request.form.get("struct_id")
             structure_asset_collection().delete_one({"_id": ObjectId(struct_id)})
     # having performed any updates, we now check the updated list
     data = []
@@ -127,20 +128,14 @@ def catalogue(structure_type_id):
     )
 
 
-@structure_bp.route("/<structure_type_id>/<structure_id>", methods=["GET", "POST"])
+@structure_bp.route("/view/<structure_type_id>/<structure_id>", methods=["GET", "POST"])
 @authenticate_request("ims-structures-view")
 def view(structure_type_id, structure_id):
     """Return a Flask template to a View page for an individual Structure in the database.
 
-    The function allow for interactions with the given set of structures, given the ID of their
-     type.
-
-    This includes:
-        -adding a new structure
-
     Args:
-        type_id (MongoDB objectID string): The ID string of the structure type which links all similar
-                                        structures
+        type_id (MongoDB objectID string): The ID string of the structure type which links
+        all similar structures
 
     Return:
         str: the rendered HTML context for the view structures page
@@ -165,6 +160,47 @@ def view(structure_type_id, structure_id):
 
     return render_template(
         f"{structure_bp.name}/view.html",
+        structure_data=structure_data,
+        structure_type_data=structure_type_data,
+    )
+
+@structure_bp.route("/edit/<structure_type_id>/<structure_id>", methods=["GET", "POST"])
+@authenticate_request("ims-structures-edit")
+def edit(structure_type_id, structure_id):
+    """Return a Flask template to a View page for an individual Structure in the database.
+
+    Args:
+        type_id (MongoDB objectID string): The ID string of the structure type which links
+        all similar structures
+
+    Return:
+        str: the rendered HTML context for the view structures page
+
+    """
+    # if request.method == 'POST':
+
+
+    #######################
+
+    # get the data from the structure type.
+    structure_type_data = next(
+        config_collection().aggregate(
+            [{"$match": {"_id": ObjectId(structure_type_id)}}, {"$limit": 1}]
+        ),
+        None,
+    )
+    # get the data from the individual structure.
+    structure_data = next(
+        structure_asset_collection().aggregate(
+            [{"$match": {"_id": ObjectId(structure_id)}}, {"$limit": 1}]
+        ),
+        None,
+    )
+
+    #######################
+
+    return render_template(
+        f"{structure_bp.name}/edit.html",
         structure_data=structure_data,
         structure_type_data=structure_type_data,
     )
