@@ -197,13 +197,14 @@ def view(structure_id,structure_type_id=None):
         ),
         None,
     )
+
     # get the data from the structure type.
     structure_type_data = next(
         config_collection().aggregate(
             [{"$match": {
                 #"_id": ObjectId(structure_type_id)
                 
-                "type.name": structure_data["type"]["name"]
+                "name": structure_data["type"]["name"]
                 }}, {"$limit": 1}]
         ),
         None,
@@ -275,7 +276,7 @@ def edit(structure_id, structure_type_id=None):
         config_collection().aggregate(
             [{"$match": {
                 #"_id": ObjectId(structure_type_id)
-                "type.name": structure_data["type"]["name"]
+                "name": structure_data["type"]["name"]
                 }},
              {
                     "$project": {
