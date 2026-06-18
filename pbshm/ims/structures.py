@@ -14,7 +14,7 @@ structure_bp = Blueprint(
 )
 
 
-def default_document(structure_type, structure_type_id):
+def default_document(structure_type):
     """
     Returns an empty structure json data given the structure type json and ObjectID
 
@@ -28,7 +28,7 @@ def default_document(structure_type, structure_type_id):
 
     """
     new_structure = {
-        "structure_type": structure_type_id, # currently used a linking unique key
+        #"structure_type": structure_type_id, # currently used a linking unique key
         "asset":{
             "tag": None,
             "name": None,
@@ -37,7 +37,9 @@ def default_document(structure_type, structure_type_id):
             "zone": None,
         },
         "models": {},
-        "type": {},
+        "type": {
+                "name": structure_type["name"]
+        },
         "metadata": {},
         "segments": [],
         "enabled": True,
@@ -72,8 +74,9 @@ def default_document(structure_type, structure_type_id):
 
 
 @structure_bp.route("/catalog/<structure_type_id>", methods=["GET", "POST"])
+@structure_bp.route("/catalog/", methods=["GET", "POST"])
 @authenticate_request("ims-structures-catalog")
-def catalogue(structure_type_id):
+def catalogue(structure_type_id=None):
     """Return a Flask template to a catalogue/list page for individual Structures in the database.
 
     The function allow for interactions with the given set of structures, given the ID of their
@@ -91,6 +94,9 @@ def catalogue(structure_type_id):
         str: the rendered HTML context for the view structures page
 
     """
+    match_dict = {"structure_type": structure_type_id}
+    if structure_type_id is None:
+        match_dict = {}
 
     if request.method == "POST":
         action = request.form.get("action")
@@ -104,6 +110,7 @@ def catalogue(structure_type_id):
                         "$project": {
                             "name": 1,
                             "metadata": 1,
+                            "type.name": 1,
                         }
                     },
                     {"$limit": 1},
@@ -113,21 +120,24 @@ def catalogue(structure_type_id):
                     "id": str(structure["_id"]),
                     "name": structure["name"],
                     "metadata": structure["metadata"],
+                    "type": structure["type"],
                 }
             # create empty structure based on structure type
-            new_empty_structure = default_document(data, structure_type_id)
+            new_empty_structure = default_document(data)
             new_empty_structure["name"] = new_name
             # add the structure type to
             structure_asset_collection().insert_one(new_empty_structure)
         elif action == "remove":
             struct_id = request.form.get("struct_id")
-            structure_asset_collection().delete_one({"_id": ObjectId(struct_id)})
+            structure_asset_collection().delete_one(
+                {"_id": ObjectId(struct_id)}
+                )
     # having performed any updates, we now check the updated list
     data = []
 
     for structure in structure_asset_collection().aggregate(
         [
-            {"$match": {"structure_type": structure_type_id}},
+            {"$match": match_dict},
             {
                 "$project": {
                     "_id": 0,
@@ -135,27 +145,28 @@ def catalogue(structure_type_id):
                     "name": 1,
                     # "descriptor": 1,
                     # "zone": 1,
-                    # "sub_types.name": 1,
+                    "type.name": 1,
                 }
             },
             {"$sort": {"name": 1}},
         ]
     ):
-        if "name" in structure:
-            #data.append({"id": structure["_id"], "name": structure["name"]})
-            data.append(structure)
-        else:
-            #data.append({"id": structure["_id"], "name": "No_Name"})
-            structure["name"] = "No_Name"
-            data.append(structure)
+        # if "name" in structure:
+        data.append(structure)
+        # else:
+        #     #structure["name"] = "No_Name"
+        #     data.append(structure)
     return render_template(
-        f"{structure_bp.name}/catalogue.html", data=data, id=structure_type_id
+        f"{structure_bp.name}/catalogue.html",
+        data=data,
+        struct_type_id=structure_type_id #if None will make generic catalog of all structures    
     )
 
 
 @structure_bp.route("/view/<structure_type_id>/<structure_id>", methods=["GET", "POST"])
+@structure_bp.route("/view/<structure_id>", methods=["GET", "POST"])
 @authenticate_request("ims-structures-view")
-def view(structure_type_id, structure_id):
+def view(structure_id,structure_type_id=None):
     """Return a Flask template to a View page for an individual Structure in the database.
 
     Args:
@@ -168,17 +179,21 @@ def view(structure_type_id, structure_id):
     """
     # if request.method == 'POST':
 
-    # get the data from the structure type.
-    structure_type_data = next(
-        config_collection().aggregate(
-            [{"$match": {"_id": ObjectId(structure_type_id)}}, {"$limit": 1}]
-        ),
-        None,
-    )
-    # get the data from the individual structure.
+    # get the data from the individual structure first.
     structure_data = next(
         structure_asset_collection().aggregate(
             [{"$match": {"_id": ObjectId(structure_id)}}, {"$limit": 1}]
+        ),
+        None,
+    )
+    # get the data from the structure type.
+    structure_type_data = next(
+        config_collection().aggregate(
+            [{"$match": {
+                #"_id": ObjectId(structure_type_id)
+                
+                "type.name": structure_data["type"]["name"]
+                }}, {"$limit": 1}]
         ),
         None,
     )
@@ -191,8 +206,9 @@ def view(structure_type_id, structure_id):
 
 
 @structure_bp.route("/edit/<structure_type_id>/<structure_id>", methods=["GET", "POST"])
+@structure_bp.route("/edit/<structure_id>", methods=["GET", "POST"])
 @authenticate_request("ims-structures-edit")
-def edit(structure_type_id, structure_id):
+def edit(structure_id, structure_type_id=None):
     """Return a Flask template to a View page for an individual Structure in the database.
 
     Args:
@@ -223,25 +239,7 @@ def edit(structure_type_id, structure_id):
                 )
 
     #######################
-
-    # get the data from the structure type. updated
-    structure_type_data = next(
-        config_collection().aggregate(
-            [{"$match": {"_id": ObjectId(structure_type_id)}},
-             {
-                    "$project": {
-                        "_id": 0,
-                        "id": "$_id",
-                        "name": 1,
-                        "metadata": 1,
-                        "tabs": 1,
-                    }
-             },
-              {"$limit": 1}]
-        ),
-        None,
-    )
-    # get the data from the individual structure.
+    # get the data from the individual structure first
     structure_data = next(
         structure_asset_collection().aggregate(
             [{"$match": {"_id": ObjectId(structure_id)}},
@@ -253,10 +251,31 @@ def edit(structure_type_id, structure_id):
                         "name": 1,
                         "asset": 1,
                         "metadata": 1,
+                        "type.name": 1,
                     }
              },
              
              {"$limit": 1}]
+        ),
+        None,
+    )
+    # get the data from the structure type. updated
+    structure_type_data = next(
+        config_collection().aggregate(
+            [{"$match": {
+                #"_id": ObjectId(structure_type_id)
+                "type.name": structure_data["type"]["name"]
+                }},
+             {
+                    "$project": {
+                        "_id": 0,
+                        "id": "$_id",
+                        "name": 1,
+                        "metadata": 1,
+                        "tabs": 1,
+                    }
+             },
+              {"$limit": 1}]
         ),
         None,
     )
