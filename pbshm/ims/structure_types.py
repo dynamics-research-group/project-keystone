@@ -1,9 +1,7 @@
-import json
-
-from flask import Blueprint, request, redirect, render_template, url_for
+from flask import Blueprint, request, redirect, render_template, url_for, abort
 from bson import ObjectId
-from pbshm.authentication import authenticate_request
 
+from pbshm.authentication import authenticate_request
 from pbshm.ims.db import config_collection
 
 # Create the IMS Blueprint
@@ -11,25 +9,335 @@ structure_type_bp = Blueprint(
     "structure_types", __name__, url_prefix="/types", template_folder="templates"
 )
 
+# Defines the names used internally and on the page for each metadata type
+METADATA_TYPE_SWITCH = {
+    "1": ["field", "Text Field"],
+    "2": ["numeric", "Numeric"],
+    "3": ["dropdown", "Dropdown List"],
+    "4": ["bool", "Boolean"],
+    "5": ["multiline", "Multiline"],
+    "6": ["date", "Date"],
+    # "7": ["checkboxes", "Checkboxes"],
+}
 
-def default_document():
-    """
-    Returns an empty structure type json data
 
-    Return:
-        json: The empty structure type json
+# ---------------------------------------------------------------------------
+# Helpers shared across every sub-resource (zones, sub_types, metadata, tabs)
+# ---------------------------------------------------------------------------
 
-    """
-    return {
-        "type": "structure",
-        "name": "",
-        "sub_types": [],
-        "zones": [],
-        "metadata": [],
-        "tabs": [],
-        "inspections": {},
-    }
+def _create_structure_type(name, descriptor=""):
+    """Inserts a brand new structure type document, returning its new id."""
+    result = config_collection().insert_one(
+        {
+            "type": "structure",
+            "descriptor": descriptor,
+            "name": name,
+            "sub_types": [],
+            "zones": [],
+            "metadata": [],
+            "tabs": [],
+            "inspections": {},
+        }
+    )
+    return result.inserted_id
 
+
+def _load_structure_type_or_404(id):
+    """Loads a structure type document by id, aborting with 404 if it doesn't exist."""
+    doc = next(
+        config_collection().aggregate([{"$match": {"_id": ObjectId(id)}}, {"$limit": 1}]),
+        None,
+    )
+    if doc is None:
+        abort(404)
+    return doc
+
+def _resource_at(doc, resource, index):
+    if not (0 <= index < len(doc[resource])):
+        abort(404)
+    return doc[resource][index]
+
+def _remove_at(items, index):
+    """Bounds-checked removal of items[index]; aborts 404 if index is out of range."""
+    if not (0 <= index < len(items)):
+        abort(404)
+    items.pop(index)
+
+
+def _mutate_and_redirect(id, field_name, mutate):
+    """Loads the structure type, applies mutate(document), persists document[field_name], redirects back
+    to the matching `{field_name}_section` anchor on the edit page."""
+    document = _load_structure_type_or_404(id)
+    mutate(document)
+    config_collection().update_one(
+        {"_id": ObjectId(id)}, {"$set": {field_name: document[field_name]}}
+    )
+    return redirect(
+        url_for(f"ims.{structure_type_bp.name}.edit", id=id, _anchor=f"{field_name}_section")
+    )
+
+
+# ---------------------------------------------------------------------------
+# Zones
+# ---------------------------------------------------------------------------
+
+def _zone_add(doc, form):
+    new_zone = form.get("new_zone", "").strip()
+    if new_zone and new_zone not in doc["zones"]:
+        doc["zones"].append(new_zone)
+
+
+@structure_type_bp.route("/edit/<id>/zones", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def zone_add(id):
+    return _mutate_and_redirect(id, "zones", lambda doc: _zone_add(doc, request.form))
+
+
+@structure_type_bp.route("/edit/<id>/zones/<int:index>/remove", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def zone_remove(id, index):
+    return _mutate_and_redirect(id, "zones", lambda doc: _remove_at(doc["zones"], index))
+
+
+@structure_type_bp.route("/edit/<id>/zones/clear", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def zone_clear(id):
+    return _mutate_and_redirect(id, "zones", lambda doc: doc["zones"].clear())
+
+
+# ---------------------------------------------------------------------------
+# Sub-types
+# ---------------------------------------------------------------------------
+
+def _subtype_add(doc, form):
+    new_subtype_name = form.get("new_subtype", "").strip()
+    if new_subtype_name:
+        # TODO: descriptor should be looked up/generated rather than left blank
+        doc["sub_types"].append({"name": new_subtype_name, "descriptor": ""})
+
+
+@structure_type_bp.route("/edit/<id>/subtypes", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def subtype_add(id):
+    return _mutate_and_redirect(id, "sub_types", lambda doc: _subtype_add(doc, request.form))
+
+
+@structure_type_bp.route("/edit/<id>/subtypes/<int:index>/remove", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def subtype_remove(id, index):
+    return _mutate_and_redirect(id, "sub_types", lambda doc: _remove_at(doc["sub_types"], index))
+
+
+@structure_type_bp.route("/edit/<id>/subtypes/clear", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def subtype_clear(id):
+    return _mutate_and_redirect(id, "sub_types", lambda doc: doc["sub_types"].clear())
+
+
+# ---------------------------------------------------------------------------
+# Metadata
+# ---------------------------------------------------------------------------
+
+
+def _metadata_add(doc, form):
+    new_metadata_key = form.get("metadata_key", "").strip()
+    new_metadata_label = form.get("metadata_label", "").strip()
+    metadata_type = METADATA_TYPE_SWITCH.get(form.get("metadata_selected_option"))
+    if new_metadata_key and new_metadata_label and metadata_type:
+        doc["metadata"].append(
+            {
+                "key": new_metadata_key,
+                "label": new_metadata_label,
+                "type": metadata_type[0],
+                "required": bool(form.get("metadata_is_required")),
+                "values": [],
+            }
+        )
+
+
+def _metadata_update(doc, index, form):
+    metadata = _resource_at(doc, "metadata", index)
+    metadata["label"] = form.get("metadata_label_update", "").strip()
+    if metadata["type"] == "numeric":
+        try:
+            metadata["values"] = [
+                {"key": "min", "value": float(form.get("min", "").strip())},
+                {"key": "max", "value": float(form.get("max", "").strip())},
+                {"key": "unit", "value": form.get("unit", "").strip()}
+            ]
+        except ValueError:
+            pass
+    elif metadata["type"] == "date":
+        metadata["values"] = [form.get("date_format", "").strip()]
+    elif metadata["type"] == "dropdown":
+        for value_index, value in enumerate(metadata["values"]):
+            value["label"] = form.get(f"dropdown_item_label_{value_index}", "").strip()
+
+
+def _metadata_dropdown_value_add(doc, index, form):
+    metadata = _resource_at(doc, "metadata", index)
+    new_key = form.get("new_dropdown_key", "").strip()
+    new_label = form.get("new_dropdown_label", "").strip()
+    if new_key and new_label:
+        metadata["values"].append({"key": new_key, "label": new_label})
+
+
+@structure_type_bp.route("/edit/<id>/metadata", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def metadata_add(id):
+    return _mutate_and_redirect(id, "metadata", lambda doc: _metadata_add(doc, request.form))
+
+
+@structure_type_bp.route("/edit/<id>/metadata/<int:index>/remove", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def metadata_remove(id, index):
+    return _mutate_and_redirect(id, "metadata", lambda doc: _remove_at(doc["metadata"], index))
+
+
+@structure_type_bp.route("/edit/<id>/metadata/clear", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def metadata_clear(id):
+    return _mutate_and_redirect(id, "metadata", lambda doc: doc["metadata"].clear())
+
+
+@structure_type_bp.route("/edit/<id>/metadata/<int:index>", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def metadata_update(id, index):
+    return _mutate_and_redirect(
+        id, "metadata", lambda doc: _metadata_update(doc, index, request.form)
+    )
+
+
+@structure_type_bp.route("/edit/<id>/metadata/<int:index>/values", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def metadata_value_add(id, index):
+    return _mutate_and_redirect(
+        id, "metadata", lambda doc: _metadata_dropdown_value_add(doc, index, request.form)
+    )
+
+
+@structure_type_bp.route(
+    "/edit/<id>/metadata/<int:index>/values/<int:value_index>/remove", methods=["POST"]
+)
+@authenticate_request("ims-structure-types-edit")
+def metadata_value_remove(id, index, value_index):
+    return _mutate_and_redirect(
+        id, 
+        "metadata", 
+        lambda doc: _remove_at(_resource_at(doc, "metadata", index)["values"], value_index)
+    )
+
+
+# ---------------------------------------------------------------------------
+# Tabs
+# ---------------------------------------------------------------------------
+
+def _renumber_tabs(tabs):
+    for index, tab in enumerate(tabs):
+        tab["order"] = index + 1
+
+
+def _tab_add(doc, form):
+    new_tab_name = form.get("tab_name", "").strip()
+    tab_type = form.get("tab_type_selected_option")
+    if not new_tab_name:
+        return
+    new_tab = {"name": new_tab_name, "type": tab_type, "order": len(doc["tabs"]) + 1}
+    if tab_type == "metadata":
+        new_tab["metadata"] = []
+    elif tab_type == "custom":
+        new_tab["widget"] = ""
+    doc["tabs"].append(new_tab)
+
+
+def _tab_update(doc, index, form):
+    tab = _resource_at(doc, "tabs", index)
+    tab["name"] = form.get("tab_name_update", "").strip()
+
+
+def _tab_metadata_add(doc, index, form):
+    tab = _resource_at(doc, "tabs", index)
+    metadata_key = form.get("tab_metadata_selected_option")
+    if tab.get("type") == "metadata" and metadata_key:
+        tab["metadata"].append(metadata_key)
+
+
+def _tab_metadata_remove(doc, index, value_index):
+    tab = _resource_at(doc, "tabs", index)
+    if tab.get("type") != "metadata":
+        abort(404)
+    _remove_at(tab["metadata"], value_index)
+
+
+def _move_tab(doc, index, offset):
+    tabs = doc["tabs"]
+    target = index + offset
+    if 0 <= target < len(tabs):
+        tabs[index], tabs[target] = tabs[target], tabs[index]
+        _renumber_tabs(tabs)
+
+
+@structure_type_bp.route("/edit/<id>/tabs", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def tab_add(id):
+    return _mutate_and_redirect(id, "tabs", lambda doc: _tab_add(doc, request.form))
+
+
+@structure_type_bp.route("/edit/<id>/tabs/<int:index>/remove", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def tab_remove(id, index):
+    def mutate(doc):
+        _remove_at(doc["tabs"], index)
+        _renumber_tabs(doc["tabs"])
+
+    return _mutate_and_redirect(id, "tabs", mutate)
+
+
+@structure_type_bp.route("/edit/<id>/tabs/clear", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def tab_clear(id):
+    return _mutate_and_redirect(id, "tabs", lambda doc: doc["tabs"].clear())
+
+
+@structure_type_bp.route("/edit/<id>/tabs/<int:index>", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def tab_update(id, index):
+    return _mutate_and_redirect(id, "tabs", lambda doc: _tab_update(doc, index, request.form))
+
+
+@structure_type_bp.route("/edit/<id>/tabs/<int:index>/move-up", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def tab_move_up(id, index):
+    return _mutate_and_redirect(id, "tabs", lambda doc: _move_tab(doc, index, -1))
+
+
+@structure_type_bp.route("/edit/<id>/tabs/<int:index>/move-down", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def tab_move_down(id, index):
+    return _mutate_and_redirect(id, "tabs", lambda doc: _move_tab(doc, index, 1))
+
+
+@structure_type_bp.route("/edit/<id>/tabs/<int:index>/metadata", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def tab_metadata_add(id, index):
+    return _mutate_and_redirect(
+        id, "tabs", lambda doc: _tab_metadata_add(doc, index, request.form)
+    )
+
+
+@structure_type_bp.route(
+    "/edit/<id>/tabs/<int:index>/metadata/<int:value_index>/remove", methods=["POST"]
+)
+@authenticate_request("ims-structure-types-edit")
+def tab_metadata_remove(id, index, value_index):
+    return _mutate_and_redirect(
+        id, "tabs", lambda doc: _tab_metadata_remove(doc, index, value_index)
+    )
+
+
+# ---------------------------------------------------------------------------
+# Catalogue & top-level edit (descriptor/name + page render)
+# ---------------------------------------------------------------------------
 
 @structure_type_bp.route("/catalog", methods=["GET", "POST"])
 @authenticate_request("ims-structure-types-catalog")
@@ -41,6 +349,7 @@ def catalogue():
 
     This includes:
         -adding a new structure
+        -removing a structure type
 
     Return:
         str: the rendered HTML context for the list structures types page
@@ -51,14 +360,10 @@ def catalogue():
         action = request.form.get("action")
         if action == "add":
             new_name = request.form.get("new_name", "").strip()
-            new_structure_type = default_document()
-            new_structure_type["name"] = new_name
-
-            config_collection().insert_one(new_structure_type)
-
+            if new_name:
+                _create_structure_type(new_name)
         elif action == "remove":
             id = request.form.get("struct_type_id")
-
             config_collection().delete_one({"_id": ObjectId(id)})
 
     # get the list of structure types from database to pass to page
@@ -72,7 +377,7 @@ def catalogue():
                     "id": "$_id",
                     "name": 1,
                     "sub_types.name": 1,
-                    "metadata_count": {"$size": "$metadata.key"},
+                    "metadata_count": {"$size": "$metadata"},
                     "tabs.name": 1,
                     "inspections.types.name": 1,
                     "zones": 1,
@@ -93,32 +398,10 @@ def edit(id):
     """Return a Flask template to a Edit page for Structure types, given the id of the structure
     type in question.
 
-    The function allow for interactions with the given set of structures, given the ID of their
-     type.
-
-    This includes:
-        -adding a zone
-        -removing a zone
-        -clearing all zones
-        -update decriptor and name
-        -add a sub type
-        -remove a sub type
-        -clear all sub types
-        -add metadata
-        -remove metadata
-        -clear all metadatas
-        -add values to metadata with type dropdown
-        -remove values to metadata with type dropdown
-        -update metadata labels, and values use in type numeric for the min,max, and unit; in type
-            date the value of the date format can be updated; in the dropdown types list of values
-            the labels for the these values can be updated.
-        -add a tab
-        -remove a tab
-        -clear all tabs
-        -update the tab name
-        -add metadata to the tabs of type metadata
-        -remove metadata to the tabs of type metadata
-        -sorting int he ability to move tabs up and down in the list
+    On GET, renders the editor. On POST, creates a structure type (when no id is given) or
+    updates the existing one's name/descriptor. Every other sub-resource (zones, sub-types,
+    metadata, tabs) is handled by its own dedicated route below, e.g. POST .../zones,
+    POST .../tabs/<index>/move-up, etc.
 
     Args:
         id (MongoDB objectID string): The ID string of the structure type which links all similar
@@ -128,402 +411,29 @@ def edit(id):
         str: the rendered HTML context for the view structures page
 
     """
-
-    # dictionary defines names used internally and on page for metadata types
-    metadata_type_switch = {
-        "1": ["field", "Text Field"],
-        "2": ["numeric", "Numeric"],
-        "3": ["dropdown", "Dropdown List"],
-        "4": ["bool", "Boolean"],
-        "5": ["multiline", "Multiline"],
-        "6": ["date", "Date"],
-        # "7": ["checkboxes", "Checkboxes"],
-    }
-
     if id is None or len(id) == 0:
         current_structure_type_json = None
     else:
-        # get the structure type from database to work on.
-        current_structure_type_json = next(
-            config_collection().aggregate(
-                [{"$match": {"_id": ObjectId(id)}}, {"$limit": 1}]
-            ),
-            None,
-        )
+        current_structure_type_json = _load_structure_type_or_404(id)
 
-    # note as the id param is required, all will be posts
     if request.method == "POST":
-        # check from which section the button was clicked and which action,
-        # will be null if equivilent of GET
-        document_id = None
-        action = request.form.get("action")
-        list_id = request.form.get("list_id")
-        if list_id == "zones":
-            if action == "add":
-                new_zone = request.form.get("new_zone", "").strip()
-                if new_zone:
-                    current_structure_type_json["zones"].append(new_zone)
-            elif action == "remove":
-                zone_index = request.form.get("zone_index")
-                if zone_index is not None:
-                    try:
-                        index = int(zone_index)
-                        if 0 <= index < len(current_structure_type_json["zones"]):
-                            current_structure_type_json["zones"].pop(index)
-                    except ValueError:
-                        pass
-            elif action == "clear":
-                current_structure_type_json["zones"].clear()
-
-            # write updated zone information to db
-            db_document = config_collection().update_one(
-                {"_id": ObjectId(id)},
-                {"$set": {"zones": current_structure_type_json["zones"]}},
+        name = request.form.get("name", "").strip()
+        descriptor = request.form.get("descriptor", "").strip()
+        if id is None or len(id) == 0:
+            new_id = _create_structure_type(name, descriptor)
+            return redirect(
+                url_for(f"ims.{structure_type_bp.name}.edit", id=new_id, _anchor="name_section")
             )
-            document_id = id if db_document.matched_count == 1 else None
-        elif list_id == "descriptors":
-            # set default document if id none
-            if id is None or len(id) == 0:
-                current_structure_type_json = default_document()
-            current_structure_type_json["descriptor"] = request.form["descriptor"]
-            current_structure_type_json["name"] = request.form["name"]
-            # write document to database
-            if id is None or len(id) == 0:
-                db_document = config_collection().insert_one(current_structure_type_json)
-                document_id = db_document.inserted_id
-            else:
-                db_document = config_collection().update_one(
-                    {"_id": ObjectId(id)},
-                    {
-                        "$set": {
-                            "descriptor": current_structure_type_json["descriptor"],
-                            "name": current_structure_type_json["name"],
-                        }
-                    },
-                )
-                document_id = id if db_document.matched_count == 1 else None
-        elif list_id == "subtype":
-            if action == "add":
-                new_subtype_name = request.form.get("new_subtype", "").strip()
-                if new_subtype_name:
-                    new_subtype = {
-                        "name": new_subtype_name,
-                        # descriptor: need look up from pear... ### TODO ###
-                        "descriptor": "",
-                    }
-                    current_structure_type_json["sub_types"].append(new_subtype)
-            elif action == "remove":
-                subtype_index = request.form.get("subtype_index")
-                if subtype_index is not None:
-                    try:
-                        index = int(subtype_index)
-                        if 0 <= index < len(current_structure_type_json["sub_types"]):
-                            current_structure_type_json["sub_types"].pop(index)
-                    except ValueError:
-                        pass
-            elif action == "clear":
-                current_structure_type_json["sub_types"].clear()
-            # write updated subtype information to db
-            db_document = config_collection().update_one(
-                {"_id": ObjectId(id)},
-                {"$set": {"sub_types": current_structure_type_json["sub_types"]}},
-            )
-            document_id = id if db_document.matched_count == 1 else None
-        elif list_id == "metadata":
-            if action == "add":
-                new_metadata_key = request.form.get("metadata_key", "").strip()
-                new_metadata_label = request.form.get("metadata_label", "").strip()
-                new_metadata_selected_type = request.form.get(
-                    "metadata_selected_option"
-                )
-                is_required = request.form.get("metadata_is_required")
-                if is_required:
-                    required_status = True
-                else:
-                    required_status = False
-                # get the type name from switch dictionary, coded at top of function.
-                metadata_type_name = metadata_type_switch.get(
-                    new_metadata_selected_type, "Invalid type?!"
-                )[0]
-                if new_metadata_key and new_metadata_label:
-                    current_structure_type_json["metadata"].append(
-                        {
-                            "key": new_metadata_key,
-                            "label": new_metadata_label,
-                            "type": metadata_type_name,
-                            "required": required_status,
-                            "values": [],
-                        }
-                    )
-            elif action == "remove":
-                metadata_index = request.form.get("metadata_index")
-                if metadata_index is not None:
-                    try:
-                        index = int(metadata_index)
-                        if 0 <= index < len(current_structure_type_json["metadata"]):
-                            current_structure_type_json["metadata"].pop(index)
-                    except ValueError:
-                        pass
-            elif "clear" in request.form:
-                current_structure_type_json["metadata"].clear()
-            elif action == "remove_dropdown_value":
-                metadata_index = request.form.get("metadata_index")
-                value_index = request.form.get("bt_value_index")
-                if metadata_index is not None:
-                    try:
-                        metadata_index_int = int(metadata_index)
-                        value_index_int = int(value_index)
-                        if (
-                            0
-                            <= metadata_index_int
-                            < len(current_structure_type_json["metadata"])
-                        ):
-                            if (
-                                0
-                                <= value_index_int
-                                < len(
-                                    current_structure_type_json["metadata"][
-                                        metadata_index_int
-                                    ]
-                                )
-                            ):
-                                current_structure_type_json["metadata"][
-                                    metadata_index_int
-                                ]["values"].pop(value_index_int)
-                    except ValueError:
-                        pass
-            # add metadata dropdown value section
-            elif action == "add_dropdown_value":
-                metadata_index = request.form.get("metadata_index")
-                new_metadata_key = request.form.get("new_dropdown_key", "").strip()
-                new_metadata_label = request.form.get("new_dropdown_label", "").strip()
-                if metadata_index is not None:
-                    try:
-                        metadata_index_int = int(metadata_index)
-                        if (
-                            0
-                            <= metadata_index_int
-                            < len(current_structure_type_json["metadata"])
-                        ):
-                            new_value = {
-                                "key": new_metadata_key,
-                                "label": new_metadata_label,
-                            }
-                            current_structure_type_json["metadata"][metadata_index_int][
-                                "values"
-                            ].append(new_value)
-                    except ValueError:
-                        pass
-            elif action == "update":
-                new_metadata_label = request.form.get(
-                    "metadata_label_update", ""
-                ).strip()
-                metadata_index = request.form.get("metadata_index_update", "").strip()
-                try:
-                    metadata_index_int = int(metadata_index)
-                    if (
-                        0
-                        <= metadata_index_int
-                        < len(current_structure_type_json["metadata"])
-                    ):
-                        current_structure_type_json["metadata"][metadata_index_int][
-                            "label"
-                        ] = new_metadata_label
-                        if (
-                            current_structure_type_json["metadata"][metadata_index_int][
-                                "type"
-                            ]
-                            == "numeric"
-                        ):
-                            minValue = request.form.get("minValue", "").strip()
-                            maxValue = request.form.get("maxValue", "").strip()
-                            unit = request.form.get("unit", "").strip()
-                            current_structure_type_json["metadata"][metadata_index_int][
-                                "values"
-                            ] = [minValue, maxValue, unit]
-                        if (
-                            current_structure_type_json["metadata"][metadata_index_int][
-                                "type"
-                            ]
-                            == "date"
-                        ):
-                            date_format = request.form.get("date_format", "").strip()
-                            current_structure_type_json["metadata"][metadata_index_int][
-                                "values"
-                            ] = [date_format]
-                        if (
-                            current_structure_type_json["metadata"][metadata_index_int][
-                                "type"
-                            ]
-                            == "dropdown"
-                        ):
-                            for index, value in enumerate(
-                                current_structure_type_json["metadata"][
-                                    metadata_index_int
-                                ]["values"]
-                            ):
-                                new_value_label = request.form.get(
-                                    "dropdown_item_label_" + str(index), ""
-                                ).strip()
-                                value["label"] = new_value_label
-                except ValueError:
-                    pass
-
-            # write updated metadata information to db
-            db_document = config_collection().update_one(
-                {"_id": ObjectId(id)},
-                {"$set": {"metadata": current_structure_type_json["metadata"]}},
-            )
-            document_id = id if db_document.matched_count == 1 else None
-        elif list_id == "tabs":
-            if action == "add":
-                new_tab_name = request.form.get("tab_name", "").strip()
-                new_tab_type_selected_option = request.form.get(
-                    "tab_type_selected_option"
-                )
-                new_tab = {
-                    "name": new_tab_name,
-                    "type": new_tab_type_selected_option,
-                    "order": str(len(current_structure_type_json["tabs"]) + 1),
-                }
-                if new_tab_type_selected_option == "metadata":
-                    new_tab["metadata"] = []
-                if new_tab_name:
-                    current_structure_type_json["tabs"].append(new_tab)
-            elif action == "remove":
-                tab_index = request.form.get("tab_index")
-                if tab_index is not None:
-                    try:
-                        index = int(tab_index)
-                        if 0 <= index < len(current_structure_type_json["tabs"]):
-                            current_structure_type_json["tabs"].pop(index)
-                    except ValueError:
-                        pass
-            elif action == "clearAll":
-                current_structure_type_json["tabs"].clear()
-            elif action == "update":
-                new_tab_name = request.form.get("tab_name_update", "").strip()
-                tab_index = request.form.get("tabs_index_update", "").strip()
-                try:
-                    tab_index_int = int(tab_index)
-                    if 0 <= tab_index_int < len(current_structure_type_json["tabs"]):
-                        current_structure_type_json["tabs"][tab_index_int][
-                            "name"
-                        ] = new_tab_name
-                except ValueError:
-                    pass
-            # add metadata to tab
-            elif action == "add_dropdown_value":
-                tabs_index = request.form.get("tabs_index")
-                tab_metadata_selected_option = request.form.get(
-                    "tab_metadata_selected_option"
-                )
-                if tabs_index is not None:
-                    try:
-                        tabs_index_int = int(tabs_index)
-                        if (
-                            0
-                            <= tabs_index_int
-                            < len(current_structure_type_json["tabs"])
-                        ):
-                            current_structure_type_json["tabs"][tabs_index_int][
-                                "metadata"
-                            ].append(tab_metadata_selected_option)
-                    except ValueError:
-                        pass
-            # remove metadata from tab
-            elif action == "remove_dropdown_value":
-                tabdata_index = request.form.get("tabdata_index")
-                value_index = request.form.get("value_index")
-                if tabdata_index is not None:
-                    try:
-                        tabdata_index_int = int(tabdata_index)
-                        value_index_int = int(value_index)
-                        if (
-                            0
-                            <= tabdata_index_int
-                            < len(current_structure_type_json["tabs"])
-                        ):
-                            if (
-                                0
-                                <= value_index_int
-                                < len(
-                                    current_structure_type_json["tabs"][
-                                        tabdata_index_int
-                                    ]
-                                )
-                            ):
-                                current_structure_type_json["tabs"][tabdata_index_int][
-                                    "metadata"
-                                ].pop(value_index_int)
-                    except ValueError:
-                        pass
-            elif action == "move_up":
-                index_str = request.form.get("tab_index")
-                try:
-                    index = int(index_str)
-                    # Swap order attributes
-                    (
-                        current_structure_type_json["tabs"][index]["order"],
-                        current_structure_type_json["tabs"][index - 1]["order"],
-                    ) = (
-                        current_structure_type_json["tabs"][index - 1]["order"],
-                        current_structure_type_json["tabs"][index]["order"],
-                    )
-                    # Swap positions in list
-                    (
-                        current_structure_type_json["tabs"][index],
-                        current_structure_type_json["tabs"][index - 1],
-                    ) = (
-                        current_structure_type_json["tabs"][index - 1],
-                        current_structure_type_json["tabs"][index],
-                    )
-                    # should be create in order and stay in order
-                    # # Optional: renumber all orders to keep sequential (0,1,2...)
-                    # for i, tabs in enumerate(tabs):
-                    # tabs['order'] = i
-                except ValueError:
-                    pass
-            elif action == "move_down":
-                index_str = request.form.get("tab_index")
-                try:
-                    index = int(index_str)
-                    # Swap order attributes
-                    (
-                        current_structure_type_json["tabs"][index]["order"],
-                        current_structure_type_json["tabs"][index + 1]["order"],
-                    ) = (
-                        current_structure_type_json["tabs"][index + 1]["order"],
-                        current_structure_type_json["tabs"][index]["order"],
-                    )
-                    # Swap positions in list
-                    (
-                        current_structure_type_json["tabs"][index],
-                        current_structure_type_json["tabs"][index + 1],
-                    ) = (
-                        current_structure_type_json["tabs"][index + 1],
-                        current_structure_type_json["tabs"][index],
-                    )
-                    # should be create in order and stay in order
-                    # # Optional: renumber all orders to keep sequential (0,1,2...)
-                    # for i, tabs in enumerate(tabs):
-                    # tabs['order'] = i
-                except ValueError:
-                    pass
-
-            # write updated tab information to db
-            db_document = config_collection().update_one(
-                {"_id": ObjectId(id)},
-                {"$set": {"tabs": current_structure_type_json["tabs"]}},
-            )
-            document_id = id if db_document.matched_count == 1 else None
-        # redirect if document id changed
-        if document_id != id:
-            return redirect(url_for(f"ims.{structure_type_bp.name}.edit", id=document_id))
+        config_collection().update_one(
+            {"_id": ObjectId(id)}, {"$set": {"name": name, "descriptor": descriptor}}
+        )
+        return redirect(
+            url_for(f"ims.{structure_type_bp.name}.edit", id=id, _anchor="name_section")
+        )
 
     return render_template(
         f"{structure_type_bp.name}/edit.html",
         current_structure_type_json=current_structure_type_json,
-        metadata_type_switch=metadata_type_switch,
+        metadata_type_switch=METADATA_TYPE_SWITCH,
         id=id,
     )
