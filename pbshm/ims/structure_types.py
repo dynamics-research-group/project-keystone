@@ -87,19 +87,19 @@ def _zone_add(doc, form):
         doc["zones"].append(new_zone)
 
 
-@structure_type_bp.route("/edit/<id>/zones", methods=["POST"])
+@structure_type_bp.route("/<id>/zones", methods=["POST"])
 @authenticate_request("ims-structure-types-edit")
 def zone_add(id):
     return _mutate_and_redirect(id, "zones", lambda doc: _zone_add(doc, request.form))
 
 
-@structure_type_bp.route("/edit/<id>/zones/<int:index>/remove", methods=["POST"])
+@structure_type_bp.route("/<id>/zones/<int:index>/remove", methods=["POST"])
 @authenticate_request("ims-structure-types-edit")
 def zone_remove(id, index):
     return _mutate_and_redirect(id, "zones", lambda doc: _remove_at(doc["zones"], index))
 
 
-@structure_type_bp.route("/edit/<id>/zones/clear", methods=["POST"])
+@structure_type_bp.route("/<id>/zones/clear", methods=["POST"])
 @authenticate_request("ims-structure-types-edit")
 def zone_clear(id):
     return _mutate_and_redirect(id, "zones", lambda doc: doc["zones"].clear())
@@ -116,19 +116,19 @@ def _subtype_add(doc, form):
         doc["sub_types"].append({"name": new_subtype_name, "descriptor": ""})
 
 
-@structure_type_bp.route("/edit/<id>/subtypes", methods=["POST"])
+@structure_type_bp.route("/<id>/subtypes", methods=["POST"])
 @authenticate_request("ims-structure-types-edit")
 def subtype_add(id):
     return _mutate_and_redirect(id, "sub_types", lambda doc: _subtype_add(doc, request.form))
 
 
-@structure_type_bp.route("/edit/<id>/subtypes/<int:index>/remove", methods=["POST"])
+@structure_type_bp.route("/<id>/subtypes/<int:index>/remove", methods=["POST"])
 @authenticate_request("ims-structure-types-edit")
 def subtype_remove(id, index):
     return _mutate_and_redirect(id, "sub_types", lambda doc: _remove_at(doc["sub_types"], index))
 
 
-@structure_type_bp.route("/edit/<id>/subtypes/clear", methods=["POST"])
+@structure_type_bp.route("/<id>/subtypes/clear", methods=["POST"])
 @authenticate_request("ims-structure-types-edit")
 def subtype_clear(id):
     return _mutate_and_redirect(id, "sub_types", lambda doc: doc["sub_types"].clear())
@@ -182,25 +182,25 @@ def _metadata_dropdown_value_add(doc, index, form):
         metadata["values"].append({"key": new_key, "label": new_label})
 
 
-@structure_type_bp.route("/edit/<id>/metadata", methods=["POST"])
+@structure_type_bp.route("/<id>/metadata", methods=["POST"])
 @authenticate_request("ims-structure-types-edit")
 def metadata_add(id):
     return _mutate_and_redirect(id, "metadata", lambda doc: _metadata_add(doc, request.form))
 
 
-@structure_type_bp.route("/edit/<id>/metadata/<int:index>/remove", methods=["POST"])
+@structure_type_bp.route("/<id>/metadata/<int:index>/remove", methods=["POST"])
 @authenticate_request("ims-structure-types-edit")
 def metadata_remove(id, index):
     return _mutate_and_redirect(id, "metadata", lambda doc: _remove_at(doc["metadata"], index))
 
 
-@structure_type_bp.route("/edit/<id>/metadata/clear", methods=["POST"])
+@structure_type_bp.route("/<id>/metadata/clear", methods=["POST"])
 @authenticate_request("ims-structure-types-edit")
 def metadata_clear(id):
     return _mutate_and_redirect(id, "metadata", lambda doc: doc["metadata"].clear())
 
 
-@structure_type_bp.route("/edit/<id>/metadata/<int:index>", methods=["POST"])
+@structure_type_bp.route("/<id>/metadata/<int:index>", methods=["POST"])
 @authenticate_request("ims-structure-types-edit")
 def metadata_update(id, index):
     return _mutate_and_redirect(
@@ -208,7 +208,7 @@ def metadata_update(id, index):
     )
 
 
-@structure_type_bp.route("/edit/<id>/metadata/<int:index>/values", methods=["POST"])
+@structure_type_bp.route("/<id>/metadata/<int:index>/values", methods=["POST"])
 @authenticate_request("ims-structure-types-edit")
 def metadata_value_add(id, index):
     return _mutate_and_redirect(
@@ -217,7 +217,7 @@ def metadata_value_add(id, index):
 
 
 @structure_type_bp.route(
-    "/edit/<id>/metadata/<int:index>/values/<int:value_index>/remove", methods=["POST"]
+    "/<id>/metadata/<int:index>/values/<int:value_index>/remove", methods=["POST"]
 )
 @authenticate_request("ims-structure-types-edit")
 def metadata_value_remove(id, index, value_index):
@@ -277,13 +277,13 @@ def _move_tab(doc, index, offset):
         _renumber_tabs(tabs)
 
 
-@structure_type_bp.route("/edit/<id>/tabs", methods=["POST"])
+@structure_type_bp.route("/<id>/tabs", methods=["POST"])
 @authenticate_request("ims-structure-types-edit")
 def tab_add(id):
     return _mutate_and_redirect(id, "tabs", lambda doc: _tab_add(doc, request.form))
 
 
-@structure_type_bp.route("/edit/<id>/tabs/<int:index>/remove", methods=["POST"])
+@structure_type_bp.route("/<id>/tabs/<int:index>/remove", methods=["POST"])
 @authenticate_request("ims-structure-types-edit")
 def tab_remove(id, index):
     def mutate(doc):
@@ -293,31 +293,31 @@ def tab_remove(id, index):
     return _mutate_and_redirect(id, "tabs", mutate)
 
 
-@structure_type_bp.route("/edit/<id>/tabs/clear", methods=["POST"])
+@structure_type_bp.route("/<id>/tabs/clear", methods=["POST"])
 @authenticate_request("ims-structure-types-edit")
 def tab_clear(id):
     return _mutate_and_redirect(id, "tabs", lambda doc: doc["tabs"].clear())
 
 
-@structure_type_bp.route("/edit/<id>/tabs/<int:index>", methods=["POST"])
+@structure_type_bp.route("/<id>/tabs/<int:index>", methods=["POST"])
 @authenticate_request("ims-structure-types-edit")
 def tab_update(id, index):
     return _mutate_and_redirect(id, "tabs", lambda doc: _tab_update(doc, index, request.form))
 
 
-@structure_type_bp.route("/edit/<id>/tabs/<int:index>/move-up", methods=["POST"])
+@structure_type_bp.route("/<id>/tabs/<int:index>/move-up", methods=["POST"])
 @authenticate_request("ims-structure-types-edit")
 def tab_move_up(id, index):
     return _mutate_and_redirect(id, "tabs", lambda doc: _move_tab(doc, index, -1))
 
 
-@structure_type_bp.route("/edit/<id>/tabs/<int:index>/move-down", methods=["POST"])
+@structure_type_bp.route("/<id>/tabs/<int:index>/move-down", methods=["POST"])
 @authenticate_request("ims-structure-types-edit")
 def tab_move_down(id, index):
     return _mutate_and_redirect(id, "tabs", lambda doc: _move_tab(doc, index, 1))
 
 
-@structure_type_bp.route("/edit/<id>/tabs/<int:index>/metadata", methods=["POST"])
+@structure_type_bp.route("/<id>/tabs/<int:index>/metadata", methods=["POST"])
 @authenticate_request("ims-structure-types-edit")
 def tab_metadata_add(id, index):
     return _mutate_and_redirect(
@@ -326,7 +326,7 @@ def tab_metadata_add(id, index):
 
 
 @structure_type_bp.route(
-    "/edit/<id>/tabs/<int:index>/metadata/<int:value_index>/remove", methods=["POST"]
+    "/<id>/tabs/<int:index>/metadata/<int:value_index>/remove", methods=["POST"]
 )
 @authenticate_request("ims-structure-types-edit")
 def tab_metadata_remove(id, index, value_index):
@@ -381,7 +381,7 @@ def catalogue():
 
 
 @structure_type_bp.route("/edit/", defaults={"id": None}, methods=["GET", "POST"])
-@structure_type_bp.route("/edit/<id>", methods=["GET", "POST"])
+@structure_type_bp.route("/<id>/edit", methods=["GET", "POST"])
 @authenticate_request("ims-structure-types-edit")
 def edit(id):
     """Return a Flask template to a Edit page for Structure types, given the id of the structure
