@@ -339,7 +339,7 @@ def tab_metadata_remove(id, index, value_index):
 # Catalogue & top-level edit (descriptor/name + page render)
 # ---------------------------------------------------------------------------
 
-@structure_type_bp.route("/catalog", methods=["GET", "POST"])
+@structure_type_bp.route("/catalog")
 @authenticate_request("ims-structure-types-catalog")
 def catalogue():
     """Return a Flask template to a List page for Structure types in the database.
@@ -355,17 +355,6 @@ def catalogue():
         str: the rendered HTML context for the list structures types page
 
     """
-    # note perform last button click before checking updated list
-    if request.method == "POST":
-        action = request.form.get("action")
-        if action == "add":
-            new_name = request.form.get("new_name", "").strip()
-            if new_name:
-                _create_structure_type(new_name)
-        elif action == "remove":
-            id = request.form.get("struct_type_id")
-            config_collection().delete_one({"_id": ObjectId(id)})
-
     # get the list of structure types from database to pass to page
     data = []
     for structure in config_collection().aggregate(
@@ -437,3 +426,12 @@ def edit(id):
         metadata_type_switch=METADATA_TYPE_SWITCH,
         id=id,
     )
+
+@structure_type_bp.route("/<id>/remove", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def remove(id):
+    if id and len(id) > 0:
+        config_collection().delete_one({"_id": ObjectId(id)})
+        return redirect(
+            url_for(f"ims.{structure_type_bp.name}.catalogue")
+        )

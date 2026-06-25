@@ -5,34 +5,9 @@
 {% endblock %}
 {% block title %}Structure Types Catalogue{% endblock %}
 {% block title_call_to_action %}
-
 	<a href="{{ url_for('ims.structure_types.edit') }}" class="btn btn-info btn-sm edit-btn">
 		Add
 	</a>
-
-
-	<!-- Add new tab form -->
-	<!-- <form method="POST" action="{{ url_for('ims.structure_types.catalogue') }}" class="mb-4"> -->
-
-		<!-- Input fields -->
-		
-		<!-- <div class="input-group mb-3">
-		
-			<input type="text" class="form-control" 
-				name="new_name" required placeholder="Enter new Structure type name..." 
-				aria-label="Enter new Structure type name..." aria-describedby="button-addon2">
-			
-			<div class="input-group-append">
-				<button class="btn btn-outline-secondary" type="submit" id="button-addon2">
-					Add New Structure Type
-				</button>
-			</div>
-		</div>
-
-		
-		<input type="hidden" name="action" value="add">
-		
-	</form> -->
 {% endblock %}
 {% block content %}
 
@@ -86,24 +61,15 @@
 					<span class="badge bg-light text-dark">{{ zone }}</span>{% if not loop.last %}, {% endif %}
 				{% endfor %}
 			</td>
-			<td>	
-							
-				<form method="POST" action="{{ url_for('ims.structure_types.catalogue') }}" class="d-inline">
-
-					<input type="hidden" name="struct_type_id" value="{{ entity['id'] }}">
-					<input type="hidden" name="action" value="remove">
-					
-					<button type="submit" 
-							class="btn btn-danger btn-sm"
-							onclick="return confirm('Remove this Structure Type?')">
+			<td>
+				<form method="POST" action="{{ url_for('ims.structure_types.remove', id=entity['id']) }}" class="d-inline">
+					<button type="submit" class="btn btn-danger btn-sm"
+						onclick="return confirm('Remove this Structure Type?')">
 						<i class="bi bi-trash3"></i>
 					</button>
 				</form>
-
 			</td>
-
 		</tr>
-
 		{% endfor %}
     </tbody>
 </table>
