@@ -12,29 +12,28 @@
 {% endblock %}
 {% block title_call_to_action %}
 
-<!-- <a href="{{ url_for('ims.structure_types.edit') }}" class="btn btn-info btn-sm edit-btn">
-		Add
-	</a> -->
-
-
 {% endblock %}
 {% block content %}
 
-<!-- Add new structure form -->
-<form method="POST" action="{{ url_for('ims.structures.catalogue', structure_type_id=struct_type_id) }}" class="mb-4">
-
-	<div class="input-group mb-3">
-		<input type="text" class="form-control" name="new_name" required placeholder="Enter new Structure name..."
-			aria-label="Enter new Structure name..." aria-describedby="button-addon2">
-
+<form method="GET" action="{{ url_for('ims.structures.edit') }}" class="mb-4">
+	{% if struct_type_id %}
+	<div class="w-25">
+		<input type="hidden" name="structure_type_id" value="{{ struct_type_id }}">
+	{% else %}
+	<div class="input-group w-25">
+		<select class="form-control" name="structure_type_id">
+			{% for available_type in available_structure_types %}
+			<option value="{{ available_type['id'] }}">{{ available_type['name'] }}</option>
+			{% endfor %}
+		</select>
+	{% endif %}
 		<div class="input-group-append">
-			<button class="btn btn-outline-secondary" type="submit" id="button-addon2">
+			<button class="btn btn-outline-secondary" type="submit">
+				<i class="bi bi-plus-lg"></i>
 				Add
 			</button>
 		</div>
 	</div>
-
-	<input type="hidden" name="action" value="add">
 </form>
 
 <table class="table table-hover table-sm">
@@ -62,25 +61,14 @@
 		<tr>
 			<td>
 				<!-- view -->
-				{% if struct_type_id %}
-					<a href="{{ url_for('ims.structures.view',structure_type_id=struct_type_id, structure_id=entity['id']) }}"
+				<a href="{{ url_for('ims.structures.view', id=entity['id']) }}"
 					class=" btn btn-secondary btn-sm">
-				{% else %}
-					<a href="{{ url_for('ims.structures.view', structure_id=entity['id']) }}"
-					class=" btn btn-secondary btn-sm">
-				{% endif %}
 					<i class="bi bi-view-list"></i>
 				</a>
 			</td>
 			<td>
 				<!-- name / edit -->
-				{% if struct_type_id %}
-					<a class="text-reset"
-					href="{{ url_for('ims.structures.edit',structure_type_id=struct_type_id, structure_id=entity['id']) }}">
-				{% else %}
-					<a class="text-reset"
-					href="{{ url_for('ims.structures.edit', structure_id=entity['id']) }}">
-				{% endif %}
+				<a class="text-reset" href="{{ url_for('ims.structures.edit', id=entity['id']) }}">
 				{{ entity["asset"]["name"] }}
 				</a>
 			</td>
@@ -106,18 +94,8 @@
 			</td>
 			<td>
 				<!-- remove form -->
-				{% if struct_type_id %}
-					<form method="POST"
-						action="{{ url_for('ims.structures.catalogue', structure_type_id=struct_type_id) }}"
-						class="d-inline">
-				{% else %}
-					<form method="POST"
-					action="{{ url_for('ims.structures.catalogue') }}"
+				<form method="POST" action="{{ url_for('ims.structures.structure_remove', id=entity['id']) }}"
 					class="d-inline">
-				{% endif %}
-					<input type="hidden" name="struct_id" value="{{ entity['id'] }}">
-					<input type="hidden" name="action" value="remove">
-
 					<button type="submit" class="btn btn-danger btn-sm"
 						onclick="return confirm('Remove this Structure?')">
 						<i class="bi bi-trash3"></i>

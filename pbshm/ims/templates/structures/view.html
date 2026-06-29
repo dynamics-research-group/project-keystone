@@ -203,6 +203,7 @@ Generic Type
 							{% for tab_metadata_key in tab["metadata"] %}
 							<tr>
 								{% set metadata_detail = structure_type_data["metadata"] | selectattr("key", "equalto", tab_metadata_key) | first %}
+								{% set metadata_values = metadata_detail["values"] %}
 								<td>
 									<p>
 										{{ metadata_detail["label"] }} 
@@ -224,8 +225,11 @@ Generic Type
                                     <!-- data -->
 									<!-- {{ structure_data["metadata"][tab_metadata_key] }} -->
 
-									{% set metadata_values_has_values = metadata_values is defined and metadata_values is iterable and metadata_values | length > 2 %}
-										
+									{% set metadata_values_has_values = metadata_values is defined and metadata_values is iterable and metadata_values | length >= 3 %}
+									{% if metadata_values_has_values %}
+									{% set numeric_unit = (metadata_values | selectattr("key", "equalto", "unit") | map(attribute="value") | first) %}
+									{% endif %}
+
 									{% if metadata_detail["type"] == "bool" %}
 										{% if structure_data["metadata"][tab_metadata_key] == False %}
 											<span class="form-control">No</span>
@@ -247,8 +251,8 @@ Generic Type
 											{% if metadata_detail["type"] == "numeric" %}
 												<span class="input-group-text">
 													<!-- add the units -->
-													{% if metadata_values is defined and metadata_values is iterable and metadata_values | length > 2 %}
-														{{ metadata_values[2] }}
+													{% if metadata_values_has_values %}
+														{{ numeric_unit }}
 													{% else %}
 														No Units
 													{% endif %}

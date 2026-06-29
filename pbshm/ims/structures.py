@@ -1,5 +1,5 @@
 from bson import ObjectId
-from flask import Blueprint, request, render_template
+from flask import Blueprint, request, redirect, render_template, url_for, abort
 
 from pbshm.authentication import authenticate_request
 
@@ -14,136 +14,233 @@ structure_bp = Blueprint(
 )
 
 
-def default_document(structure_type):
-    """
-    Returns an empty structure json data given the structure type json and ObjectID
+# ---------------------------------------------------------------------------
+# Helpers shared across every sub-resource (segments, elements, metadata)
+# ---------------------------------------------------------------------------
 
-    Args:
-        structure_type: The json object describing the structure type to be used template for
-        this structure
-        id: Mongodb object id string for the structure type
-
-    Return:
-        json: The empty structure json
-
-    """
-    new_structure = {
-        # "structure_type": structure_type_id, # currently used a linking unique key
-        "asset": {
-            "tag": None,
-            "name": None,
-            "owner": None,
-            "manager": None,
-            "zone": None,
-        },
-        "models": {},
-        "type": {"name": structure_type["name"], "type": {"name": None}},
-        "metadata": {},
-        "segments": [],
-        "enabled": True,
-    }
-    metadata_dict = {}
-    for metadata in structure_type["metadata"]:
-        if metadata["type"] == "field":
-            metadata_dict[metadata["key"]] = ""
-        elif metadata["type"] == "numeric":
-            if len(metadata["values"]) > 1:
-                metadata_dict[metadata["key"]] = metadata["values"][
-                    0
-                ]  # zero index is minimum value
-            else:
-                metadata_dict[metadata["key"]] = None
-        elif metadata["type"] == "dropdown":
-            if len(metadata["values"]) > 1:
-                metadata_dict[metadata["key"]] = metadata["values"][
-                    0
-                ]  # zero index first value
-            else:
-                metadata_dict[metadata["key"]] = None
-        elif metadata["type"] == "bool":
-            metadata_dict[metadata["key"]] = False
-        elif metadata["type"] == "multiline":
-            metadata_dict[metadata["key"]] = ""
-        elif metadata["type"] == "date":
-            metadata_dict[metadata["key"]] = None
-        elif metadata["type"] == "checkboxes":
-            metadata_dict[metadata["key"]] = []
-        # end of metadata type switch
-    new_structure["metadata"] = metadata_dict
-    return new_structure
+def _create_structure(structure_type_name, tag, name, owner, manager, zone, enabled, ):
+    result = structure_asset_collection().insert_one(
+        {
+            "asset": {"tag": tag, "name": name, "owner": owner, "manager": manager, "zone": zone},
+            "type": {"name": structure_type_name, "type": {"name": None}},
+            "metadata": {},
+            "segments": [],
+            "enabled": enabled,
+        }
+    )
+    return result.inserted_id
 
 
-@structure_bp.route("/catalog/<structure_type_id>", methods=["GET", "POST"])
-@structure_bp.route("/catalog/", methods=["GET", "POST"])
-@authenticate_request("ims-structures-catalog")
-def catalogue(structure_type_id=None):
-    """Return a Flask template to a catalogue/list page for individual Structures in the database.
+def _load_structure_type_or_404(structure_type_id):
+    """Loads a full structure type document by id, aborting with 404 if it doesn't exist."""
+    structure_type = next(
+        config_collection().aggregate(
+            [{"$match": {"_id": ObjectId(structure_type_id)}}, {"$limit": 1}]
+        ),
+        None,
+    )
+    if structure_type is None:
+        abort(404)
+    structure_type["id"] = structure_type["_id"]
+    return structure_type
 
-    The function allow for interactions with the given set of structures, given the ID of their
-     type.
 
-    This includes:
-        -adding a new structure
-        -removing an existing structure
+def _load_structure_or_404(id):
+    """Loads a structure document by id, aborting with 404 if it doesn't exist."""
+    structure = next(
+        structure_asset_collection().aggregate(
+            [{"$match": {"_id": ObjectId(id)}}, {"$limit": 1}]
+        ),
+        None,
+    )
+    if structure is None:
+        abort(404)
+    structure["id"] = structure["_id"]
+    return structure
 
-    Args:
-        id (MongoDB objectID string): The ID string of the structure type which links all similar
-                                        structures
 
-    Return:
-        str: the rendered HTML context for the view structures page
+def _load_structure_type_for(structure):
+    """Loads the full structure type document a structure is linked to, aborting with 404."""
+    structure_type = next(
+        config_collection().aggregate(
+            [{"$match": {"name": structure["type"]["name"]}}, {"$limit": 1}]
+        ),
+        None,
+    )
+    if structure_type is None:
+        abort(404)
+    return structure_type
 
-    """
-    if structure_type_id is not None:
-        structure_type = next(
-            config_collection().aggregate(
-                [
-                    {"$match": {"_id": ObjectId(structure_type_id)}},
-                    {
-                        "$project": {
-                            "_id": 0,
-                            "id": "$_id",
-                            "name": 1,
-                            "metadata": 1,
-                            "type.name": 1,
-                        }
-                    },
-                    {"$limit": 1},
-                ]
-            ),
-            None,
+
+def _resource_at(doc, resource, index):
+    """Bounds-checked doc[resource][index]; aborts 404 if index is out of range."""
+    if not (0 <= index < len(doc[resource])):
+        abort(404)
+    return doc[resource][index]
+
+
+def _remove_at(items, index):
+    """Bounds-checked removal of items[index]; aborts 404 if index is out of range."""
+    if not (0 <= index < len(items)):
+        abort(404)
+    items.pop(index)
+
+
+def _mutate_and_redirect(id, field_name, anchor, mutate):
+    """Loads the structure, applies mutate(structure), persists structure[field_name],
+    redirects back to the given pane anchor on the edit page."""
+    structure = _load_structure_or_404(id)
+    mutate(structure)
+    structure_asset_collection().update_one(
+        {"_id": ObjectId(id)}, {"$set": {field_name: structure[field_name]}}
+    )
+    return redirect(
+        url_for(f"ims.{structure_bp.name}.edit", id=id, _anchor=anchor)
+    )
+
+
+# ---------------------------------------------------------------------------
+# Metadata
+# ---------------------------------------------------------------------------
+
+def _update_metadata_field(structure, field, form):
+    """Updates structure["metadata"][field["key"]] from form, if that field's tab was submitted."""
+    key = field["key"]
+    if field["type"] == "checkboxes":
+        # Unchecked checkboxes submit nothing, so a hidden "{key}-present" marker tells us
+        # whether this field's tab was actually submitted (vs. simply not present in the form).
+        if f"{key}-present" not in form:
+            return
+        structure["metadata"][key] = [
+            option for option in field.get("values", []) if form.get(f"{key}-{option}")
+        ]
+        return
+    if key not in form:
+        return
+    if field["type"] == "numeric":
+        value = form.get(key, "").strip()
+        try:
+            structure["metadata"][key] = float(value) if value else None
+        except ValueError:
+            pass
+    elif field["type"] == "bool":
+        structure["metadata"][key] = form.get(key) == "True"
+    else:
+        # field, dropdown, multiline, date all submit a plain string value
+        structure["metadata"][key] = form.get(key)
+
+
+def _metadata_update(structure, structure_type, form):
+    for field in structure_type["metadata"]:
+        _update_metadata_field(structure, field, form)
+
+
+@structure_bp.route("/<id>/metadata", methods=["POST"])
+@authenticate_request("ims-structures-edit")
+def metadata_update(id):
+    structure = _load_structure_or_404(id)
+    structure_type = _load_structure_type_for(structure)
+    _metadata_update(structure, structure_type, request.form)
+    structure_asset_collection().update_one(
+        {"_id": ObjectId(id)}, {"$set": {"metadata": structure["metadata"]}}
+    )
+    anchor = request.form.get("redirect_anchor", "overview-pane")
+    return redirect(
+        url_for(f"ims.{structure_bp.name}.edit", id=id, _anchor=anchor)
+    )
+
+
+# ---------------------------------------------------------------------------
+# Segments
+# ---------------------------------------------------------------------------
+
+def _segment_add(structure, form):
+    name = form.get("segment_name", "").strip()
+    if name:
+        structure["segments"].append(
+            {"name": name, "elements": [], "critical": form.get("segment_critical") == "critical"}
         )
 
-        if structure_type is None:
-            return "Error: Structure type not found", 404
 
-    if request.method == "POST":
-        action = request.form.get("action")
-        if action == "add":
-            new_name = request.form.get("new_name", "").strip()
+def _segment_update(structure, index, form):
+    segment = _resource_at(structure, "segments", index)
+    segment["name"] = form.get("segment_name_update", "").strip()
+    segment["critical"] = form.get("segment_critical_modal") == "critical"
 
-            # create empty structure based on structure type
-            new_empty_structure = default_document(structure_type)
-            new_empty_structure["asset"]["name"] = new_name
-            # add the structure type to
-            structure_asset_collection().insert_one(new_empty_structure)
-        elif action == "remove":
-            struct_id = request.form.get("struct_id")
-            structure_asset_collection().delete_one({"_id": ObjectId(struct_id)})
-    # having performed any updates, we now check the updated list
+
+def _segment_element_add(structure, index, form):
+    segment = _resource_at(structure, "segments", index)
+    new_element = form.get("new_element_name", "").strip()
+    if new_element:
+        segment["elements"].append(new_element)
+
+
+@structure_bp.route("/<id>/segments", methods=["POST"])
+@authenticate_request("ims-structures-edit")
+def segment_add(id):
+    return _mutate_and_redirect(
+        id, "segments", "overview-pane", lambda doc: _segment_add(doc, request.form)
+    )
+
+
+@structure_bp.route("/<id>/segments/<int:index>/remove", methods=["POST"])
+@authenticate_request("ims-structures-edit")
+def segment_remove(id, index):
+    return _mutate_and_redirect(
+        id, "segments", "overview-pane", lambda doc: _remove_at(doc["segments"], index)
+    )
+
+
+@structure_bp.route("/<id>/segments/<int:index>", methods=["POST"])
+@authenticate_request("ims-structures-edit")
+def segment_update(id, index):
+    return _mutate_and_redirect(
+        id,
+        "segments",
+        "overview-pane",
+        lambda doc: _segment_update(doc, index, request.form),
+    )
+
+
+@structure_bp.route("/<id>/segments/<int:index>/elements", methods=["POST"])
+@authenticate_request("ims-structures-edit")
+def segment_element_add(id, index):
+    return _mutate_and_redirect(
+        id,
+        "segments",
+        "overview-pane",
+        lambda doc: _segment_element_add(doc, index, request.form),
+    )
+
+
+@structure_bp.route(
+    "/<id>/segments/<int:index>/elements/<int:value_index>/remove", methods=["POST"]
+)
+@authenticate_request("ims-structures-edit")
+def segment_element_remove(id, index, value_index):
+    return _mutate_and_redirect(
+        id,
+        "segments",
+        "overview-pane",
+        lambda doc: _remove_at(_resource_at(doc, "segments", index)["elements"], value_index),
+    )
+
+
+# ---------------------------------------------------------------------------
+# Catalogue, structure add/remove, view & edit (overview)
+# ---------------------------------------------------------------------------
+
+@structure_bp.route("/catalog/<structure_type_id>")
+@structure_bp.route("/catalog/")
+@authenticate_request("ims-structures-catalog")
+def catalogue(structure_type_id=None):
+    """Returns the catalogue/list page for structures, optionally scoped to a structure type."""
+    structure_type = (
+        _load_structure_type_or_404(structure_type_id) if structure_type_id else None
+    )
+    match_dict = {"type.name": structure_type["name"]} if structure_type else {}
+
     data = []
-
-    # print(structure_type)
-
-    if structure_type_id is None:
-        match_dict = {}
-        structure_type = None
-    else:
-        match_dict = {
-            # "structure_type": structure_type_id
-            "type.name": structure_type["name"]
-        }
-
     for structure in structure_asset_collection().aggregate(
         [
             {"$match": match_dict},
@@ -152,11 +249,9 @@ def catalogue(structure_type_id=None):
                     "_id": 0,
                     "id": "$_id",
                     "name": 1,
-                    # "descriptor": 1,
                     "type.name": 1,
                     "type.type.name": 1,
                     "asset": 1,
-                    # "model_count": {"$size": "$models.key"},
                     "segments_count": {"$size": "$segments"},
                     "enabled": 1,
                 }
@@ -166,54 +261,39 @@ def catalogue(structure_type_id=None):
     ):
         data.append(structure)
 
+    available_structure_types = None
+    if structure_type is None:
+        available_structure_types = list(
+            config_collection().aggregate(
+                [
+                    {"$match": {"type": "structure"}},
+                    {"$project": {"_id": 0, "id": "$_id", "name": 1}},
+                    {"$sort": {"name": 1}},
+                ]
+            )
+        )
+
     return render_template(
         f"{structure_bp.name}/catalogue.html",
         data=data,
         structure_type=structure_type,
-        struct_type_id=structure_type_id,  # if None will make generic catalog of all structures
+        struct_type_id=structure_type_id,
+        available_structure_types=available_structure_types,
     )
 
 
-@structure_bp.route("/view/<structure_type_id>/<structure_id>", methods=["GET", "POST"])
-@structure_bp.route("/view/<structure_id>", methods=["GET", "POST"])
+@structure_bp.route("/<id>/remove", methods=["POST"])
+@authenticate_request("ims-structures-edit")
+def structure_remove(id):
+    structure_asset_collection().delete_one({"_id": ObjectId(id)})
+    return redirect(url_for(f"ims.{structure_bp.name}.catalogue"))
+
+
+@structure_bp.route("/<id>")
 @authenticate_request("ims-structures-view")
-def view(structure_id, structure_type_id=None):
-    """Return a Flask template to a View page for an individual Structure in the database.
-
-    Args:
-        type_id (MongoDB objectID string): The ID string of the structure type which links
-        all similar structures
-
-    Return:
-        str: the rendered HTML context for the view structures page
-
-    """
-    # if request.method == 'POST':
-
-    # get the data from the individual structure first.
-    structure_data = next(
-        structure_asset_collection().aggregate(
-            [{"$match": {"_id": ObjectId(structure_id)}}, {"$limit": 1}]
-        ),
-        None,
-    )
-
-    # get the data from the structure type.
-    structure_type_data = next(
-        config_collection().aggregate(
-            [
-                {
-                    "$match": {
-                        # "_id": ObjectId(structure_type_id)
-                        "name": structure_data["type"]["name"]
-                    }
-                },
-                {"$limit": 1},
-            ]
-        ),
-        None,
-    )
-
+def view(id):
+    structure_data = _load_structure_or_404(id)
+    structure_type_data = _load_structure_type_for(structure_data)
     return render_template(
         f"{structure_bp.name}/view.html",
         structure_data=structure_data,
@@ -221,188 +301,64 @@ def view(structure_id, structure_type_id=None):
     )
 
 
-@structure_bp.route("/edit/<structure_type_id>/<structure_id>", methods=["GET", "POST"])
-@structure_bp.route("/edit/<structure_id>", methods=["GET", "POST"])
+@structure_bp.route("/edit/", defaults={"id": None}, methods=["GET", "POST"])
+@structure_bp.route("/<id>/edit", methods=["GET", "POST"])
 @authenticate_request("ims-structures-edit")
-def edit(structure_id, structure_type_id=None):
-    """Return a Flask template to a View page for an individual Structure in the database.
+def edit(id):
+    """Returns the Overview/segments/metadata editor for a structure.
 
-    Args:
-        type_id (MongoDB objectID string): The ID string of the structure type which links
-        all similar structures
-
-    Return:
-        str: the rendered HTML context for the view structures page
-
+    When id is None this is the "new structure" state: only the Overview tab is
+    usable (the template hides everything else until id is set), and its first
+    save creates the structure and redirects to its real edit URL.
     """
-    # note perform last button click before checking updated list
+
+    # ensure valid paramters
+    if id is None and not structure_type_id:
+        return redirect(url_for(f"ims.{structure_bp.name}.catalogue"))
+    elif id and len(id) > 0:
+        structure_data = _load_structure_or_404(id)
+        structure_type_data = _load_structure_type_for(structure_data)
+
     if request.method == "POST":
 
-        # most of the actions will require the current data to be loaded first, and when we use this function for
-        # creating a new structure, we will create a new empty structure based on the structure.
-        current_structure_data = next(
-            structure_asset_collection().aggregate(
-                [{"$match": {"_id": ObjectId(structure_id)}}, {"$limit": 1}]
-            ),
-            None,
-        )
+        # acquire inputs
+        tag = request.form.get("asset_tag")
+        name = request.form.get("asset_name")
+        owner = request.form.get("asset_owner")
+        manager = request.form.get("asset_manager")
+        zone = request.form.get("asset_zone")
+        enabled = request.form.get("structure_enabled") == "selected"
+        subtype_selected_option = request.form.get("subtype_selected_option")
 
-        action = request.form.get("action")
-        tab_sender = request.form.get("tab")
-        if action == "update":
-            if tab_sender == "overview":
-                current_structure_data["enabled"] = (
-                    request.form.get("structure_enabled") == "required"
-                )
-                for asset_attr in current_structure_data["asset"].keys():
-                    current_structure_data["asset"][asset_attr] = request.form.get(
-                        asset_attr
-                    )
-                subtype_selected_option = request.form.get("subtype_selected_option")
-                current_structure_data["type"]["type"]["name"] = subtype_selected_option
-
-            else:
-                # metadata tabs here, so need tab data from type
-                structure_type_data = next(
-                    config_collection().aggregate(
-                        [
-                            {"$match": {"name": current_structure_data["type"]["name"]}},
-                            {"$limit": 1},
-                        ]
-                    ),
-                    None,
-                )
-                for tab in structure_type_data["tabs"]:
-                    if tab_sender == "metadata-tab-"+tab['name'] and tab['type'] == 'metadata':
-                        for metadata_key in tab["metadata"]:
-                            metadata = next(
-                                (item for item in structure_type_data["metadata"] if item["key"] == metadata_key),
-                                None
-                            )
-                            if metadata["type"] == "field":
-                                current_structure_data["metadata"][metadata["key"]] = request.form.get(
-                                    metadata["key"]
-                                )
-                            elif metadata["type"] == "numeric":
-                                value = request.form.get(metadata["key"])
-                                if value:
-                                    current_structure_data["metadata"][metadata["key"]] = float(
-                                        value
-                                    )
-                                else:
-                                    current_structure_data["metadata"][metadata["key"]] = None
-                            elif metadata["type"] == "dropdown":
-                                current_structure_data["metadata"][metadata["key"]] = request.form.get(
-                                    metadata["key"]
-                                )
-                            elif metadata["type"] == "bool":
-                                current_structure_data["metadata"][metadata["key"]] = (
-                                    request.form.get(metadata["key"]) == "True"
-                                )
-                            elif metadata["type"] == "multiline":
-                                current_structure_data["metadata"][metadata["key"]] = request.form.get(
-                                    metadata["key"]
-                                )
-                            elif metadata["type"] == "date":
-                                current_structure_data["metadata"][metadata["key"]] = request.form.get(
-                                    metadata["key"]
-                                )
-                            elif metadata["type"] == "checkboxes":
-                                current_structure_data["metadata"][metadata["key"]] = []
-        elif action == "add_segment":
-            new_segment_name = request.form.get("segment_name")
-            critical_enabled = request.form.get("segment_critical") == "critical"
-            current_structure_data["segments"].append(
-                {
-                    "name": new_segment_name,
-                    "elements": [],
-                    "critical": critical_enabled,
-                }
+        # create
+        if id is None:
+            structure_type_id = request.values.get("structure_type_id")
+            structure_type_data = _load_structure_type_or_404(structure_type_id)
+            new_id = _create_structure(
+                structure_type_data["name"], tag, name, owner, manager, zone, enabled
             )
-        elif action == "remove_segment":
-            segment_index_to_remove = int(request.form.get("segment_index"))
-            current_structure_data["segments"].pop(segment_index_to_remove)
-        elif action == "update_segment":
-            segment_index = int(request.form.get("segments_index_update"))
-            segment_name = request.form.get("segment_name_update")
-            critical_enabled = request.form.get("segment_critical_modal") == "critical"
-            current_structure_data["segments"][segment_index]["name"] = segment_name
-            current_structure_data["segments"][segment_index][
-                "critical"
-            ] = critical_enabled
-        elif action == "add_element":
-            segment_index = int(request.form.get("segments_index"))
-            new_element_value = request.form.get("new_elenment_name")
-            current_structure_data["segments"][segment_index]["elements"].append(
-                new_element_value
+            return redirect(
+                url_for(f"ims.{structure_bp.name}.edit", id=new_id, _anchor="overview-pane")
             )
-        elif action == "remove_element":
-            segment_index = int(request.form.get("segmentdata_index"))
-            element_index = int(request.form.get("value_index"))
-            current_structure_data["segments"][segment_index]["elements"].pop(
-                element_index
-            )
-
-        # lastly update the current structure data in the database with the new changes
+        
+        # update
         structure_asset_collection().update_one(
-            {"_id": ObjectId(structure_id)}, {"$set": current_structure_data}
+            {"_id": ObjectId(id)},
+            {
+                "$set": {
+                    "asset": {"tag": tag, "name": name, "owner": owner, "manager": manager, "zone": zone},
+                    "type.type": {"name": None if subtype_selected_option in (None, "None") else subtype_selected_option},
+                    "enabled": structure_data["enabled"]
+                }
+            },
         )
-
-    #######################
-    # get the data from the individual structure first
-    structure_data = next(
-        structure_asset_collection().aggregate(
-            [
-                {"$match": {"_id": ObjectId(structure_id)}},
-                {
-                    "$project": {
-                        "_id": 0,
-                        "id": "$_id",
-                        "name": 1,
-                        "asset": 1,
-                        "metadata": 1,
-                        "type.name": 1,
-                        "type.type.name": 1,
-                        "segments": 1,
-                        "enabled": 1,
-                    }
-                },
-                {"$limit": 1},
-            ]
-        ),
-        None,
-    )
-    # get the data from the structure type. updated
-    structure_type_data = next(
-        config_collection().aggregate(
-            [
-                {
-                    "$match": {
-                        # "_id": ObjectId(structure_type_id)
-                        "name": structure_data["type"]["name"]
-                    }
-                },
-                {
-                    "$project": {
-                        "_id": 0,
-                        "id": "$_id",
-                        "name": 1,
-                        "zones": 1,
-                        "sub_types": 1,
-                        "metadata": 1,
-                        "tabs": 1,
-                    }
-                },
-                {"$limit": 1},
-            ]
-        ),
-        None,
-    )
-
-    #######################
+        return redirect(
+            url_for(f"ims.{structure_bp.name}.edit", id=id, _anchor="overview-pane")
+        )
 
     return render_template(
         f"{structure_bp.name}/edit.html",
         structure_data=structure_data,
         structure_type_data=structure_type_data,
+        id=id,
     )
