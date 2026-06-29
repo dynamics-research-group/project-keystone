@@ -2,8 +2,6 @@
 {% block header %}
 <!-- icons for up and down arrows and other elements -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 {% endblock %}
 {% block title %}Structure Data Editor - Type:{{ structure_type_data["name"] }}{% endblock %}
 {% block content %}
@@ -62,13 +60,11 @@
 
 						<div class="col-4">
 							<div class="input-group">
-								<div class="input-group-prepend">
-									<div class="input-group-text">
-										<input type="checkbox" value="required" id="flexCheckChecked"
-											name="structure_enabled" {% if structure_data["enabled"] %}checked{% endif
-											%}>
+								<div class="input-group-text">
+									<input type="checkbox" value="required" id="flexCheckChecked"
+										name="structure_enabled" {% if structure_data["enabled"] %}checked{% endif
+										%}>
 
-									</div>
 								</div>
 								<label class="form-control" for="flexCheckChecked">
 									Enabled?
@@ -79,9 +75,7 @@
 						<div class="col-4">
 
 							<div class="input-group">
-								<div class="input-group-prepend">
-									<span class="input-group-text">Type</span>
-								</div>
+								<span class="input-group-text">Type</span>
 								<div class="form-control">
 									{{ structure_data['type']["name"] }}
 								</div>
@@ -91,10 +85,8 @@
 						<div class="col-4">
 
 							<div class="input-group">
-								<div class="input-group-prepend">
-									<span class="input-group-text">Sub-type</span>
-								</div>
-								<select class="form-control" id="option" name="subtype_selected_option">
+								<span class="input-group-text">Sub-type</span>
+								<select class="form-select" id="option" name="subtype_selected_option">
 									<option value="None" {% if structure_data['type']['type']['name'] is none
 										%}selected{% endif %}>
 										None
@@ -129,7 +121,7 @@
 									</td>
 									<td>
 										{% if asset_attr == "zone" %}
-										<select class="form-control" name="asset_{{ asset_attr }}">
+										<select class="form-select" name="asset_{{ asset_attr }}">
 											{% for zone in structure_type_data["zones"] %}
 											<option value="{{ zone }}" {% if structure_data["asset"][asset_attr]==zone
 												%}selected{% endif %}>
@@ -159,17 +151,13 @@
 						<form method="POST" id="structure-segments-add-form"
 							action="{{ url_for('ims.structures.segment_add', id=id) }}">
 							<div class="input-group">
-								<div class="input-group-prepend">
-									<span class="input-group-text">Add segment</span>
-								</div>
+								<span class="input-group-text">Add segment</span>
 								<input type="text" class="form-control" name="segment_name"
 									placeholder="Segment name..." required autocomplete="off">
-								<div class="input-group-append">
-									<div class="input-group-text">
-										<input type="checkbox" value="critical" id="criticalCheckbox"
-											name="segment_critical" checked>
-										<label for="criticalCheckbox" class="mb-0 ms-1">Critical?</label>
-									</div>
+								<div class="input-group-text">
+									<input type="checkbox" value="critical" id="criticalCheckbox"
+										name="segment_critical" checked>
+									<label for="criticalCheckbox" class="mb-0 ms-1">Critical?</label>
 								</div>
 							</div>
 						</form>
@@ -214,7 +202,7 @@
 							<td>
 								{{ segment['critical'] }}
 							</td>
-							<td class="table-remove-column text-right">
+							<td class="table-remove-column text-end">
 								<form method="POST"
 									action="{{ url_for('ims.structures.segment_remove', id=id, index=loop.index0) }}"
 									class="d-inline">
@@ -311,7 +299,7 @@
 									{% endif %}
 
 									{% if metadata_detail["type"] == "dropdown" %}
-									<select class="form-control" name="{{ tab_metadata_key }}" {% if
+									<select class="form-select" name="{{ tab_metadata_key }}" {% if
 										metadata_detail["required"] %}required{% endif %}>
 										{% for metadata_option in metadata_values %}
 										<option value="{{ metadata_option['key'] }}" {% if
@@ -419,22 +407,17 @@
 				<div class="mb-4">
 					<form id="editForm_segments" method="post">
 						<div class="input-group">
-							<div class="input-group-prepend">
-								<label class="input-group-text">Name</label>
-							</div>
+							<label class="input-group-text">Name</label>
 							<input type="text" class="form-control" id="segment-name" name="segment_name_update">
-							<div class="input-group-append">
-								<!-- <label class="input-group-text" id="segment-critical" name="segment_critical"></label> -->
+							<!-- <label class="input-group-text" id="segment-critical" name="segment_critical"></label> -->
 
 
-								<div class="input-group-text">
-									<input type="checkbox" value="critical" id="segmentCriticalCheckbox"
-										name="segment_critical_modal">
-									<label for="segmentCriticalCheckbox" class="mb-0 ms-1">Critical?</label>
-								</div>
-
-
+							<div class="input-group-text">
+								<input type="checkbox" value="critical" id="segmentCriticalCheckbox"
+									name="segment_critical_modal">
+								<label for="segmentCriticalCheckbox" class="mb-0 ms-1">Critical?</label>
 							</div>
+
 						</div>
 					</form>
 				</div>
@@ -443,9 +426,7 @@
 					<div class="col">
 						<form method="POST" id="segment-add-element">
 							<div class="input-group">
-								<div class="input-group-prepend">
-									<span class="input-group-text">Add element</span>
-								</div>
+								<span class="input-group-text">Add element</span>
 								<input type="text" class="form-control" id="new_element_name" name="new_element_name"
 									placeholder="Element name..." required autocomplete="off">
 
@@ -473,7 +454,6 @@
 {% endblock %}
 {% block javascript %}
 <!-- Edit modals scripts -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script>
 	// Wait for the DOM to be fully loaded
 	document.addEventListener('DOMContentLoaded', function () {

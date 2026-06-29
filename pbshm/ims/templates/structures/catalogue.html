@@ -21,23 +21,21 @@
 		<input type="hidden" name="structure_type_id" value="{{ struct_type_id }}">
 	{% else %}
 	<div class="input-group w-25">
-		<select class="form-control" name="structure_type_id">
+		<select class="form-select" name="structure_type_id">
 			{% for available_type in available_structure_types %}
 			<option value="{{ available_type['id'] }}">{{ available_type['name'] }}</option>
 			{% endfor %}
 		</select>
 	{% endif %}
-		<div class="input-group-append">
-			<button class="btn btn-outline-secondary" type="submit">
-				<i class="bi bi-plus-lg"></i>
-				Add
-			</button>
-		</div>
+		<button class="btn btn-outline-secondary" type="submit">
+			<i class="bi bi-plus-lg"></i>
+			Add
+		</button>
 	</div>
 </form>
 
 <table class="table table-hover table-sm">
-	<thead class="thead-dark">
+	<thead class="table-dark">
 		<tr>
 			<td class="table-edit-column"><!-- view --></td>
 			<td class="table-edit-column">Name<!-- edit --></td>

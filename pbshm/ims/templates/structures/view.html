@@ -2,8 +2,6 @@
 {% block header %}
 	<!-- icons for up and down arrows and other elements -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 {% endblock %}
 {% block title %}Structure Data Viewer - 
 Name: 
@@ -69,10 +67,8 @@ Generic Type
 				<div class="row mb-4" id="enabled-type-section">
 					<div class="col-4">
 						<div class="input-group">
-							<div class="input-group-prepend">
-								<div class="input-group-text">
-									Enabled?
-								</div>
+							<div class="input-group-text">
+								Enabled?
 							</div>
 							<label class="form-control">
 								{{ structure_data["enabled"] }}
@@ -82,9 +78,7 @@ Generic Type
 					<div class="col-4">
 
 							<div class="input-group">
-								<div class="input-group-prepend">
-									<span class="input-group-text">Type</span>
-								</div>
+								<span class="input-group-text">Type</span>
 								<div class="form-control">
 									{{ structure_data['type']["name"] }}
 								</div>
@@ -92,9 +86,7 @@ Generic Type
 						</div>
 						<div class="col-4">
 							<div class="input-group">
-								<div class="input-group-prepend">
-									<span class="input-group-text">Sub-type</span>
-								</div>
+								<span class="input-group-text">Sub-type</span>
 								<div class="form-control">
 									{{ structure_data['type']['type']['name'] }}
 								</div>
@@ -157,7 +149,7 @@ Generic Type
 									<td>
 										{{ segment['critical'] }}
 									</td>
-									<td class="table-remove-column text-right">
+									<td class="table-remove-column text-end">
 										<!-- left blank for continuity with edit button in the function, -->
 										<!-- in edit page -->
 									</td>

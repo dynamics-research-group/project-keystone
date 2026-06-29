@@ -35,9 +35,7 @@
 			<div class="row">
 				<div class="col col-md-7 mb-2 mb-md-0">
 					<div class="input-group">
-						<div class="input-group-prepend">
-							<span class="input-group-text">Name</span>
-						</div>
+						<span class="input-group-text">Name</span>
 						<input type="text" id="name" name="name" placeholder="Name" required class="form-control"
 							value="{{ current_structure_type_json['name'] if current_structure_type_json else '' }}">
 					</div>
@@ -47,9 +45,7 @@
 
 				<div class="col col-md-5">
 					<div class="input-group">
-						<div class="input-group-prepend">
-							<span class="input-group-text">Descriptor</span>
-						</div>
+						<span class="input-group-text">Descriptor</span>
 						<input type="number" id="descriptor" name="descriptor" required class="form-control"
 							value="{{ current_structure_type_json['descriptor'] if current_structure_type_json else '' }}">
 					</div>
@@ -71,12 +67,10 @@
 					<div class="input-group">
 						<input type="text" name="new_subtype" required autocomplete="off" class="form-control"
 							placeholder="Enter Sub-Type name...">
-						<div class="input-group-append">
-							<button type="submit" class="btn btn-success">
-								<i class="bi bi-plus-lg"></i>
-								Add Sub-type
-							</button>
-						</div>
+						<button type="submit" class="btn btn-success">
+							<i class="bi bi-plus-lg"></i>
+							Add Sub-type
+						</button>
 					</div>
 				</form>
 			</div>
@@ -120,7 +114,7 @@
 					</div>
 
 					<div
-						class="col text-right {{ 'pt-1' if current_structure_type_json['sub_types']|length > 0 else 'pt-0'}}">
+						class="col text-end {{ 'pt-1' if current_structure_type_json['sub_types']|length > 0 else 'pt-0'}}">
 						<i class="bi bi-bar-chart"></i>
 						Total: <strong>{{ current_structure_type_json["sub_types"]|length }}</strong>
 						Sub-type{% if current_structure_type_json["sub_types"]|length != 1 %}s{% endif %}
@@ -141,12 +135,10 @@
 					<div class="input-group">
 						<input type="text" name="new_zone" required autocomplete="off" class="form-control"
 							placeholder="Enter zone name...">
-						<div class="input-group-append">
-							<button type="submit" class="btn btn-success">
-								<i class="bi bi-plus"></i>
-								Add Zone
-							</button>
-						</div>
+						<button type="submit" class="btn btn-success">
+							<i class="bi bi-plus"></i>
+							Add Zone
+						</button>
 					</div>
 				</form>
 			</div>
@@ -189,7 +181,7 @@
 					</div>
 
 					<div
-						class="col text-right {{ 'pt-1' if current_structure_type_json['zones']|length > 0 else 'pt-0'}}">
+						class="col text-end {{ 'pt-1' if current_structure_type_json['zones']|length > 0 else 'pt-0'}}">
 						<i class="bi bi-bar-chart"></i>
 						Total: <strong>{{ current_structure_type_json["zones"]|length }}</strong>
 						Zone{% if current_structure_type_json["zones"]|length != 1 %}s{% endif %}
@@ -210,9 +202,7 @@
 			<div class="row">
 				<div class="col">
 					<div class="input-group">
-						<div class="input-group-prepend">
-							<span class="input-group-text">Metadata</span>
-						</div>
+						<span class="input-group-text">Metadata</span>
 						<input type="text" class="form-control" name="metadata_key" placeholder="Metadata key..."
 							required autocomplete="off">
 						<input type="text" class="form-control" name="metadata_label" placeholder="Metadata label..."
@@ -224,10 +214,8 @@
 
 				<div class="col">
 					<div class="input-group">
-						<div class="input-group-prepend">
-							<label for="option" class="input-group-text">Type</label>
-						</div>
-						<select class="custom-select" id="option" name="metadata_selected_option">
+						<label for="option" class="input-group-text">Type</label>
+						<select class="form-select" id="option" name="metadata_selected_option">
 							{% for value, names in metadata_type_switch.items() %}
 							<option value="{{ value }}">{{ names[1] }}</option>
 							{% endfor %}
@@ -237,11 +225,9 @@
 
 				<div class="col-4">
 					<div class="input-group">
-						<div class="input-group-prepend">
-							<div class="input-group-text">
-								<input type="checkbox" value="required" id="flexCheckChecked"
-									name="metadata_is_required" checked>
-							</div>
+						<div class="input-group-text">
+							<input type="checkbox" value="required" id="flexCheckChecked"
+								name="metadata_is_required" checked>
 						</div>
 						<label class="form-control" for="flexCheckChecked">
 							Required?
@@ -324,7 +310,7 @@
 					{% endif %}
 					{% endif %}
 				</td>
-				<td class="table-remove-column text-right">
+				<td class="table-remove-column text-end">
 					<form method="POST"
 						action="{{ url_for('ims.structure_types.metadata_remove',id=id, index=loop.index0, _anchor='metadata_section') }}"
 						class="d-inline">
@@ -362,7 +348,7 @@
 				{% endif %}
 			</div>
 
-			<div class="col text-right {{ 'pt-1' if current_structure_type_json['metadata']|length > 0 else 'pt-0'}}">
+			<div class="col text-end {{ 'pt-1' if current_structure_type_json['metadata']|length > 0 else 'pt-0'}}">
 				<i class="bi bi-bar-chart"></i>
 				Total: <strong>{{ current_structure_type_json["metadata"]|length }}</strong>
 				Metadata
@@ -383,16 +369,14 @@
 			<div class="input-group">
 				<input type="text" class="form-control" name="tab_name" placeholder="Enter the tab name..." required
 					autocomplete="off">
-				<div class="input-group-append">
-					<button type="submit" class="btn btn-success" name="tab_type_selected_option" value="metadata">
-						<i class="bi bi-plus-lg"></i>
-						Add MetaData Tab
-					</button>
-					<button type="submit" class="btn btn-success" name="tab_type_selected_option" value="custom">
-						<i class="bi bi-plus-lg"></i>
-						Add Custom Tab
-					</button>
-				</div>
+				<button type="submit" class="btn btn-success" name="tab_type_selected_option" value="metadata">
+					<i class="bi bi-plus-lg"></i>
+					Add MetaData Tab
+				</button>
+				<button type="submit" class="btn btn-success" name="tab_type_selected_option" value="custom">
+					<i class="bi bi-plus-lg"></i>
+					Add Custom Tab
+				</button>
 			</div>
 		</form>
 	</div>
@@ -468,7 +452,7 @@
 					{% endif %}
 					{% endif %}
 				</td>
-				<td class="table-remove-column text-right">
+				<td class="table-remove-column text-end">
 					<form method="POST" action="{{ url_for('ims.structure_types.tab_remove',id=id, index=loop.index0, _anchor='tabs_section') }}"
 						class="d-inline">
 						<button type="submit" class="btn btn-outline-danger btn-sm"
@@ -504,7 +488,7 @@
 				{% endif %}
 			</div>
 
-			<div class="col text-right {{ 'pt-1' if current_structure_type_json['tabs']|length > 0 else 'pt-0'}}">
+			<div class="col text-end {{ 'pt-1' if current_structure_type_json['tabs']|length > 0 else 'pt-0'}}">
 				<i class="bi bi-info-circle"></i>
 				Total: <strong>{{ current_structure_type_json["tabs"]|length }}</strong>
 				Tabs {{ 'Item' if current_structure_type_json["tabs"]|length == 1 else 'Items' }}
@@ -526,13 +510,9 @@
 				<div class="mb-4">
 					<form id="editForm_tabs" method="post">
 						<div class="input-group">
-							<div class="input-group-prepend">
-								<label class="input-group-text">Name</label>
-							</div>
+							<label class="input-group-text">Name</label>
 							<input type="text" class="form-control" id="tab-name" name="tab_name_update">
-							<div class="input-group-append">
-								<label class="input-group-text" id="tab-type" name="tab_type"></label>
-							</div>
+							<label class="input-group-text" id="tab-type" name="tab_type"></label>
 						</div>
 					</form>
 				</div>
@@ -541,10 +521,8 @@
 					<div class="col">
 						<form method="POST" id="tab-add-metadata">
 							<div class="input-group">
-								<div class="input-group-prepend">
-									<span class="input-group-text">Add metadata</span>
-								</div>
-								<select class="form-control" id="option" name="tab_metadata_selected_option">
+								<span class="input-group-text">Add metadata</span>
+								<select class="form-select" id="option" name="tab_metadata_selected_option">
 									{% for metadatas in current_structure_type_json['metadata'] %}
 									<option value="{{ metadatas['key'] }}">[{{ metadatas['key'] }}]:{{
 										metadatas['label'] }}
@@ -582,9 +560,7 @@
 			<div class="modal-body">
 				<form id="editForm" method="post">
 					<div class="input-group mb-3">
-						<div class="input-group-prepend">
-							<span class="input-group-text">Label</span>
-						</div>
+						<span class="input-group-text">Label</span>
 						<input type="text" class="form-control" id="metadata-label" name="metadata_label_update">
 					</div>
 				</form>
@@ -608,25 +584,19 @@
 						<div class="row mb-3">
 							<div class="col-5">
 								<div class="input-group">
-									<div class="input-group-prepend">
-										<span class="input-group-text">Key</span>
-									</div>
+									<span class="input-group-text">Key</span>
 									<input type="text" name="new_dropdown_key" class="form-control"
 										placeholder="New Key" required autocomplete="off">
 								</div>
 							</div>
 							<div class="col-7">
 								<div class="input-group">
-									<div class="input-group-prepend">
-										<span class="input-group-text">Label</span>
-									</div>
+									<span class="input-group-text">Label</span>
 									<input type="text" name="new_dropdown_label" class="form-control"
 										placeholder="New Label" required autocomplete="off">
-									<div class="input-group-append">
-										<button type="submit" class="btn btn-outline-success">
-											<i class="bi bi-plus"></i> Add
-										</button>
-									</div>
+									<button type="submit" class="btn btn-outline-success">
+										<i class="bi bi-plus"></i> Add
+									</button>
 								</div>
 							</div>
 						</div>
@@ -694,7 +664,6 @@
 {% endblock %}
 {% block javascript %}
 <!-- Edit modals scripts -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script>
 	// Wait for the DOM to be fully loaded
 	document.addEventListener('DOMContentLoaded', function () {
