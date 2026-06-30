@@ -291,10 +291,22 @@ def remove(id):
 def view(id):
     structure_data = _load_structure_or_404(id)
     structure_type_data = _load_structure_type_for(structure_data)
+    structure_type_data["sections"] = [
+        [
+            {
+                "name": "Overview",
+                "type": "custom",
+                "template": "structures/widgets/overview.html",
+                "order": 0,
+            }
+        ],
+        structure_type_data["tabs"],
+    ]
     return render_template(
         f"{structure_bp.name}/view.html",
-        structure_data=structure_data,
-        structure_type_data=structure_type_data,
+        id=id,
+        structure = structure_data,
+        structure_type = structure_type_data,
     )
 
 
