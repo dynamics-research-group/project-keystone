@@ -2,455 +2,279 @@
 {% block header %}
 <!-- icons for up and down arrows and other elements -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+<style type="text/css">
+	.mx-nt1{
+		margin-left: -1.0rem !important;
+		margin-right: -1.0rem !important;
+	}
+	.icon-column-1{
+		width: 3.8rem !important;
+		text-align: center;
+	}
+</style>
 {% endblock %}
-{% block title %}Structure Data Editor - Type:{{ structure_type_data["name"] }}{% endblock %}
+{% block title %}Structure Data Editor - Type:{{ structure_type["name"] }}{% endblock %}
 {% block content %}
 
-<!-- tab list -->
-<ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
-	<!-- Overview tab -->
+<!-- tabs navigation -->
+<ul class="nav nav-tabs" id="sectionNaviation" role="tablist">
+	{% for tab in [{"name":"overview","type":"asset"}] + (structure_type["tabs"] if id else []) if tab["type"].lower() != "custom" %}
+	{% set key = tab["name"].lower().replace(" ", "-") %}
 	<li class="nav-item" role="presentation">
-		<button class="nav-link active" id="overview-tab" data-bs-toggle="pill"
-			data-bs-target="#overview-pane" type="button" role="tab" aria-controls="overview-pane"
-			aria-selected="true">
-			Overview
-		</button>
-	</li>
-
-	<!-- defined tabs: hidden for a brand new structure until it has been created -->
-	{% if id %}
-	{% for tab in structure_type_data["tabs"] %}
-	{% set tab_id = tab["name"] | lower | replace(" ", "_") %}
-	<li class="nav-item" role="presentation">
-		<button class="nav-link" id="{{ tab_id }}-tab" data-bs-toggle="pill"
-			data-bs-target="#{{ tab_id }}-pane" type="button" role="tab" aria-controls="{{ tab_id }}-pane"
-			aria-selected="false">
-			{{ tab["name"] }}
+		<button class="nav-link {{ 'active' if loop.first }}" data-bs-toggle="tab" type="button" role="tab"
+			id="{{ key }}-tab" aria-controls="{{ key }}" data-bs-target="#{{ key }}"
+			aria-selected="{{ 'true' if loop.first else 'false' }}">
+			{{ tab['name'] | title }}
 		</button>
 	</li>
 	{% endfor %}
-	{% endif %}
 </ul>
 
-<div class="tab-content" id="pills-tabContent">
-	<!-- Overview tab panel -->
-	<div class="tab-pane fade show active" id="overview-pane" role="tabpanel" aria-labelledby="overview-tab" tabindex="0">
-		<div class="card">
-			<div class="card-header">
-				<!-- <h4>{{ structure_data["asset"]["name"] }}</h4> -->
-				<div class="d-flex justify-content-end">
-					<button class="btn btn-outline-secondary" type="submit" form="overview-form">
-						Save Changes
-						<i class="bi bi-save"></i>
-					</button>
+<!-- tabs content -->
+<div class="tab-content">
+
+	<!-- overview content -->
+	<div class="tab-pane fade show active border border-top-0 rounded-bottom px-3 pt-3" role="tabpanel"
+		id="overview" aria-labelledby="overview-tab">
+		<!-- asset -->
+		<form class="row" id="overview-form" method="POST" action="{{ url_for('ims.structures.edit', id=id, structure_type_id=request.args.get('structure_type_id')) }}">
+			{% for key, class in [("tag", "col-md-3"), ("name", "col-md"), ("owner", "col-md-6"), ("manager", "col-md-6")] %}
+			{% if loop.index0 > 0 and loop.index0 % 2 == 0 %}
+				<div class="w-100"></div>
+			{% endif %}
+			<div class="col col-12 {{ class }}">
+				<div class="form-floating mb-3">
+					<input type="text" class="form-control" id="{{ key }}" name="asset_{{ key }}" placeholder="{{ key }}"
+						value="{{ structure['asset'][key] if 'asset' in structure}}">
+					<label for="{{ key }}">{{ key.capitalize() }}</label>
 				</div>
 			</div>
-			<div class="card-body">
-				<h5>Overview Panel</h5>
-				<form method="POST" id="overview-form"
-					action="{{ url_for('ims.structures.edit', id=id) }}">
-					{% if not id %}
-					<!-- carries the chosen type through to the POST that creates the structure;
-						a GET query string isn't resent automatically on submit -->
-					<input type="hidden" name="structure_type_id" value="{{ structure_type_data['id'] }}">
-					{% endif %}
-
-					<!-- enabled - type/subtype section -->
-					<div class="row mb-4" id="enabled-type-section">
-
-						<div class="col-4">
-							<div class="input-group">
-								<div class="input-group-text">
-									<input type="checkbox" value="required" id="flexCheckChecked"
-										name="structure_enabled" {% if structure_data["enabled"] %}checked{% endif
-										%}>
-
-								</div>
-								<label class="form-control" for="flexCheckChecked">
-									Enabled?
-								</label>
-							</div>
-						</div>
-
-						<div class="col-4">
-
-							<div class="input-group">
-								<span class="input-group-text">Type</span>
-								<div class="form-control">
-									{{ structure_data['type']["name"] }}
-								</div>
-							</div>
-						</div>
-
-						<div class="col-4">
-
-							<div class="input-group">
-								<span class="input-group-text">Sub-type</span>
-								<select class="form-select" id="option" name="subtype_selected_option">
-									<option value="None" {% if structure_data['type']['type']['name'] is none
-										%}selected{% endif %}>
-										None
-									</option>
-									{% for subtype in structure_type_data["sub_types"] %}
-									<option value="{{ subtype['name'] }}" {% if
-										subtype['name']==structure_data['type']['type']['name'] %}selected{% endif %}>
-										{{ subtype['name'] }}
-									</option>
-									{% endfor %}
-								</select>
-							</div>
-						</div>
-						<!-- end of enable, type and subtype section -->
-					</div>
-
-
-					<div class="row mb-4" id="asset-section">
-						<!-- display the asset attributes in a table -->
-						<table class="table table-sm table-hover">
-							<thead class="table-dark">
-								<tr>
-									<td>key</td>
-									<td>Value</td>
-								</tr>
-							</thead>
-							<tbody>
-								{% for asset_attr in structure_data["asset"] %}
-								<tr>
-									<td>
-										<p> {{ asset_attr }} </p>
-									</td>
-									<td>
-										{% if asset_attr == "zone" %}
-										<select class="form-select" name="asset_{{ asset_attr }}">
-											{% for zone in structure_type_data["zones"] %}
-											<option value="{{ zone }}" {% if structure_data["asset"][asset_attr]==zone
-												%}selected{% endif %}>
-												{{ zone }}
-											</option>
-											{% endfor %}
-										</select>
-										{% else %}
-										<!-- data -->
-										<input type="text" class="form-control" name="asset_{{ asset_attr }}"
-											value="{{ structure_data['asset'][asset_attr] }}">
-										{% endif %}
-									</td>
-								</tr>
-								{% endfor %}
-							</tbody>
-						</table>
-					</div>
-					<!-- end of update form -->
-				</form>
-
-				<!-- segments: only meaningful once the structure has been created -->
-				{% if id %}
-				<!-- display Add Segements sections -->
-				<div class="row mb-4" id="segements-add-section">
-					<div class="col">
-						<form method="POST" id="structure-segments-add-form"
-							action="{{ url_for('ims.structures.segment_add', id=id) }}">
-							<div class="input-group">
-								<span class="input-group-text">Add segment</span>
-								<input type="text" class="form-control" name="segment_name"
-									placeholder="Segment name..." required autocomplete="off">
-								<div class="input-group-text">
-									<input type="checkbox" value="critical" id="criticalCheckbox"
-										name="segment_critical" checked>
-									<label for="criticalCheckbox" class="mb-0 ms-1">Critical?</label>
-								</div>
-							</div>
-						</form>
-					</div>
-					<div class="col-3">
-						<button type="submit" class="btn btn-outline-success w-100" form="structure-segments-add-form">
-							<i class="bi bi-plus"></i> Add
-						</button>
-					</div>
-				</div>
-				<!-- display the data in a table -->
-				<table class="table table-sm table-hover">
-					<thead class="table-dark">
-						<tr>
-							<th class="table-edit-column"></th>
-							<th>Segment Name</th>
-							<th>Elements</th>
-							<th>Critical?</th>
-							<th class="table-remove-column"></th>
-						</tr>
-					</thead>
-					<tbody>
-						{% for segment in structure_data["segments"] %}
-						<tr>
-							<td class="table-edit-column">
-								<button type="button" class="btn btn-outline-dark btn-sm" data-bs-toggle="modal"
-									data-bs-target="#edit-segments-modal" data-bs-segments='{{ segment | tojson }}'
-									data-bs-index='{{ loop.index0 }}'
-									data-bs-update-url="{{ url_for('ims.structures.segment_update', id=id, index=loop.index0) }}"
-									data-bs-add-element-url="{{ url_for('ims.structures.segment_element_add', id=id, index=loop.index0) }}"
-									data-bs-remove-element-url-template="{{ url_for('ims.structures.segment_element_remove', id=id, index=loop.index0, value_index=0) }}">
-									<i class="bi bi-pencil-square"></i>
-								</button>
-							</td>
-							<td>
-								<p> {{ segment['name'] }} </p>
-							</td>
-							<td>
-								<!-- list of elements, can't be changed here, use popup -->
-								{{ segment['elements'] }}
-							</td>
-							<td>
-								{{ segment['critical'] }}
-							</td>
-							<td class="table-remove-column text-end">
-								<form method="POST"
-									action="{{ url_for('ims.structures.segment_remove', id=id, index=loop.index0) }}"
-									class="d-inline">
-									<button type="submit" class="btn btn-outline-danger btn-sm"
-										onclick="return confirm('Remove this segment?')">
-										<i class="bi bi-x-lg"></i>
-										Remove
-									</button>
-								</form>
-							</td>
-						</tr>
+			{% endfor %}
+			<div class="w-100"></div>
+			{% for key, section in lookup_data %}
+			<div class="col col-12 col-md">
+				<div class="form-floating mb-3">
+					<select class="form-select" id="{{ key }}" name="asset_{{ key }}" aria-label="{{ key.capitalize() }}">
+						{% for option in section %}
+						<option value="{{ option.lower().replace(' ', '-') }}"
+							{{ ('selected' if option.lower().replace(' ', '-') == structure['asset'][key]) if 'asset' in structure }}>
+							{{ option.capitalize() }}
+						</option>
 						{% endfor %}
-					</tbody>
-				</table>
-				{% endif %}
-
-				<!-- end of card body -->
-			</div>
-		</div>
-	</div>
-
-
-
-	<!-- defined tab panels: hidden for a brand new structure until it has been created -->
-	{% if id %}
-	{% for tab in structure_type_data["tabs"] %}
-	{% set tab_id = tab["name"] | lower | replace(" ", "_") %}
-	<div class="tab-pane fade" id="{{ tab_id }}-pane" role="tabpanel"
-		aria-labelledby="{{ tab_id }}-tab" tabindex="0">
-		<div class="card">
-			<div class="card-header">
-				<!-- <h4>{{ structure_data["asset"]["name"] }}</h4> -->
-				<div class="d-flex justify-content-end">
-					<button class="btn btn-outline-secondary" type="submit" form="metadata-form-{{ tab_id }}">
-						Save Changes
-						<i class="bi bi-save"></i>
-					</button>
+					</select>
+					<label for="{{ key }}">{{ key.capitalize() }}</label>
 				</div>
 			</div>
-			<div class="card-body">
-
-				<h5>{{ tab["name"] }} Panel</h5>
-
-				{% if tab["type"] == "metadata" %}
-				<span class="badge bg-info text-dark">metadata</span>
-				<!-- display the metadata in a table -->
-				<table class="table table-sm table-hover">
-					<thead class="table-dark">
-						<tr>
-							<td>MetaData</td>
-							<!-- <td>Type</td> -->
-							<td>Value</td>
-						</tr>
-					</thead>
-					<tbody>
-						<form method="POST" id="metadata-form-{{ tab_id }}"
-							action="{{ url_for('ims.structures.metadata_update', id=id) }}">
-							<input type="hidden" name="redirect_anchor" value="{{ tab_id }}-pane">
-							{% for tab_metadata_key in tab["metadata"] %}
-							<tr>
-								{% set metadata_detail = structure_type_data["metadata"] | selectattr("key", "equalto",
-								tab_metadata_key) | first %}
-								{% set metadata_values = metadata_detail["values"] %}
-								<td>
-									<p>
-										{{ metadata_detail["label"] }}
-										{% if metadata_detail["required"] %}
-										<span class="text-danger">*</span>
-										{% endif %}
-									</p>
-								</td>
-								<!-- <td>  -->
-								<!-- note this is used primiary for debugging and will be removed later -->
-								<!-- {% if metadata_detail["type"] == "dropdown" %}
-                                            <span class="badge bg-info text-dark">dropdown</span>
-                                        {% elif metadata_detail["type"] == "text" %}
-                                            <span class="badge bg-secondary">text</span>
-                                        {% elif metadata_detail["type"] == "number" %}
-                                            <span class="badge bg-success">number</span>
-                                        {% else %}
-                                            <span class="badge bg-light text-dark">{{ metadata_detail["type"] }}</span>
-                                        {% endif %} -->
-								<!-- </td> -->
-								<td>
-									<!-- data -->
-									<!-- {{ structure_data[tab_metadata_key] }} -->
-									{% set metadata_values_has_values = metadata_values is defined and metadata_values
-									is
-									iterable and metadata_values | length >= 3 %}
-									{% if metadata_values_has_values %}
-									{% set numeric_min = (metadata_values | selectattr("key", "equalto", "min") | map(attribute="value") | first) %}
-									{% set numeric_max = (metadata_values | selectattr("key", "equalto", "max") | map(attribute="value") | first) %}
-									{% set numeric_unit = (metadata_values | selectattr("key", "equalto", "unit") | map(attribute="value") | first) %}
-									{% endif %}
-
-									{% if metadata_detail["type"] == "dropdown" %}
-									<select class="form-select" name="{{ tab_metadata_key }}" {% if
-										metadata_detail["required"] %}required{% endif %}>
-										{% for metadata_option in metadata_values %}
-										<option value="{{ metadata_option['key'] }}" {% if
-											structure_data['metadata'][tab_metadata_key]==metadata_option['key'] %}selected{%
-											endif %}>
-											{{ metadata_option["label"] }}
-										</option>
-										{% endfor %}
-									</select>
-									{% elif metadata_detail["type"] == "bool" %}
-									<div class="input-group">
-										<div class="form-control">
-											<div class="form-check form-check-inline">
-												<input class="form-check-input" type="radio"
-													name="{{ tab_metadata_key }}"
-													id="radioYes-{{ tab_metadata_key }}" value="True" {% if
-													metadata_detail["required"] %}required{% endif %} {% if
-													structure_data['metadata'][tab_metadata_key]==True %}checked{% endif
-													%}>
-												<label class="form-check-label"
-													for="radioYes-{{ tab_metadata_key }}">Yes</label>
-											</div>
-											<div class="form-check form-check-inline">
-												<input class="form-check-input" type="radio"
-													name="{{ tab_metadata_key }}"
-													id="radioNo-{{ tab_metadata_key }}" value="False" {% if
-													metadata_detail["required"] %}required{% endif %} {% if
-													structure_data['metadata'][tab_metadata_key]==False %}checked{%
-													endif %}>
-												<label class="form-check-label"
-													for="radioNo-{{ tab_metadata_key }}">No</label>
-											</div>
-										</div>
-									</div>
-									{% elif metadata_detail["type"] == "multiline" %}
-									<textarea class="form-control" name="{{ tab_metadata_key }}" {% if
-										metadata_detail["required"] %}required{% endif %}
-										>{{ structure_data['metadata'][tab_metadata_key] }}</textarea>
-									{% elif metadata_detail["type"] == "checkboxes" %}
-									<!-- marks this checkboxes field as part of the submitted form, since an
-										all-unchecked group submits nothing on its own -->
-									<input type="hidden" name="{{ tab_metadata_key }}-present" value="1">
-									{% for checkbox_option in metadata_values %}
-									<div class="form-check">
-										<input class="form-check-input" type="checkbox"
-											name="{{ tab_metadata_key }}-{{ checkbox_option }}"
-											id="checkbox-{{ tab_metadata_key }}-{{ checkbox_option }}" value="true" {%
-											if structure_data['metadata'][tab_metadata_key] is defined and
-											checkbox_option in structure_data['metadata'][tab_metadata_key] %}checked{%
-											endif %}>
-									</div>
-									{% endfor %}
-									{% else %}
-									<!-- data - field or date, numeric -->
-									<div class="input-group">
-										<input {% if metadata_detail["type"]=="numeric" %} type="number"
-											{% if metadata_values_has_values %} min="{{ numeric_min }}"
-											max="{{ numeric_max }}" {% else %} {# No min-max #} {% endif %} {%
-											elif metadata_detail["type"]=="date" %} type="date" {# Note cant use format
-											in date entry #} {% else %} type="text" {% endif %} class="form-control"
-											name="{{ tab_metadata_key }}"
-											value="{{ structure_data['metadata'][tab_metadata_key] }}" {% if
-											metadata_detail["required"] %}required{% endif %}>
-										{% if metadata_detail["type"] == "numeric" %}
-										<span class="input-group-text">
-											<!-- add the units -->
-											{% if metadata_values_has_values %}
-											{{ numeric_unit }}
-											{% else %}
-											No Units
-											{% endif %}
-										</span>
-										{% endif %}
-									</div>
-									{% endif %}
-								</td>
-							</tr>
-							{% endfor %}
-						</form>
-					</tbody>
-				</table>
-				{% else %}
-				<!-- if tab is not metadata, must be custom -->
-				<span class="badge bg-light text-dark">{{ tab["type"] }}</span>
-				TODO
-				{% endif %}
-
+			{% endfor %}
+		</form>
+		<!-- segments -->
+		{% if id %}
+		<form class="pt-3 border-top" method="POST" action="{{ url_for('ims.structures.segment_add', id=id) }}">
+			<div class="input-group mb-3">
+				<span class="input-group-text">Segment Name</span>
+				<input type="text" class="form-control" name="segment_name" placeholder="Segment name">
+				<button type="submit" class="btn btn-success">
+					<i class="bi bi-file-earmark-plus-fill"></i>
+					Add Segment
+				</button>
 			</div>
+		</form>
+		<table class="table table-stripped align-middle">
+			<thead>
+				<tr class="table-light">
+					<td class="icon-column-1"></td>
+					<td>Segment</td>
+					<td>Elements</td>
+					<td>Critical</td>
+					<td class="icon-column-1"></td>
+				</tr>
+			</thead>
+			<tbody>
+				{% for segment in structure["segments"] %}
+				<tr>
+					<td>
+						<button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#segment-editor-modal"
+							data-bs-entity-name="{{ segment['name'] | title }}"
+							data-bs-entity-data='{{ segment | tojson }}'
+							data-bs-update-url="{{ url_for('ims.structures.segment_update', id=id, index=loop.index0) }}"
+							data-bs-element-add-url="{{ url_for('ims.structures.segment_element_add', id=id, index=loop.index0) }}"
+							data-bs-element-remove-url="{{ url_for('ims.structures.segment_element_remove', id=id, index=loop.index0, value_index=-1) }}">
+							<i class="bi bi-file-earmark-check-fill"></i>
+						</button>
+					</td>
+					<td>{{ segment["name"] | title }}</td>
+					<td>{{ segment["elements"] | join(', ') }}</td>
+					<td>{{ "Yes" if segment["critical"] else "No" }}</td>
+					<td>
+						<button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#delete-entity-modal"
+							data-bs-entity-name="{{ segment['name'] | title }}"
+							data-bs-entity-url="{{ url_for('ims.structures.segment_remove', id=id, index=loop.index0) }}">
+							<i class="bi bi-file-earmark-x-fill"></i>
+						</button>
+					</td>
+				</tr>
+				{% endfor %}
+			</tbody>
+		</table>
+		{% endif %}
+		<!-- controls -->
+		<div class="d-flex justify-content-between bg-light rounded-bottom p-2 mx-nt1">
+			{% if id %}
+			<button class="btn btn-danger" type="button" data-bs-toggle="modal" data-bs-target="#delete-entity-modal"
+				data-bs-entity-name="{{ structure['asset']['name'] | title }}"
+				data-bs-entity-url="{{ url_for('ims.structures.remove', id=id) }}">
+				<i class="bi bi-file-earmark-x-fill"></i>
+				Delete Structure
+			</button>
+			{% endif %}
+			<button class="btn btn-success" type="submit" form="overview-form">
+				<i class="bi bi-file-earmark-break-fill"></i>
+				Save Overview
+			</button>
 		</div>
 	</div>
+
+	<!-- dynamic metadata content -->
+	{% for tab in (structure_type["tabs"] if id else []) if tab["type"].lower() == "metadata" %}
+	{% set key = tab["name"].lower().replace(" ", "-") %}
+	<form method="POST" class="tab-pane fade border border-top-0 rounded-bottom px-3 pt-3" role="tabpanel"
+		id="{{ key }}" aria-labelledby="{{ key }}-tab"
+		action="{{ url_for('ims.structures.metadata_update', id=id, index=loop.index0) }}">
+		<div class="row">
+		{% for metadata_tab in tab["metadata"] %}
+		{% set metadata = structure_type["metadata"] | selectattr("key", "==", metadata_tab) | list | first %}
+		{% set metadata_key = metadata.key.lower() | trim | replace(" ", "-") %}
+		{% set metadata_label = metadata.label.capitalize() %}
+		{% if loop.index0 > 0 and loop.index0 % 2 == 0 %}
+			<div class="w-100"></div>
+		{% endif %}
+			<div class="col col-12 col-md">
+				<div class="form-floating mb-3">
+					{% if metadata.type == "dropdown" or metadata.type == "bool" %}
+					<select class="form-select"
+						id="{{ metadata_key }}" name="metadata_{{ metadata_key }}"
+						aria-label="{{ metedata_label }}">
+						{% for option in (metadata["values"] if metadata.type == "dropdown" else [{"key":"yes", "label":"Yes"},{"key":"no", "label":"No"}]) %}
+						<option value="{{ option.key.lower() | trim }}" {{ "selected" if metadata.key in structure['metadata'] and structure['metadata'][metadata.key] == option.key }}>
+							{{ option.label }}
+						</option>
+						{% endfor %}
+					</select>
+					{% elif metadata.type == "multiline" %}
+					<textarea class="form-control"
+						id="{{ metadata_key }}" name="metadata_{{ metadata_key }}"
+						placeholder="{{ metadata_label }}">
+						{{ structure['metadata'][metadata.key] if metadata.key in structure['metadata']}}
+					</textarea>
+					{% else %}
+					<input class="form-control"
+						id="{{ metadata_key }}" name="metadata_{{ metadata_key }}"
+						{% if metadata.type == "numeric" %}
+						type="number"
+						min="{{ metadata['values'] | selectattr('key', '==', 'min') | map(attribute='value') | first | default(-32768) }}"
+						max="{{ metadata['values'] | selectattr('key', '==', 'max') | map(attribute='value') | first | default(32767) }}"
+						{% elif metadata.type == "date" %}
+						type="date"
+						{% else %}
+						type="text"
+						{% endif %}
+						value="{{ structure['metadata'][metadata.key] if metadata.key in structure['metadata']}}">
+					{% endif %}
+					<label for="{{ metadata_key }}">{{ metadata_label }}</label>
+				</div>
+			</div>
+		{% endfor %}
+		</div>
+		<div class="d-flex justify-content-end bg-light rounded-bottom p-2 mx-nt1">
+			<button class="btn btn-success" type="submit" form="{{ key }}">
+				<i class="bi bi-file-earmark-break-fill"></i>
+				Save {{ tab["name"] | title }}
+			</button>
+		</div>
+	</form>
 	{% endfor %}
-	{% endif %}
 </div>
 
-<!-- Segments modal popup -->
-<div class="modal fade" id="edit-segments-modal" tabindex="-1" aria-labelledby="segments-modal-label"
-	aria-hidden="true">
-	<div class="modal-dialog modal-lg">
+<!-- delete modal confirmation -->
+<div class="modal fade" id="delete-entity-modal" tabindex="-1" aria-labelledby="delete-modal-label" aria-hidden="true">
+	<div class="modal-dialog">
 		<div class="modal-content">
 			<div class="modal-header">
-				<h5 class="modal-title" id="segments-modal-label">Edit Segments</h5>
+				<h1 class="modal-title fs-5" id="delete-modal-label">Confirm deletion</h1>
 			</div>
 			<div class="modal-body">
-				<!-- Overview -->
-				<div class="mb-4">
-					<form id="editForm_segments" method="post">
-						<div class="input-group">
-							<label class="input-group-text">Name</label>
-							<input type="text" class="form-control" id="segment-name" name="segment_name_update">
-							<!-- <label class="input-group-text" id="segment-critical" name="segment_critical"></label> -->
-
-
-							<div class="input-group-text">
-								<input type="checkbox" value="critical" id="segmentCriticalCheckbox"
-									name="segment_critical_modal">
-								<label for="segmentCriticalCheckbox" class="mb-0 ms-1">Critical?</label>
-							</div>
-
-						</div>
-					</form>
-				</div>
-				<!-- Add Element -->
-				<div class="row mb-4" id="segmentAddElementsContainer">
-					<div class="col">
-						<form method="POST" id="segment-add-element">
-							<div class="input-group">
-								<span class="input-group-text">Add element</span>
-								<input type="text" class="form-control" id="new_element_name" name="new_element_name"
-									placeholder="Element name..." required autocomplete="off">
-
-							</div>
-						</form>
-					</div>
-					<div class="col-3">
-						<button type="submit" class="btn btn-outline-success w-100" form="segment-add-element">
-							<i class="bi bi-plus"></i> Add
-						</button>
-					</div>
-				</div>
-				<!-- Section for repeater -->
-				<ul id="segement_element_list" class="list-group">
-				</ul>
+				Are you sure you want to delete <span id="delete-modal-name" class="fw-bold">[name]</span>?
 			</div>
-			<div class="modal-footer">
-				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-				<button type="submit" form="editForm_segments" class="btn btn-primary">Save changes</button>
+			<div class="modal-footer d-flex justify-content-between">
+				<button type="button" class="btn btn-dark" data-bs-dismiss="modal">
+					<i class="bi bi-file-earmark-fill"></i>
+					Cancel
+				</button>
+				<form id="delete-modal-confirm" method="POST">
+					<button type="submit" class="btn btn-danger">
+						<i class="bi bi-file-earmark-x-fill"></i>
+						Delete
+					</button>
+				</form>
 			</div>
 		</div>
 	</div>
 </div>
 
+<!-- segments modal editor -->
+<div class="modal modal-lg fade" id="segment-editor-modal" tabindex="-1" aria-labelledby="segment-modal-label" aria-hidden="true">
+	<div class="modal-dialog">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h1 class="modal-title fs-5" id="segment-modal-label">Edit segment: <span id="segment-entity-name"></span></h1>
+			</div>
+			<div class="modal-body">
+				<!-- segment data -->
+				<form class="row" method="POST" id="segment-editor">
+					<div class="col-8">
+						<div class="form-floating mb-3">
+							<input type="text" class="form-control" id="segment-editor-name" name="segment_editor_name">
+							<label for="segment-editor-name">Name</label>
+						</div>
+					</div>
+					<div class="col">
+						<div class="form-floating mb-3">
+							<select class="form-select" id="segment-editor-critical" name="segment_editor_critical">
+								<option value="true">Yes</option>
+								<option value="false">No</option>
+							</select>
+							<label for="segment-editor-critical">Critical</label>
+						</div>
+					</div>
+				</form>
+				<!-- add element -->
+				<form class="pt-3 border-top mb-3" method="POST" id="segment-editor-element">
+					<div class="input-group">
+						<span class="input-group-text">Element Name</span>
+						<input type="text" class="form-control" name="segment_editor_element_name">
+						<button type="submit" class="btn btn-success">
+							<i class="bi bi-file-earmark-plus-fill"></i>
+							Add Element
+						</button>
+					</div>
+				</form>
+				<!-- existing elements -->
+				 <ul class="list-group" id="segment-editor-element-list">
+				 </ul>
+			</div>
+			<div class="modal-footer d-flex justify-content-between">
+				<button type="button" class="btn btn-dark" data-bs-dismiss="modal">
+					<i class="bi bi-file-earmark-fill"></i>
+					Cancel
+				</button>
+				<button type="submit" class="btn btn-success" form="segment-editor">
+					<i class="bi bi-file-earmark-break-fill"></i>
+					Save Segment
+				</button>
+			</div>
+		</div>
+	</div>
+</div>
 {% endblock %}
 {% block javascript %}
 <!-- Edit modals scripts -->
@@ -470,53 +294,55 @@
 			}
 		}
 
-		// segments event listener
-		const segmentsEditModal = document.getElementById('edit-segments-modal');
-		segmentsEditModal.addEventListener('show.bs.modal', function (event) {
-			const button = event.relatedTarget;
-			// Parse the JSON data from the data-bs-segments attribute
-			const segmentData = JSON.parse(button.getAttribute('data-bs-segments'));
-			// Point this modal's forms at the row's REST endpoints
-			segmentsEditModal.querySelector('#editForm_segments').action = button.getAttribute('data-bs-update-url');
-			segmentsEditModal.querySelector('#segment-add-element').action = button.getAttribute('data-bs-add-element-url');
-			const removeElementUrlTemplate = button.getAttribute('data-bs-remove-element-url-template');
-			// Find the input fields inside the modal and update their values
-			const modal_Label_name = segmentsEditModal.querySelector('#segment-name');
-			const modal_checkBox_Critical = segmentsEditModal.querySelector('#segmentCriticalCheckbox');
-			const segmentList = document.getElementById('segement_element_list');
-			// clear of previous content
-			segmentList.innerHTML = '';
-
-			if (segmentData.elements && segmentData.elements.length > 0) {
-				segmentData.elements.forEach((element, idx) => {
-					const removeUrl = removeElementUrlTemplate.replace('/elements/0/remove', `/elements/${idx}/remove`);
-					let li = document.createElement('li');
-					li.className = 'list-group-item list-group-item-action d-flex justify-content-between';
-					li.innerHTML = `
-							<span>${escapeHtml(element)}</span>
-							<form method="POST" action="${removeUrl}" class="d-flex gap-2">
-								<button type="submit" class="btn btn-outline-danger btn-sm">
-									<i class="bi bi-x-lg"></i> Remove
-								</button>
-							</form>
-						`;
-					segmentList.appendChild(li);
-				});
-			} else {
-				segmentList.innerHTML = '<li class="list-group-item text-secondary text-center">No options available</li>';
-			}
-
-			modal_Label_name.value = segmentData.name;
-			modal_checkBox_Critical.checked = segmentData.critical;
+		// delete entity modal listener
+		const deleteEntityModal = document.getElementById("delete-entity-modal");
+		deleteEntityModal.addEventListener("show.bs.modal", function (event) {
+			// update actions
+			const sender = event.relatedTarget;
+			deleteEntityModal.querySelector("#delete-modal-name").textContent = sender.getAttribute("data-bs-entity-name");
+			deleteEntityModal.querySelector("#delete-modal-confirm").action = sender.getAttribute("data-bs-entity-url");
 		});
-		// end of segment edit modal action listener
-	});
 
-	// Helper function to escape HTML
-	function escapeHtml(str) {
-		const div = document.createElement('div');
-		div.textContent = str;
-		return div.innerHTML;
-	}
+		// segment edtior modal listener
+		const segmentEditorModal = document.getElementById("segment-editor-modal");
+		segmentEditorModal.addEventListener("show.bs.modal", function (event) {
+			// update actions
+			const sender = event.relatedTarget;
+			segmentEditorModal.querySelector("#segment-entity-name").textContent = sender.getAttribute("data-bs-entity-name");
+			segmentEditorModal.querySelector("#segment-editor").action = sender.getAttribute("data-bs-update-url");
+			segmentEditorModal.querySelector("#segment-editor-element").action = sender.getAttribute("data-bs-element-add-url");
+			// update data
+			const segmentData = JSON.parse(sender.getAttribute("data-bs-entity-data"));
+			console.log(segmentData);
+			segmentEditorModal.querySelector("#segment-editor-name").value = segmentData["name"];
+			segmentEditorModal.querySelector("#segment-editor-critical").value = segmentData["critical"].toString();
+			// display elements
+			const removeTemplateURL = sender.getAttribute("data-bs-element-remove-url");
+			elementList = segmentEditorModal.querySelector("#segment-editor-element-list");
+			elementList.innerHTML = "";
+			for (const elementIndex in segmentData["elements"]){
+				// create icon
+				let icon = document.createElement("i");
+				icon.classList.add("bi", "bi-file-earmark-x-fill");
+				// create delete
+				let button = document.createElement("button");
+				button.type = "submit";
+				button.classList="btn btn-danger";
+				button.append(icon);
+				// create form
+				let ctaForm = document.createElement("form");
+				ctaForm.method = "POST";
+				ctaForm.action = removeTemplateURL.replace("-1", elementIndex);
+				ctaForm.append(button);
+				// create list
+				let item = document.createElement("li");
+				item.classList.add("list-group-item", "d-flex", "justify-content-between", "align-items-center");
+				item.append(segmentData["elements"][elementIndex])
+				item.append(ctaForm);
+				// append to list
+				elementList.append(item);
+			}
+		});
+	});
 </script>
 {% endblock %}
