@@ -1,0 +1,45 @@
+/* custom colours */
+.bg-keystone-pine {
+    background-color: #25373a;
+}
+.bg-keystone-deep-pine {
+    background-color: #1e2b2e;
+}
+.bg-keystone-ivory {
+    background-color: #f6f4ee;
+}
+.text-ivory {
+    color: #f6f4ee;
+}
+
+/* boostrap compatible classes */
+.btn.btn-pine {
+    background-color: #25373a;
+}
+.btn.btn-pine:hover {
+    background-color: #354e52;
+}
+.btn.btn-pine.text-ivory{
+    color: #f6f4ee;
+}
+
+/* logo */
+img.app-logo {
+    aspect-ratio: auto;
+    object-fit: contain;
+}
+
+/* login layout */
+.login-form img.app-logo {
+    width: 30rem;
+}
+
+/* portal layout */
+@media (min-width: 768px) {
+    .sidebar-icon {
+        flex-basis: 5rem !important;
+    }
+}
+.sidebar-icon img.app-logo{
+    width:4rem;
+}
