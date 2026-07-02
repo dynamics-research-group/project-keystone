@@ -7,7 +7,7 @@
 	{{ structure["asset"]["name"] | title }}
 {% endblock %}
 {% block title_call_to_action %}
-<a class="btn btn-success me-3" href="{{ url_for('ims.structures.edit', id=id) }}">
+<a class="btn btn-success" href="{{ url_for('ims.structures.edit', id=id) }}">
 	<i class="bi bi-file-earmark-break-fill"></i>
 	Edit
 </a>
