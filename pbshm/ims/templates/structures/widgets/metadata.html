@@ -1,0 +1,12 @@
+<div class="row">
+    {% for item in metadata %}
+    <div class="col-6 col-md-4 col-lg-3">
+        {{ item["label"] | title }}: 
+        {{ 
+            values[item["key"]] | string + 
+            item["values"] | selectattr("key", "==", "unit") | map(attribute="value") | list | first | default("")
+            if item["key"] in values
+        }}
+    </div>
+    {% endfor %}
+</div>

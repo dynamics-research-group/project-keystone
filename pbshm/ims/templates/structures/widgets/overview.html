@@ -1,0 +1,9 @@
+<div class="row row-cols-1">
+    <div class="col">Tag: {{ structure["asset"]["tag"] }}</div>
+    <div class="col">Name: {{ structure["asset"]["name"] | title}}</div>
+    <div class="col">Owner: {{ structure["asset"]["owner"] | title}}</div>
+    <div class="col">Manager: {{ structure["asset"]["Manager"] | title }}</div>
+    <div class="col">Zone: {{ structure["asset"]["zone"] | title }}</div>
+    <div class="col">Type: {{ structure["type"]["name"] | title }} -> {{ structure["type"]["type"]["name"] | title }}</div>
+    <div class="col">Status: {{ structure["status"] | title}}</div>
+</div>
