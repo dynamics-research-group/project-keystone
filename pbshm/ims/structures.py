@@ -250,7 +250,7 @@ def catalogue(structure_type_id=None):
                     "type.type.name": 1,
                     "asset": 1,
                     "segments_count": {"$size": "$segments"},
-                    "enabled": 1,
+                    "status": 1,
                 }
             },
             {"$sort": {"name": 1}},
