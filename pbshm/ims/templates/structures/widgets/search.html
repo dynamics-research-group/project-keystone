@@ -1,0 +1,44 @@
+<details class="mb-3">
+	<summary>Search Structures</summary>
+	
+    <!-- tabs navigation -->
+	<ul class="nav nav-tabs" role="tablist">
+
+        <!-- asset -->
+		<li class="nav-item" role="presentation">
+			<button class="nav-link active" data-bs-toggle="tab" type="button" role="tab"
+				id="asset-tab" aria-controls="asset" data-bs-target="#asset"
+				aria-selected="true">
+				Overview
+			</button>
+		</li>
+
+	</ul>
+
+    <!-- tabs content -->
+	<div class="tab-content mb-3">
+
+        <!-- asset -->
+		<div class="tab-pane fade show active border border-top-0 rounded-bottom px-3 p-3"
+			role="tabpanel" id="asset" aria-labelledby="asset-tab">
+			
+            {% include "structures/widgets/overviewedit.html" %}
+
+            <!-- controls -->
+            <div class="d-flex justify-content-end bg-light rounded-bottom p-2 mx-nt1">
+                
+                <button class="btn btn-info" type="submit" form="overview-form" name="action" value="search">
+                    <i class="bi bi-search"></i>
+                    Search
+                </button>
+            </div>
+
+		</div>
+
+        
+
+
+
+	</div>
+
+</details>

@@ -1,0 +1,57 @@
+<!-- asset -->
+<form class="row" id="overview-form"
+    {% if structure%}
+        method="POST" action="{{ url_for('ims.structures.edit', id=id, structure_type_id=request.args.get('structure_type_id')) }}"
+    {% else %}
+        method="GET" action="{{ url_for('ims.structures.catalogue', structure_type_id=struct_type_id) }}"
+    {% endif %}
+    >
+    {% for key, class in [("tag", "col-md-3"), ("name", "col-md"), ("owner", "col-md-6"), ("manager", "col-md-6")] %}
+    {% if loop.index0 > 0 and loop.index0 % 2 == 0 %}
+        <div class="w-100"></div>
+    {% endif %}
+    <div class="col col-12 {{ class }}">
+        <div class="form-floating mb-3">
+            <input type="text" class="form-control" id="{{ key }}" placeholder="{{ key }}"
+                {% if structure %}
+                    value="{{ structure['asset'][key] if 'asset' in structure}}" name="asset_{{ key }}"
+                {% else %}
+                    value="{{ search_params.get(key,'') }}" name="{{ key }}"
+                {% endif %}
+                >
+            <label for="{{ key }}">{{ key.capitalize() }}</label>
+        </div>
+    </div>
+    {% endfor %}
+    <div class="w-100"></div>
+    {% for key, section in lookup_data %}
+    <div class="col col-12 col-md">
+        <div class="form-floating mb-3">
+            <select class="form-select" id="{{ key }}" aria-label="{{ key.capitalize() }}"
+                {% if structure %}
+                    name="asset_{{ key }}"
+                {% else %}
+                    name="{{ key }}"
+                {% endif %}
+                >
+
+                {% if not structure %}
+                <option value="" disabled selected>Select {{ key.capitalize() }}</option>
+                {% endif %}
+                {% for option in section %}
+                <option value="{{ option.lower().replace(' ', '-') }}"
+                    {% if structure %}
+                        {{ ('selected' if option.lower().replace(' ', '-') == structure['asset'][key]) if 'asset' in structure }}
+                    {% else %}
+                        {{ ('selected' if option.lower().replace(' ', '-') == search_params.get(key,'')) }}
+                    {% endif %}
+                    >
+                    {{ option.capitalize() }}
+                </option>
+                {% endfor %}
+            </select>
+            <label for="{{ key }}">{{ key.capitalize() }}</label>
+        </div>
+    </div>
+    {% endfor %}
+</form>
