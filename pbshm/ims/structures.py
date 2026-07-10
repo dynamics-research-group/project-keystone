@@ -222,6 +222,27 @@ def segment_element_remove(id, index, value_index):
         lambda doc: _remove_at(_resource_at(doc, "segments", index)["elements"], value_index),
     )
 
+# ---------------------------------------------------------------------------
+# Catalogue search
+# ---------------------------------------------------------------------------
+
+
+def _make_mongodb_regex(request,query_name, search_name, search_conditions, data_type):
+    query = request.args.get(query_name, "").strip()
+    #print(f"query[{query_name}]: {query}")
+    
+    pattern = query.replace('*', '.*').replace('?', '.').replace('-', '.*').replace(' ', '.*')
+    if query != "":
+        if data_type == 'numeric':
+            try:
+                search_conditions.append({search_name: float(query)})
+            except ValueError:
+                pass
+        elif data_type == 'string':
+            search_conditions.append({search_name: {'$regex': pattern, '$options': 'i'}})
+        else:
+            search_conditions.append({search_name: {'$regex': pattern, '$options': 'i'}})
+
 
 # ---------------------------------------------------------------------------
 # Catalogue, structure add/remove, view & edit (overview)
@@ -243,44 +264,67 @@ def _structure_type_lookup_data(structure_type):
             ("status", ["active", "legacy"])
         ]
 
-def _make_mongodb_regex(request,query_name, search_name, search_conditions):
-    query = request.args.get(query_name, "").strip()
-    #print(f"query[{query_name}]: {query}")
-    
-    pattern = query.replace('*', '.*').replace('?', '.').replace('-', '.*').replace(' ', '.*')
-    if query != "":
-        search_conditions.append({search_name: {'$regex': pattern, '$options': 'i'}})
+def _get_metadata_list(structure_type):
+    """Returns a list of metadata fields for the given structure type."""
+    if structure_type is None:
+        
+        pipeline = [
+            {"$match": {"type": "structure"}},
+            {"$unwind": "$metadata"},
+            {"$group": {
+                "_id": {"key": "$metadata.key", "label": "$metadata.label"}
+            }},
+            {"$project": {
+                "_id": 0,
+                "key": "$_id.key",
+                "label": "$_id.label",
+                "type": "$_id.type"
+            }}
+        ]
+        return list(config_collection().aggregate(pipeline))
 
-@structure_bp.route("/catalog/<structure_type_id>")
-@structure_bp.route("/catalog/")
+    else:
+        return structure_type["metadata"]
+    
+@structure_bp.route("/catalog/<structure_type_id>/search")
+@structure_bp.route("/catalog/search")
 @authenticate_request("ims-structures-catalog")
-def catalogue(structure_type_id=None):
-    """Returns the catalogue/list page for structures, optionally scoped to a structure type."""
+def search(structure_type_id=None):
+    """Returns a searched catalogue/list page for structures, optionally scoped to a structure type."""
     structure_type = (
         _load_structure_type_or_404(structure_type_id) if structure_type_id else None
     )
     match_dict = {"type.name": structure_type["name"]} if structure_type else {}
-    search_params = {} # to pass back to variable to the frontend
-    action = request.args.get('action', '')
-    
-    if action == 'search':
-        # acquire inputs
-        search_conditions = []
-        search_params = request.args.to_dict()
-        #could clean up search_params to only include the keys we want, but for now just pass all the params back to the frontend
+    search_params = {} # to pass variable to the frontend
 
-        _make_mongodb_regex(request,'tag', 'asset.tag', search_conditions)
-        _make_mongodb_regex(request,'name', 'asset.name', search_conditions)
-        _make_mongodb_regex(request,'owner', 'asset.owner', search_conditions)
-        _make_mongodb_regex(request,'manager', 'asset.manager', search_conditions)
-        _make_mongodb_regex(request,'zone', 'asset.zone', search_conditions)
-        _make_mongodb_regex(request,'subtype', 'type.type.name', search_conditions)
-        #_make_mongodb_regex(request,'status', 'asset.status', search_conditions)
+    # acquire inputs
+    search_conditions = []
+    search_params = request.args.to_dict()
+    #could clean up search_params to only include the keys we want, but for now just pass all the params back to the frontend
 
-        print(f"search_conditions: {search_conditions}")
+    metadata_list = _get_metadata_list(structure_type)
 
-        if len(search_conditions) > 0:
-            match_dict["$and"] = search_conditions
+    name_to_db_field = [
+        ('tag', 'asset.tag', 'string'),
+        ('name', 'asset.name', 'string'),
+        ('owner', 'asset.owner', 'string'),
+        ('manager', 'asset.manager', 'string'),
+        ('zone', 'asset.zone', 'string'),
+        ('subtype', 'type.type.name', 'string'),
+        #('status', 'asset.status', 'string'), # still needs implementation , not fully present in data
+    ]
+
+    for metadata in metadata_list:
+        name_to_db_field.append((f'metadata_{metadata["key"].lower().replace(" ", "-")}', f'metadata.{metadata["key"]}', metadata["type"]))
+
+    for query_name, search_name, data_type in name_to_db_field:
+        _make_mongodb_regex(request, query_name, search_name, search_conditions,data_type)
+
+
+    print(f"search_conditions: {search_conditions}")
+
+    if len(search_conditions) > 0:
+        match_dict["$and"] = search_conditions
 
     data = []
     for structure in structure_asset_collection().aggregate(
@@ -325,6 +369,64 @@ def catalogue(structure_type_id=None):
         available_structure_types=available_structure_types,
         lookup_data = lookup_data,
         search_params = search_params,
+        metadata_list = metadata_list,
+    )
+@structure_bp.route("/catalog/<structure_type_id>")
+@structure_bp.route("/catalog/")
+@authenticate_request("ims-structures-catalog")
+def catalogue(structure_type_id=None):
+    """Returns the catalogue/list page for structures, optionally scoped to a structure type."""
+    structure_type = (
+        _load_structure_type_or_404(structure_type_id) if structure_type_id else None
+    )
+    match_dict = {"type.name": structure_type["name"]} if structure_type else {}
+    search_params = {} # to pass variable to the frontend
+    
+    data = []
+    for structure in structure_asset_collection().aggregate(
+        [
+            {"$match": match_dict},
+            {
+                "$project": {
+                    "_id": 0,
+                    "id": "$_id",
+                    "name": 1,
+                    "type.name": 1,
+                    "type.type.name": 1,
+                    "asset": 1,
+                    "segments_count": {"$size": "$segments"},
+                    "status": 1,
+                }
+            },
+            {"$sort": {"name": 1}},
+        ]
+    ):
+        data.append(structure)
+
+    available_structure_types = None
+    if structure_type is None:
+        available_structure_types = list(
+            config_collection().aggregate(
+                [
+                    {"$match": {"type": "structure"}},
+                    {"$project": {"_id": 0, "id": "$_id", "name": 1}},
+                    {"$sort": {"name": 1}},
+                ]
+            )
+        )
+
+    lookup_data = _structure_type_lookup_data(structure_type)
+
+    metadata_list = _get_metadata_list(structure_type)
+
+    return render_template(
+        f"{structure_bp.name}/catalogue.html",
+        data=data,
+        structure_type=structure_type,
+        struct_type_id=structure_type_id,
+        available_structure_types=available_structure_types,
+        lookup_data = lookup_data,
+        metadata_list = metadata_list,
     )
 
 

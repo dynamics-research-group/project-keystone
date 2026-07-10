@@ -1,41 +1,123 @@
 <details class="mb-3">
 	<summary>Search Structures</summary>
-	
-    <!-- tabs navigation -->
+
+	<!-- tabs navigation -->
 	<ul class="nav nav-tabs" role="tablist">
 
-        <!-- asset -->
+		<!-- Overview -->
 		<li class="nav-item" role="presentation">
-			<button class="nav-link active" data-bs-toggle="tab" type="button" role="tab"
-				id="asset-tab" aria-controls="asset" data-bs-target="#asset"
-				aria-selected="true">
+			<button class="nav-link active" data-bs-toggle="tab" type="button" role="tab" id="asset-tab"
+				aria-controls="asset" data-bs-target="#asset" aria-selected="true">
 				Overview
+			</button>
+		</li>
+
+		<!-- metadata -->
+		<li class="nav-item" role="presentation">
+			<button class="nav-link" data-bs-toggle="tab" type="button" role="tab" id="metadata-tab"
+				aria-controls="metadata" data-bs-target="#metadata" aria-selected="false">
+				Metadata
 			</button>
 		</li>
 
 	</ul>
 
-    <!-- tabs content -->
-	<div class="tab-content mb-3">
+	<!-- tabs content -->
+	<div class="mb-3">
 
-        <!-- asset -->
-		<div class="tab-pane fade show active border border-top-0 rounded-bottom px-3 p-3"
-			role="tabpanel" id="asset" aria-labelledby="asset-tab">
-			
-            {% include "structures/widgets/overviewedit.html" %}
+		<form class="tab-content" id="search-form" method="GET"
+			action="{{ url_for('ims.structures.search', structure_type_id=struct_type_id) }}">
 
-            <!-- controls -->
-            <div class="d-flex justify-content-end bg-light rounded-bottom p-2 mx-nt1">
-                
-                <button class="btn btn-info" type="submit" form="overview-form" name="action" value="search">
-                    <i class="bi bi-search"></i>
-                    Search
-                </button>
-            </div>
+			<!-- asset -->
+			<div class="tab-pane fade show active border border-top-0 rounded-bottom px-3 p-3" role="tabpanel"
+				id="asset" aria-labelledby="asset-tab">
 
-		</div>
+				{% include "structures/widgets/overviewedit.html" %}
+				
 
-        
+			</div>
+
+			<!-- metadata -->
+			<div class="tab-pane fade border border-top-0 rounded-bottom px-3 p-3" role="tabpanel"
+				id="metadata" aria-labelledby="metadata-tab">
+
+
+
+
+				<div class="row">
+					{% for metadata in metadata_list %}
+
+
+					{% set metadata_key = metadata.key.lower() | trim | replace(" ", "-") %}
+					{% set metadata_label = metadata.label.capitalize() %}
+					{% if loop.index0 > 0 and loop.index0 % 2 == 0 %}
+						<div class="w-100"></div>
+					{% endif %}
+						<div class="col col-12 col-md">
+							<div class="form-floating mb-3">
+								{% if metadata.type == "dropdown" or metadata.type == "bool" %}
+								<select class="form-select"
+									id="{{ metadata_key }}" name="metadata_{{ metadata_key }}"
+									aria-label="{{ metedata_label }}">
+									<option value="" disabled selected>Select {{ metadata_label }}</option>
+									{% for option in (metadata["values"] if metadata.type == "dropdown" else [{"key":"yes", "label":"Yes"},{"key":"no", "label":"No"}]) %}
+									<option value="{{ option.key.lower() | trim }}">
+										{{ option.label }}
+									</option>
+									{% endfor %}
+								</select>
+								{% elif metadata.type == "multiline" %}
+								<textarea class="form-control"
+									id="{{ metadata_key }}" name="metadata_{{ metadata_key }}"
+									placeholder="{{ metadata_label }}">
+								</textarea>
+								{% else %}
+								<input class="form-control"
+									id="{{ metadata_key }}" name="metadata_{{ metadata_key }}"
+									{% if metadata.type == "numeric" %}
+									type="number"
+									min="{{ metadata['values'] | selectattr('key', '==', 'min') | map(attribute='value') | first | default(-32768) }}"
+									max="{{ metadata['values'] | selectattr('key', '==', 'max') | map(attribute='value') | first | default(32767) }}"
+									{% elif metadata.type == "date" %}
+									type="date"
+									{% else %}
+									type="text"
+									{% endif %}
+									value="">
+								{% endif %}
+								<label for="{{ metadata_key }}">{{ metadata_label }}</label>
+							</div>
+						</div>
+					{% endfor %}
+				</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+			</div>
+
+			<!-- controls -->
+			<div class="d-flex justify-content-end bg-light rounded-bottom p-2 mx-nt1">
+
+				<button class="btn btn-info" type="submit" form="search-form" name="action" value="search">
+					<i class="bi bi-search"></i>
+					Search
+				</button>
+			</div>
+
+		</form>
 
 
 
