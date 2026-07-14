@@ -1,126 +1,180 @@
 <details class="mb-3">
 	<summary>Search Structures</summary>
 
-	<!-- tabs navigation -->
-	<ul class="nav nav-tabs" role="tablist">
-
-		<!-- Overview -->
-		<li class="nav-item" role="presentation">
-			<button class="nav-link active" data-bs-toggle="tab" type="button" role="tab" id="asset-tab"
-				aria-controls="asset" data-bs-target="#asset" aria-selected="true">
-				Overview
-			</button>
-		</li>
-
-		<!-- metadata -->
-		<li class="nav-item" role="presentation">
-			<button class="nav-link" data-bs-toggle="tab" type="button" role="tab" id="metadata-tab"
-				aria-controls="metadata" data-bs-target="#metadata" aria-selected="false">
-				Metadata
-			</button>
-		</li>
-
-	</ul>
-
-	<!-- tabs content -->
-	<div class="mb-3">
-
-		<form class="tab-content" id="search-form" method="GET"
-			action="{{ url_for('ims.structures.search', structure_type_id=struct_type_id) }}">
-
-			<!-- asset -->
-			<div class="tab-pane fade show active border border-top-0 rounded-bottom px-3 p-3" role="tabpanel"
-				id="asset" aria-labelledby="asset-tab">
-
-				{% include "structures/widgets/overviewedit.html" %}
-				
-
-			</div>
-
-			<!-- metadata -->
-			<div class="tab-pane fade border border-top-0 rounded-bottom px-3 p-3" role="tabpanel"
-				id="metadata" aria-labelledby="metadata-tab">
+	
 
 
 
+	<form class="tab-content" id="search-form" method="GET"
+		action="{{ url_for('ims.structures.search', structure_type_id=struct_type_id) }}">
 
-				<div class="row">
-					{% for metadata in metadata_list %}
 
 
-					{% set metadata_key = metadata.key.lower() | trim | replace(" ", "-") %}
-					{% set metadata_label = metadata.label.capitalize() %}
-					{% if loop.index0 > 0 and loop.index0 % 2 == 0 %}
-						<div class="w-100"></div>
-					{% endif %}
-						<div class="col col-12 col-md">
-							<div class="form-floating mb-3">
-								{% if metadata.type == "dropdown" or metadata.type == "bool" %}
-								<select class="form-select"
-									id="{{ metadata_key }}" name="metadata_{{ metadata_key }}"
-									aria-label="{{ metedata_label }}">
-									<option value="" disabled selected>Select {{ metadata_label }}</option>
-									{% for option in (metadata["values"] if metadata.type == "dropdown" else [{"key":"yes", "label":"Yes"},{"key":"no", "label":"No"}]) %}
-									<option value="{{ option.key.lower() | trim }}">
-										{{ option.label }}
-									</option>
-									{% endfor %}
-								</select>
-								{% elif metadata.type == "multiline" %}
-								<textarea class="form-control"
-									id="{{ metadata_key }}" name="metadata_{{ metadata_key }}"
-									placeholder="{{ metadata_label }}">
-								</textarea>
-								{% else %}
-								<input class="form-control"
-									id="{{ metadata_key }}" name="metadata_{{ metadata_key }}"
-									{% if metadata.type == "numeric" %}
-									type="number"
-									min="{{ metadata['values'] | selectattr('key', '==', 'min') | map(attribute='value') | first | default(-32768) }}"
-									max="{{ metadata['values'] | selectattr('key', '==', 'max') | map(attribute='value') | first | default(32767) }}"
-									{% elif metadata.type == "date" %}
-									type="date"
-									{% else %}
-									type="text"
-									{% endif %}
-									value="">
-								{% endif %}
-								<label for="{{ metadata_key }}">{{ metadata_label }}</label>
-							</div>
-						</div>
-					{% endfor %}
+		<div class="row">
+			{% for key, class in [("tag", "col-md-3"), ("name", "col-md"), ("owner", "col-md-6"), ("manager", "col-md-6")] %}
+			{% if loop.index0 > 0 and loop.index0 % 2 == 0 %}
+			<div class="w-100"></div>
+			{% endif %}
+			<div class="col col-12 {{ class }}">
+				<div class="form-floating mb-3">
+					<input type="text" class="form-control" id="{{ key }}" placeholder="{{ key }}" {% if structure %}
+						value="{{ structure['asset'][key] if 'asset' in structure}}" name="asset_{{ key }}" 
+						{% elif search_params %} value="{{ search_params.get(key,'') }}" name="{{ key }}" {% else %} name="{{ key }}" {% endif %}>
+					<label for="{{ key }}">{{ key.capitalize() }}</label>
 				</div>
+			</div>
+			{% endfor %}
+			<div class="w-100"></div>
+			{% for key, section in lookup_data %}
+			<div class="col col-12 col-md">
+				<div class="form-floating mb-3">
+					<select class="form-select" id="{{ key }}" aria-label="{{ key.capitalize() }}" {% if structure %}
+						name="asset_{{ key }}" {% else %} name="{{ key }}" {% endif %}>
 
+						<option value="" disabled selected>Select {{ key.capitalize() }}</option>
+						{% for option in section %}
+						<option value="{{ option.lower().replace(' ', '-') }}" 
+							{% if search_params %} 
+								{{ ('selected' if option.lower().replace(' ', ' -')==search_params.get(key,'')) }} 
+							{% endif %}>
+							{{ option.capitalize() }}
+						</option>
+						{% endfor %}
+					</select>
+					<label for="{{ key }}">{{ key.capitalize() }}</label>
+				</div>
+			</div>
+			{% endfor %}
+		</div>
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+		<!-- metadata dropdown selector -->
+		<div class="row">
+			
+			<div class="mb-4">
+				<label for="fieldSelector" class="form-label">Choose a field:</label>
+				<select id="fieldSelector" class="form-select">
+					<option value="">-- Select a field --</option>
+					{% for metadata in metadata_list %}
+						{% set metadata_key = metadata.key.lower() | trim | replace(" ", "-") %}
+						{% set metadata_label = metadata.label.capitalize() %}
+						<option value="{{ metadata_key }}">{{ metadata_label }}</option>
+					{% endfor %}
+				</select>
 			</div>
 
-			<!-- controls -->
-			<div class="d-flex justify-content-end bg-light rounded-bottom p-2 mx-nt1">
 
-				<button class="btn btn-info" type="submit" form="search-form" name="action" value="search">
-					<i class="bi bi-search"></i>
-					Search
-				</button>
-			</div>
+		</div>
 
-		</form>
+		
+		<div class="row">
+			{% for metadata in metadata_list %}
 
 
+			{% set metadata_key = metadata.key.lower() | trim | replace(" ", "-") %}
+			{% set metadata_label = metadata.label.capitalize() %}
+			{% if loop.index0 > 0 and loop.index0 % 2 == 0 %}
+				<div class="w-100"></div>
+			{% endif %}
+				<div class="col col-12 col-md d-none" id="{{ metadata_key }}_container">
+					<div class="form-floating mb-3">
+						{% if metadata.type == "dropdown" or metadata.type == "bool" %}
+						<select class="form-select"
+							id="{{ metadata_key }}" name="metadata_{{ metadata_key }}"
+							aria-label="{{ metedata_label }}">
+							<option value="" disabled selected>Select {{ metadata_label }}</option>
+							{% for option in (metadata["values"] if metadata.type == "dropdown" else [{"key":"yes", "label":"Yes"},{"key":"no", "label":"No"}]) %}
+							<option value="{{ option.key.lower() | trim }}">
+								{{ option.label }}
+							</option>
+							{% endfor %}
+						</select>
+						{% elif metadata.type == "multiline" %}
+						<textarea class="form-control"
+							id="{{ metadata_key }}" name="metadata_{{ metadata_key }}"
+							placeholder="{{ metadata_label }}">
+						</textarea>
+						{% else %}
+						<input class="form-control"
+							id="{{ metadata_key }}" name="metadata_{{ metadata_key }}"
+							{% if metadata.type == "numeric" %}
+							type="number"
+							min="{{ metadata['values'] | selectattr('key', '==', 'min') | map(attribute='value') | first | default(-32768) }}"
+							max="{{ metadata['values'] | selectattr('key', '==', 'max') | map(attribute='value') | first | default(32767) }}"
+							{% elif metadata.type == "date" %}
+							type="date"
+							{% else %}
+							type="text"
+							{% endif %}
+							value="">
+						{% endif %}
+						<label for="{{ metadata_key }}">{{ metadata_label }}</label>
+					</div>
+				</div>
+			{% endfor %}
+		</div>
 
-	</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+		<!-- controls -->
+		<div class="d-flex justify-content-end bg-light rounded-bottom p-2 mx-nt1">
+
+			<button class="btn btn-info" type="submit" form="search-form" name="action" value="search">
+				<i class="bi bi-search"></i>
+				Search
+			</button>
+		</div>
+
+	</form>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const selector = document.getElementById('fieldSelector');
+            
+            // Hide all fields initially (except selected one if dropdown has a value)
+            function hideAllFields() {
+                document.querySelectorAll('[id$="_container"]').forEach(container => {
+                    container.classList.add('d-none');
+                });
+            }
+
+            // Show the selected field
+            function showSelectedField(selectedId) {
+                if (selectedId) {
+                    const container = document.getElementById(selectedId + '_container');
+                    if (container) {
+                        container.classList.remove('d-none');
+                    }
+                }
+            }
+
+            // Handle dropdown change
+            selector.addEventListener('change', function() {
+                const selectedValue = this.value;
+                //hideAllFields();
+                showSelectedField(selectedValue);
+            });
+
+            // Initialize - if there's a selected value, show it
+            const initialValue = selector.value;
+            if (initialValue) {
+                showSelectedField(initialValue);
+            }
+        });
+    </script>
+
 
 </details>
