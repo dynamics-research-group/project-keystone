@@ -47,22 +47,27 @@
 			{% endfor %}
 		</div>
 
-		<!-- metadata dropdown selector -->
-		<div class="row">
-			
-			<div class="mb-4">
-				<label for="fieldSelector" class="form-label">Choose a field:</label>
-				<select id="fieldSelector" class="form-select">
-					<option value="">-- Select a field --</option>
-					{% for metadata in metadata_list %}
-						{% set metadata_key = metadata.key.lower() | trim | replace(" ", "-") %}
-						{% set metadata_label = metadata.label.capitalize() %}
-						<option value="{{ metadata_key }}">{{ metadata_label }}</option>
-					{% endfor %}
-				</select>
+		<!-- metadata check boxes -->
+		<div class="mb-4 p-3 border rounded">
+			<label class="form-label fw-bold">Choose fields to display:</label>
+			<div class="row">
+				{% for metadata in metadata_list %}
+					{% set metadata_key = metadata.key.lower() | trim | replace(" ", "-") %}
+					{% set metadata_label = metadata.label.capitalize() %}
+					<div class="col-6 col-md-3">
+						<div class="form-check">
+							<input class="form-check-input field-checkbox" 
+									type="checkbox" 
+									value="{{ metadata_key }}" 
+									id="{{ metadata_key }}_check"
+									>
+							<label class="form-check-label" for="{{ metadata_key }}_check">
+								{{ metadata_label }}
+							</label>
+						</div>
+					</div>
+				{% endfor %}
 			</div>
-
-
 		</div>
 
 		
@@ -141,38 +146,33 @@
 	</form>
 
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const selector = document.getElementById('fieldSelector');
+		document.addEventListener('DOMContentLoaded', function() {
+            const checkboxes = document.querySelectorAll('[id$="_check"]');
             
-            // Hide all fields initially (except selected one if dropdown has a value)
-            function hideAllFields() {
+            function updateFields() {
+                // Get all checked field keys
+                const selectedFields = Array.from(checkboxes)
+                    .filter(cb => cb.checked)
+                    .map(cb => cb.value);
+                
+                // Show/hide fields using Bootstrap's d-none class
                 document.querySelectorAll('[id$="_container"]').forEach(container => {
-                    container.classList.add('d-none');
+                    const fieldKey = container.id.replace('_container', '');
+                    if (selectedFields.includes(fieldKey)) {
+                        container.classList.remove('d-none');
+                    } else {
+                        container.classList.add('d-none');
+                    }
                 });
             }
 
-            // Show the selected field
-            function showSelectedField(selectedId) {
-                if (selectedId) {
-                    const container = document.getElementById(selectedId + '_container');
-                    if (container) {
-                        container.classList.remove('d-none');
-                    }
-                }
-            }
-
-            // Handle dropdown change
-            selector.addEventListener('change', function() {
-                const selectedValue = this.value;
-                //hideAllFields();
-                showSelectedField(selectedValue);
+            // Add event listeners to all checkboxes
+            checkboxes.forEach(checkbox => {
+                checkbox.addEventListener('change', updateFields);
             });
 
-            // Initialize - if there's a selected value, show it
-            const initialValue = selector.value;
-            if (initialValue) {
-                showSelectedField(initialValue);
-            }
+            // Initialize
+            updateFields();
         });
     </script>
 
