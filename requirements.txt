@@ -1,1 +1,1 @@
-pbshm-core==1.2.1
+pbshm-core==1.2.2
