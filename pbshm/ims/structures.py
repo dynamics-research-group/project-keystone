@@ -368,17 +368,10 @@ def edit(id):
         return redirect(
             url_for(f"ims.{structure_bp.name}.edit", id=id, _anchor="overview")
         )
-    
-    lookup_data = [
-        ("zone", structure_type_data["zones"]),
-        ("subtype", structure_type_data["sub_types"]),
-        ("status", ["active", "legacy"])
-    ]
 
     return render_template(
         f"{structure_bp.name}/edit.html",
         id=id,
         structure=structure_data,
-        lookup_data = lookup_data,
         structure_type=structure_type_data,
     )
