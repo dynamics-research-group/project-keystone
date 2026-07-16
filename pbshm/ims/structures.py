@@ -371,7 +371,7 @@ def edit(id):
     
     lookup_data = [
         ("zone", structure_type_data["zones"]),
-        ("subtype", [sub_type["name"] for sub_type in structure_type_data["sub_types"]]),
+        ("subtype", structure_type_data["sub_types"]),
         ("status", ["active", "legacy"])
     ]
 
