@@ -112,8 +112,7 @@ def zone_clear(id):
 def _subtype_add(doc, form):
     new_subtype_name = form.get("new_subtype", "").strip()
     if new_subtype_name:
-        # TODO: descriptor should be looked up/generated rather than left blank
-        doc["sub_types"].append({"name": new_subtype_name, "descriptor": ""})
+        doc["sub_types"].append(new_subtype_name)
 
 
 @structure_type_bp.route("/<id>/subtypes", methods=["POST"])
