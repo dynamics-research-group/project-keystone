@@ -51,11 +51,11 @@
 			</div>
 			{% endfor %}
 			<div class="w-100"></div>
-			{% for key, section in lookup_data %}
+			{% for key, lookup_key in [("zone", "zones"), ("subtype", "sub_types"), ("status", "statuses")] %}
 			<div class="col col-12 col-md">
 				<div class="form-floating mb-3">
 					<select class="form-select" id="{{ key }}" name="asset_{{ key }}" aria-label="{{ key.capitalize() }}">
-						{% for option in section %}
+						{% for option in structure_type[lookup_key] %}
 						<option value="{{ option.lower().replace(' ', '-') }}"
 							{{ ('selected' if option.lower().replace(' ', '-') == structure['asset'][key]) if 'asset' in structure }}>
 							{{ option.capitalize() }}
