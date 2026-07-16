@@ -34,6 +34,7 @@ def _create_structure_type(name, descriptor=""):
             "name": name,
             "sub_types": [],
             "zones": [],
+            "statuses": [],
             "metadata": [],
             "tabs": [],
             "inspections": {},
@@ -103,6 +104,34 @@ def zone_remove(id, index):
 @authenticate_request("ims-structure-types-edit")
 def zone_clear(id):
     return _mutate_and_redirect(id, "zones", lambda doc: doc["zones"].clear())
+
+
+# ---------------------------------------------------------------------------
+# Statuses
+# ---------------------------------------------------------------------------
+
+def _status_add(doc, form):
+    new_status = form.get("new_status", "").strip()
+    if new_status and new_status not in doc["statuses"]:
+        doc["statuses"].append(new_status)
+
+
+@structure_type_bp.route("/<id>/statuses", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def status_add(id):
+    return _mutate_and_redirect(id, "statuses", lambda doc: _status_add(doc, request.form))
+
+
+@structure_type_bp.route("/<id>/statuses/<int:index>/remove", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def status_remove(id, index):
+    return _mutate_and_redirect(id, "statuses", lambda doc: _remove_at(doc["statuses"], index))
+
+
+@structure_type_bp.route("/<id>/statuses/clear", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def status_clear(id):
+    return _mutate_and_redirect(id, "statuses", lambda doc: doc["statuses"].clear())
 
 
 # ---------------------------------------------------------------------------

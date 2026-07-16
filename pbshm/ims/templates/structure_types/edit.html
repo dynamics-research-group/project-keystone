@@ -55,18 +55,18 @@
 	</div>
 </div>
 
-<!-- Sub-types & Zones -->
+<!-- Sub-types, Zones, & Statuses -->
 {% if id %}
-<div class="row mb-4">
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 mb-4 g-4">
 	<div class="col">
 		<!-- Sub-types -->
-		<div class="card">
+		<div class="card h-100">
 			<div class="card-header">
 				<!-- Add new sub-type form -->
 				<form method="POST" action="{{ url_for('ims.structure_types.subtype_add',id=id, _anchor='sub_types_section') }}">
 					<div class="input-group">
 						<input type="text" name="new_subtype" required autocomplete="off" class="form-control"
-							placeholder="Enter Sub-Type name...">
+							placeholder="Sub-type">
 						<button type="submit" class="btn btn-success">
 							<i class="bi bi-plus-lg"></i>
 							Add Sub-type
@@ -76,7 +76,7 @@
 			</div>
 
 			<!-- Display Sub-Types list -->
-			<ul class="list-group list-group-flush border-top-0 border-bottom-0" id="sub_types_section">
+			<ul class="list-group list-group-flush border-top-0" id="sub_types_section">
 				{% for subtype in current_structure_type_json["sub_types"] %}
 				<li class="list-group-item list-group-item-action d-flex justify-content-between">
 					<span class="fw-medium">{{ subtype }}</span>
@@ -97,7 +97,7 @@
 				{% endif %}
 			</ul>
 
-			<div class="card-footer">
+			<div class="card-footer mt-auto">
 				<div class="row">
 					<div class="col">
 						<!-- clear all section -->
@@ -107,7 +107,7 @@
 							<button type="submit" class="btn btn-outline-danger btn-sm"
 								onclick="return confirm('Are you sure you want to clear all Sub-Types?')">
 								<i class="bi bi-trash"></i>
-								Clear All
+								Empty
 							</button>
 						</form>
 						{% endif %}
@@ -124,9 +124,7 @@
 		</div>
 	</div>
 
-	<div class="d-block d-lg-none w-100 mb-4"></div>
-
-	<div class="col">
+	<div class="col h-100">
 		<!-- Zones -->
 		<div class="card">
 			<div class="card-header">
@@ -134,7 +132,7 @@
 				<form method="POST" action="{{ url_for('ims.structure_types.zone_add',id=id, _anchor='zones_section') }}">
 					<div class="input-group">
 						<input type="text" name="new_zone" required autocomplete="off" class="form-control"
-							placeholder="Enter zone name...">
+							placeholder="Zone">
 						<button type="submit" class="btn btn-success">
 							<i class="bi bi-plus"></i>
 							Add Zone
@@ -143,7 +141,7 @@
 				</form>
 			</div>
 
-			<ul class="list-group list-group-flush border-top-0 border-bottom-0" id="zones_section">
+			<ul class="list-group list-group-flush border-top-0" id="zones_section">
 				{% for zone in current_structure_type_json["zones"] %}
 				<li class="list-group-item list-group-item-action d-flex justify-content-between">
 					<span class="fw-medium">{{ zone }}</span>
@@ -164,7 +162,7 @@
 				{% endif %}
 			</ul>
 
-			<div class="card-footer">
+			<div class="card-footer mt-auto">
 				<div class="row">
 					<div class="col">
 						<!-- clear all section -->
@@ -174,7 +172,7 @@
 							<button type="submit" class="btn btn-outline-danger btn-sm"
 								onclick="return confirm('Are you sure you want to clear all zones?')">
 								<i class="bi bi-trash"></i>
-								Clear All
+								Empty
 							</button>
 						</form>
 						{% endif %}
@@ -185,6 +183,71 @@
 						<i class="bi bi-bar-chart"></i>
 						Total: <strong>{{ current_structure_type_json["zones"]|length }}</strong>
 						Zone{% if current_structure_type_json["zones"]|length != 1 %}s{% endif %}
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="col">
+		<!-- Statuses -->
+		<div class="card h-100">
+			<div class="card-header">
+				<!-- Add new status form -->
+				<form method="POST" action="{{ url_for('ims.structure_types.status_add',id=id, _anchor='statuses_section') }}">
+					<div class="input-group">
+						<input type="text" name="new_status" required autocomplete="off" class="form-control"
+							placeholder="Status">
+						<button type="submit" class="btn btn-success">
+							<i class="bi bi-plus"></i>
+							Add Status
+						</button>
+					</div>
+				</form>
+			</div>
+
+			<ul class="list-group list-group-flush border-top-0" id="statuses_section">
+				{% for status in current_structure_type_json["statuses"] %}
+				<li class="list-group-item list-group-item-action d-flex justify-content-between">
+					<span class="fw-medium">{{ status }}</span>
+					<form method="POST"
+						action="{{ url_for('ims.structure_types.status_remove',id=id, index=loop.index0, _anchor='statuses_section') }}" class="m-0">
+						<button type="submit" class="btn btn-outline-danger btn-sm"
+							onclick="return confirm('Remove this status?')">
+							<i class="bi bi-x-lg"></i>
+							Remove
+						</button>
+					</form>
+				</li>
+				{% endfor %}
+				{% if current_structure_type_json["statuses"]|length == 0 %}
+				<li class="list-group-item text-center text-secondary">
+					No Statuses
+				</li>
+				{% endif %}
+			</ul>
+
+			<div class="card-footer mt-auto">
+				<div class="row">
+					<div class="col">
+						<!-- clear all section -->
+						{% if current_structure_type_json["statuses"] %}
+						<form method="POST"
+							action="{{ url_for('ims.structure_types.status_clear',id=id, _anchor='statuses_section') }}">
+							<button type="submit" class="btn btn-outline-danger btn-sm"
+								onclick="return confirm('Are you sure you want to clear all statuses?')">
+								<i class="bi bi-trash"></i>
+								Empty
+							</button>
+						</form>
+						{% endif %}
+					</div>
+
+					<div
+						class="col text-end {{ 'pt-1' if current_structure_type_json['statuses']|length > 0 else 'pt-0'}}">
+						<i class="bi bi-bar-chart"></i>
+						Total: <strong>{{ current_structure_type_json["statuses"]|length }}</strong>
+						Status{% if current_structure_type_json["statuses"]|length != 1 %}es{% endif %}
 					</div>
 				</div>
 			</div>
