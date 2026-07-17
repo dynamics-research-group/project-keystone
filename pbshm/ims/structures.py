@@ -1,3 +1,4 @@
+import re
 from bson import ObjectId
 from flask import Blueprint, request, redirect, render_template, url_for, abort
 
@@ -229,16 +230,36 @@ def segment_element_remove(id, index, value_index):
 
 def _make_mongodb_regex(request,query_name, search_name, search_conditions, data_type):
     query = request.args.get(query_name, "").strip()
-    #print(f"query[{query_name}]: {query}")
+
+    operator = request.args.get("operator_"+query_name, "").strip()
+
+    #print(f"query_name=[{query_name}], search_name=[{search_name}], data_type=[{data_type}]")
     
-    pattern = query.replace('*', '.*').replace('?', '.').replace('-', '.*').replace(' ', '.*')
     if query != "":
+
+        #pattern = query.replace('*', '.*').replace('?', '.').replace('-', '.*').replace(' ', '.*')
+        escaped = re.escape(query)
+        #escaped = escaped.replace('*', '.*').replace('?', '.').replace('-', '.*').replace(' ', '.*')
+
+        if operator == 'contains':
+            pattern = f".*{escaped}.*"
+        elif operator == 'starts_with':
+            pattern = f"^{escaped}"
+        elif operator == 'ends_with':
+            pattern = f"{escaped}$"
+        elif operator == 'matches':
+            pattern = f"^{escaped}$"
+        else:
+            raise ValueError(f"Unknown operator: {operator}")
+
+        print(f"query=[{query}], operator=[{operator}]")
+
         if data_type == 'numeric':
             try:
                 search_conditions.append({search_name: float(query)})
             except ValueError:
                 pass
-        elif data_type == 'string':
+        elif data_type == 'string' or data_type == 'field':
             search_conditions.append({search_name: {'$regex': pattern, '$options': 'i'}})
         else:
             search_conditions.append({search_name: {'$regex': pattern, '$options': 'i'}})
@@ -315,7 +336,10 @@ def search(structure_type_id=None):
     ]
 
     for metadata in metadata_list:
-        name_to_db_field.append((f'metadata_{metadata["key"].lower().replace(" ", "-")}', f'metadata.{metadata["key"]}', metadata["type"]))
+        #name_to_db_field.append((f'metadata_{metadata["key"].lower().replace(" ", "-")}', f'metadata.{metadata["key"]}', metadata["type"]))
+        name_to_db_field.append((f'{metadata["key"]}', f'metadata.{metadata["key"]}', metadata["type"]))
+
+    #print(f"name_to_db_field: {name_to_db_field}")
 
     for query_name, search_name, data_type in name_to_db_field:
         _make_mongodb_regex(request, query_name, search_name, search_conditions,data_type)

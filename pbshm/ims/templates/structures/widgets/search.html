@@ -34,7 +34,7 @@
 						<option value="" disabled selected>Select {{ key.capitalize() }}</option>
 						{% for option in section %}
 						<option value="{{ option.lower().replace(' ', '-') }}" 
-							{% if search_params %} 
+							{% if search_params %}
 								{{ ('selected' if option.lower().replace(' ', ' -')==search_params.get(key,'')) }} 
 							{% endif %}>
 							{{ option.capitalize() }}
@@ -54,12 +54,14 @@
 				{% for metadata in metadata_list %}
 					{% set metadata_key = metadata.key.lower() | trim | replace(" ", "-") %}
 					{% set metadata_label = metadata.label.capitalize() %}
+					{% set has_value = search_params and (metadata.key) in search_params %}
 					<div class="col-6 col-md-3">
 						<div class="form-check">
 							<input class="form-check-input field-checkbox" 
 									type="checkbox" 
 									value="{{ metadata_key }}" 
 									id="{{ metadata_key }}_check"
+									{% if has_value %} checked {% endif %}
 									>
 							<label class="form-check-label" for="{{ metadata_key }}_check">
 								{{ metadata_label }}
@@ -108,6 +110,11 @@
 		{{ metadata_list | tojson | safe }}
 	</script>
 
+	<!-- Pass search params as JSON -->
+	<script type="application/json" id="searchParamsData">
+		    {{ search_params | default({}) | tojson | safe }}
+	</script>
+
     <script>
 
 		const OPERATORS = [
@@ -125,42 +132,54 @@
     		const allFields = JSON.parse(document.getElementById('metadataData').textContent);
             const grid = document.getElementById('fieldsGrid');
             const checkboxes = document.querySelectorAll('[id$="_check"]');
+			const searchParams = JSON.parse(document.getElementById('searchParamsData').textContent);
 
+			
+			console.log(searchParams);
 
             function buildFieldHTML(field, operator = 'contains') {
 				const key = field.key;
 				const label = field.label.charAt(0).toUpperCase() + field.label.slice(1);
 				const type = field.type || 'text';
 
-				// --- Build the main input HTML (unchanged from before) ---
+				// Get existing values from searchParams (if any)
+				const paramKey =  key;
+				const operatorKey = 'operator_' + key;
+				const existingValue = searchParams[paramKey] || '';
+				const existingOperator = searchParams[operatorKey] || 'contains'; // default
+
+				// --- Build the main input HTML based on type ---
 				let inputHTML = '';
 
 				if (type === 'dropdown') {
-					let optionsHTML = `<option value="" disabled selected>Select ${label}</option>`;
+					let optionsHTML = `<option value="" disabled>Select ${label}</option>`;
 					if (field.values && Array.isArray(field.values)) {
 						field.values.forEach(opt => {
-							const value = opt.key ? opt.key.toLowerCase().trim() : '';
-							const optionLabel = opt.label || value;
-							optionsHTML += `<option value="${value}">${optionLabel}</option>`;
+							const val = opt.key ? opt.key.toLowerCase().trim() : '';
+							const optLabel = opt.label || val;
+							const selected = (val === existingValue) ? 'selected' : '';
+							optionsHTML += `<option value="${val}" ${selected}>${optLabel}</option>`;
 						});
 					}
 					inputHTML = `
-						<select class="form-select" id="${key}" name="metadata_${key}" aria-label="${label}">
+						<select class="form-select" id="${key}" name="${paramKey}" aria-label="${label}">
 							${optionsHTML}
 						</select>
 					`;
 				} else if (type === 'bool') {
+					const selectedYes = (existingValue === 'yes') ? 'selected' : '';
+					const selectedNo = (existingValue === 'no') ? 'selected' : '';
 					inputHTML = `
-						<select class="form-select" id="${key}" name="metadata_${key}" aria-label="${label}">
-							<option value="" disabled selected>Select ${label}</option>
-							<option value="yes">Yes</option>
-							<option value="no">No</option>
+						<select class="form-select" id="${key}" name="${paramKey}" aria-label="${label}">
+							<option value="" disabled>Select ${label}</option>
+							<option value="yes" ${selectedYes}>Yes</option>
+							<option value="no" ${selectedNo}>No</option>
 						</select>
 					`;
 				} else if (type === 'multiline') {
 					const placeholder = field.placeholder || '';
 					inputHTML = `
-						<textarea class="form-control" id="${key}" name="metadata_${key}" placeholder="${placeholder}"></textarea>
+						<textarea class="form-control" id="${key}" name="${paramKey}" placeholder="${placeholder}">${existingValue}</textarea>
 					`;
 				} else if (type === 'numeric') {
 					let min = -32768, max = 32767;
@@ -171,32 +190,28 @@
 						if (maxObj) max = maxObj.value;
 					}
 					inputHTML = `
-						<input class="form-control" id="${key}" name="metadata_${key}" type="number" min="${min}" max="${max}" value="">
+						<input class="form-control" id="${key}" name="${paramKey}" type="number" min="${min}" max="${max}" value="${existingValue}">
 					`;
 				} else if (type === 'date') {
 					inputHTML = `
-						<input class="form-control" id="${key}" name="metadata_${key}" type="date" value="">
+						<input class="form-control" id="${key}" name="${paramKey}" type="date" value="${existingValue}">
 					`;
 				} else {
-					// Default text input
+					// Default text
 					const placeholder = field.placeholder || '';
 					inputHTML = `
-						<input class="form-control" id="${key}" name="metadata_${key}" type="text" placeholder="${placeholder}" value="">
+						<input class="form-control" id="${key}" name="${paramKey}" type="text" placeholder="${placeholder}" value="${existingValue}">
 					`;
 				}
 
-				// --- Build the operator dropdown button ---
-				// We'll use a dropdown with a button that shows the current selection.
-				// Default to "Contains"
-				const defaultOperator = operator;
-    			const defaultLabel = OPERATORS.find(op => op.key === defaultOperator)?.label || 'Contains';
+				// --- Operator dropdown ---
+				const defaultLabel = OPERATORS.find(op => op.key === existingOperator)?.label || 'Contains';
 
 				let dropdownItems = '';
 				OPERATORS.forEach(op => {
 					dropdownItems += `<li><a class="dropdown-item" href="#" data-operator="${op.key}">${op.label}</a></li>`;
 				});
 
-				// We create a wrapper div with input-group and append the dropdown button
 				const operatorGroupHTML = `
 					<div class="input-group">
 						${inputHTML}
@@ -209,10 +224,10 @@
 					</div>
 				`;
 
-				// Also include a hidden input to store the selected operator for this field
-				const hiddenInput = `<input type="hidden" id="op_${key}" name="operator_${key}" value="${defaultOperator}">`;
+				// Hidden input for operator
+				const hiddenInput = `<input type="hidden" id="op_${key}" name="${operatorKey}" value="${existingOperator}">`;
 
-				// Return a standard form-group with label above (no form-floating)
+				// Return standard form-group (label above)
 				return `
 					<div class="mb-3">
 						<label for="${key}" class="form-label">${label}</label>
@@ -228,7 +243,7 @@
                     .filter(cb => cb.checked)
                     .map(cb => cb.value);
 
-				
+				console.log("Rendering grid...");
 
 
                 // Filter the full list to only selected fields
