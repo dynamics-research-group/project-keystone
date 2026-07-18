@@ -17,7 +17,6 @@ METADATA_TYPE_SWITCH = {
     "4": ["bool", "Boolean"],
     "5": ["multiline", "Multiline"],
     "6": ["date", "Date"],
-    # "7": ["checkboxes", "Checkboxes"],
 }
 
 
