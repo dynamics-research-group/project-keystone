@@ -439,43 +439,48 @@ def inspection_type_clear(id):
 
 
 # ---------------------------------------------------------------------------
-# Inspections: Conditions
+# Inspections: Conditions & Scales
+#
+# Both are "named option groups" (a name + an ordered list of {name, value} options)
+# with identical behavior, differing only in which doc["..."] list they live in and
+# the form field-name prefix used. Shared here; Flask routes stay separate per
+# resource (below) so url_for() endpoint names stay explicit for the templates.
 # ---------------------------------------------------------------------------
 
-def _inspection_condition_add(doc, form):
-    name = form.get("inspection_condition_name", "").strip()
+def _inspection_option_group_add(doc, resource, form):
+    name = form.get("option_group_name", "").strip()
     if name:
-        doc["conditions"].append({"name": name, "options": []})
+        doc[resource].append({"name": name, "options": []})
 
 
-def _inspection_condition_update(doc, index, form):
-    condition = _resource_at(doc, "conditions", index)
-    condition["name"] = form.get("inspection_condition_name_update", "").strip()
-    for option_index, option in enumerate(condition["options"]):
-        name = form.get(f"inspection_condition_option_name_update_{option_index}", "").strip()
+def _inspection_option_group_update(doc, resource, index, form):
+    group = _resource_at(doc, resource, index)
+    group["name"] = form.get("option_group_name_update", "").strip()
+    for option_index, option in enumerate(group["options"]):
+        name = form.get(f"option_group_option_name_update_{option_index}", "").strip()
         if name:
             option["name"] = name
         try:
-            option["value"] = int(form.get(f"inspection_condition_option_value_update_{option_index}", "").strip())
+            option["value"] = int(form.get(f"option_group_option_value_update_{option_index}", "").strip())
         except ValueError:
             pass
 
 
-def _inspection_condition_option_add(doc, index, form):
-    condition = _resource_at(doc, "conditions", index)
-    name = form.get("inspection_condition_option_name", "").strip()
+def _inspection_option_group_option_add(doc, resource, index, form):
+    group = _resource_at(doc, resource, index)
+    name = form.get("option_group_option_name", "").strip()
     try:
-        value = int(form.get("inspection_condition_option_value", "").strip())
+        value = int(form.get("option_group_option_value", "").strip())
     except ValueError:
         return
     if name:
-        next_order = max((option["order"] for option in condition["options"]), default=0) + 1
-        condition["options"].append({"name": name, "value": value, "order": next_order})
+        next_order = max((option["order"] for option in group["options"]), default=0) + 1
+        group["options"].append({"name": name, "value": value, "order": next_order})
 
 
-def _move_condition_option(doc, index, value_index, offset):
-    condition = _resource_at(doc, "conditions", index)
-    options = condition["options"]
+def _move_option_group_option(doc, resource, index, value_index, offset):
+    group = _resource_at(doc, resource, index)
+    options = group["options"]
     if not (0 <= value_index < len(options)):
         abort(404)
     current = options[value_index]
@@ -487,13 +492,15 @@ def _move_condition_option(doc, index, value_index, offset):
         current["order"], neighbor["order"] = neighbor["order"], current["order"]
 
 
+# --- Conditions routes ---
+
 @structure_type_bp.route("/<id>/inspections/conditions", methods=["POST"])
 @authenticate_request("ims-structure-types-edit")
 def inspection_condition_add(id):
     return _mutate_and_redirect(
         id,
         "inspections.conditions",
-        lambda doc: _inspection_condition_add(doc, request.form),
+        lambda doc: _inspection_option_group_add(doc, "conditions", request.form),
         anchor="conditions_section",
     )
 
@@ -504,7 +511,7 @@ def inspection_condition_update(id, index):
     return _mutate_and_redirect(
         id,
         "inspections.conditions",
-        lambda doc: _inspection_condition_update(doc, index, request.form),
+        lambda doc: _inspection_option_group_update(doc, "conditions", index, request.form),
         anchor="conditions_section",
     )
 
@@ -537,7 +544,7 @@ def inspection_condition_option_add(id, index):
     return _mutate_and_redirect(
         id,
         "inspections.conditions",
-        lambda doc: _inspection_condition_option_add(doc, index, request.form),
+        lambda doc: _inspection_option_group_option_add(doc, "conditions", index, request.form),
         anchor="conditions_section",
     )
 
@@ -563,7 +570,7 @@ def inspection_condition_option_move_up(id, index, value_index):
     return _mutate_and_redirect(
         id,
         "inspections.conditions",
-        lambda doc: _move_condition_option(doc, index, value_index, -1),
+        lambda doc: _move_option_group_option(doc, "conditions", index, value_index, -1),
         anchor="conditions_section",
     )
 
@@ -576,8 +583,104 @@ def inspection_condition_option_move_down(id, index, value_index):
     return _mutate_and_redirect(
         id,
         "inspections.conditions",
-        lambda doc: _move_condition_option(doc, index, value_index, 1),
+        lambda doc: _move_option_group_option(doc, "conditions", index, value_index, 1),
         anchor="conditions_section",
+    )
+
+
+# --- Scales routes ---
+
+@structure_type_bp.route("/<id>/inspections/scales", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def inspection_scale_add(id):
+    return _mutate_and_redirect(
+        id,
+        "inspections.scales",
+        lambda doc: _inspection_option_group_add(doc, "scales", request.form),
+        anchor="scales_section",
+    )
+
+
+@structure_type_bp.route("/<id>/inspections/scales/<int:index>", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def inspection_scale_update(id, index):
+    return _mutate_and_redirect(
+        id,
+        "inspections.scales",
+        lambda doc: _inspection_option_group_update(doc, "scales", index, request.form),
+        anchor="scales_section",
+    )
+
+
+@structure_type_bp.route("/<id>/inspections/scales/<int:index>/remove", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def inspection_scale_remove(id, index):
+    return _mutate_and_redirect(
+        id,
+        "inspections.scales",
+        lambda doc: _remove_at(doc["scales"], index),
+        anchor="scales_section",
+    )
+
+
+@structure_type_bp.route("/<id>/inspections/scales/clear", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def inspection_scale_clear(id):
+    return _mutate_and_redirect(
+        id,
+        "inspections.scales",
+        lambda doc: doc["scales"].clear(),
+        anchor="scales_section",
+    )
+
+
+@structure_type_bp.route("/<id>/inspections/scales/<int:index>/options", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def inspection_scale_option_add(id, index):
+    return _mutate_and_redirect(
+        id,
+        "inspections.scales",
+        lambda doc: _inspection_option_group_option_add(doc, "scales", index, request.form),
+        anchor="scales_section",
+    )
+
+
+@structure_type_bp.route(
+    "/<id>/inspections/scales/<int:index>/options/<int:value_index>/remove", methods=["POST"]
+)
+@authenticate_request("ims-structure-types-edit")
+def inspection_scale_option_remove(id, index, value_index):
+    return _mutate_and_redirect(
+        id,
+        "inspections.scales",
+        lambda doc: _remove_at(_resource_at(doc, "scales", index)["options"], value_index),
+        anchor="scales_section",
+    )
+
+
+@structure_type_bp.route(
+    "/<id>/inspections/scales/<int:index>/options/<int:value_index>/move-up", methods=["POST"]
+)
+@authenticate_request("ims-structure-types-edit")
+def inspection_scale_option_move_up(id, index, value_index):
+    return _mutate_and_redirect(
+        id,
+        "inspections.scales",
+        lambda doc: _move_option_group_option(doc, "scales", index, value_index, -1),
+        anchor="scales_section",
+    )
+
+
+@structure_type_bp.route(
+    "/<id>/inspections/scales/<int:index>/options/<int:value_index>/move-down", methods=["POST"]
+)
+@authenticate_request("ims-structure-types-edit")
+def inspection_scale_option_move_down(id, index, value_index):
+    return _mutate_and_redirect(
+        id,
+        "inspections.scales",
+        lambda doc: _move_option_group_option(doc, "scales", index, value_index, 1),
+        anchor="scales_section",
     )
 
 

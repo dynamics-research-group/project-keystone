@@ -561,7 +561,7 @@
 </div>
 {% endif %}
 
-<!-- Inspections: Types and Conditions -->
+<!-- Inspections: Types, Conditions and Scales -->
 {% if id %}
 <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 mb-4 g-4">
 	<div class="col">
@@ -676,7 +676,7 @@
 				<!-- Add new condition form -->
 				<form method="POST" action="{{ url_for('ims.structure_types.inspection_condition_add',id=id, _anchor='conditions_section') }}">
 					<div class="input-group">
-						<input type="text" name="inspection_condition_name" required autocomplete="off" class="form-control"
+						<input type="text" name="option_group_name" required autocomplete="off" class="form-control"
 							placeholder="Enter condition name...">
 						<button type="submit" class="btn btn-success">
 							<i class="bi bi-plus-lg"></i>
@@ -700,7 +700,8 @@
 					<tr>
 						<td class="table-edit-column">
 							<button type="button" class="btn btn-outline-dark btn-sm" data-bs-toggle="modal"
-								data-bs-target="#edit-inspection-condition-modal" data-bs-condition='{{ condition | tojson }}'
+								data-bs-target="#edit-inspection-option-group-modal" data-bs-entity='{{ condition | tojson }}'
+								data-bs-entity-label="Condition"
 								data-bs-index='{{ loop.index0 }}'
 								data-bs-update-url="{{ url_for('ims.structure_types.inspection_condition_update', id=id, index=loop.index0) }}"
 								data-bs-add-option-url="{{ url_for('ims.structure_types.inspection_condition_option_add', id=id, index=loop.index0) }}"
@@ -766,6 +767,109 @@
 						<i class="bi bi-bar-chart"></i>
 						Total: <strong>{{ current_structure_type_json["inspections"]["conditions"]|length }}</strong>
 						Condition{% if current_structure_type_json["inspections"]["conditions"]|length != 1 %}s{% endif %}
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="col">
+		<div class="card h-100" id="scales_section">
+			<div class="card-header">
+				<!-- Add new scale form -->
+				<form method="POST" action="{{ url_for('ims.structure_types.inspection_scale_add',id=id, _anchor='scales_section') }}">
+					<div class="input-group">
+						<input type="text" name="option_group_name" required autocomplete="off" class="form-control"
+							placeholder="Enter scale name...">
+						<button type="submit" class="btn btn-success">
+							<i class="bi bi-plus-lg"></i>
+							Add Scale
+						</button>
+					</div>
+				</form>
+			</div>
+			<!-- Display Scales table -->
+			<table class="table table-hover mb-0">
+				<thead class="table-light">
+					<tr>
+						<th class="table-edit-column"></th>
+						<th>Name</th>
+						<th>Options</th>
+						<th class="table-remove-column"></th>
+					</tr>
+				</thead>
+				<tbody>
+					{% for scale in current_structure_type_json["inspections"]["scales"] %}
+					<tr>
+						<td class="table-edit-column">
+							<button type="button" class="btn btn-outline-dark btn-sm" data-bs-toggle="modal"
+								data-bs-target="#edit-inspection-option-group-modal" data-bs-entity='{{ scale | tojson }}'
+								data-bs-entity-label="Scale"
+								data-bs-index='{{ loop.index0 }}'
+								data-bs-update-url="{{ url_for('ims.structure_types.inspection_scale_update', id=id, index=loop.index0) }}"
+								data-bs-add-option-url="{{ url_for('ims.structure_types.inspection_scale_option_add', id=id, index=loop.index0) }}"
+								data-bs-remove-option-url-template="{{ url_for('ims.structure_types.inspection_scale_option_remove', id=id, index=loop.index0, value_index=0) }}"
+								data-bs-move-up-option-url-template="{{ url_for('ims.structure_types.inspection_scale_option_move_up', id=id, index=loop.index0, value_index=0) }}"
+								data-bs-move-down-option-url-template="{{ url_for('ims.structure_types.inspection_scale_option_move_down', id=id, index=loop.index0, value_index=0) }}">
+								<i class="bi bi-pencil-square"></i>
+							</button>
+						</td>
+						<td>
+							{{ scale["name"] }}
+						</td>
+						<td>
+							{% if scale["options"]|length > 0 %}
+							<span>
+								{% for option in scale["options"] | sort(attribute='order') %}
+								{{ option["name"] }}: {{ option["value"] }}{% if not loop.last %}, {% endif %}
+								{% endfor %}
+							</span>
+							{% else %}
+							<span class="text-secondary">No options set</span>
+							{% endif %}
+						</td>
+						<td class="table-remove-column text-end">
+							<form method="POST"
+								action="{{ url_for('ims.structure_types.inspection_scale_remove',id=id, index=loop.index0, _anchor='scales_section') }}"
+								class="d-inline">
+								<button type="submit" class="btn btn-outline-danger btn-sm"
+									onclick="return confirm('Remove this Scale?')">
+									<i class="bi bi-x-lg"></i>
+									Remove
+								</button>
+							</form>
+						</td>
+					</tr>
+					{% endfor %}
+					{% if current_structure_type_json["inspections"]["scales"]|length == 0 %}
+					<tr>
+						<td colspan="4" class="text-center text-secondary">
+							No Scales
+						</td>
+					</tr>
+					{% endif %}
+				</tbody>
+			</table>
+
+			<div class="card-footer mt-auto">
+				<div class="row">
+					<div class="col">
+						{% if current_structure_type_json["inspections"]["scales"] %}
+						<form method="POST"
+							action="{{ url_for('ims.structure_types.inspection_scale_clear',id=id, _anchor='scales_section') }}">
+							<button type="submit" class="btn btn-outline-danger btn-sm"
+								onclick="return confirm('Are you sure you want to clear all Scales?')">
+								<i class="bi bi-trash"></i>
+								Clear All
+							</button>
+						</form>
+						{% endif %}
+					</div>
+
+					<div class="col text-end {{ 'pt-1' if current_structure_type_json['inspections']['scales']|length > 0 else 'pt-0'}}">
+						<i class="bi bi-bar-chart"></i>
+						Total: <strong>{{ current_structure_type_json["inspections"]["scales"]|length }}</strong>
+						Scale{% if current_structure_type_json["inspections"]["scales"]|length != 1 %}s{% endif %}
 					</div>
 				</div>
 			</div>
@@ -965,41 +1069,41 @@
 	</div>
 </div>
 
-<!-- Condition edit modal popup -->
-<div class="modal fade" id="edit-inspection-condition-modal" tabindex="-1" aria-labelledby="condition-modal-label" aria-hidden="true">
+<!-- Condition / Scale edit modal popup (shared: both are just a name + an ordered options list) -->
+<div class="modal fade" id="edit-inspection-option-group-modal" tabindex="-1" aria-labelledby="option-group-modal-label" aria-hidden="true">
 	<div class="modal-dialog modal-lg">
 		<div class="modal-content">
 			<div class="modal-header">
-				<h5 class="modal-title" id="condition-modal-label">Edit Condition</h5>
+				<h5 class="modal-title" id="option-group-modal-label">Edit</h5>
 			</div>
 			<div class="modal-body">
 				<!-- Overview -->
 				<div class="mb-4">
-					<form id="editForm_condition" method="post">
+					<form id="editForm_option_group" method="post">
 						<div class="input-group">
 							<span class="input-group-text">Name</span>
-							<input type="text" class="form-control" id="condition-name" name="inspection_condition_name_update">
+							<input type="text" class="form-control" id="option-group-name" name="option_group_name_update">
 						</div>
 					</form>
 				</div>
 				<!-- Add option -->
 				<div class="row mb-4">
 					<div class="col">
-						<form method="POST" id="condition-add-option">
+						<form method="POST" id="option-group-add-option">
 							<div class="row">
 								<div class="col-7">
-									<input type="text" class="form-control" name="inspection_condition_option_name"
+									<input type="text" class="form-control" id="option-group-add-option-name" name="option_group_option_name"
 										placeholder="Option name..." required autocomplete="off">
 								</div>
 								<div class="col-5">
-									<input type="number" class="form-control" name="inspection_condition_option_value"
+									<input type="number" class="form-control" id="option-group-add-option-value" name="option_group_option_value"
 										placeholder="Value..." required>
 								</div>
 							</div>
 						</form>
 					</div>
 					<div class="col-3">
-						<button type="submit" class="btn btn-outline-success w-100" form="condition-add-option">
+						<button type="submit" class="btn btn-outline-success w-100" form="option-group-add-option">
 							<i class="bi bi-plus"></i> Add
 						</button>
 					</div>
@@ -1014,14 +1118,14 @@
 							<th class="table-remove-column"></th>
 						</tr>
 					</thead>
-					<tbody id="condition_options_list">
+					<tbody id="option_group_options_list">
 						<!-- Items will be populated dynamically -->
 					</tbody>
 				</table>
 			</div>
 			<div class="modal-footer">
 				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-				<button type="submit" form="editForm_condition" class="btn btn-primary">Save changes</button>
+				<button type="submit" form="editForm_option_group" class="btn btn-primary">Save changes</button>
 			</div>
 		</div>
 	</div>
@@ -1181,21 +1285,28 @@
 			inspectionTypeModal.querySelector('#inspection-type-period').value = inspectionTypeData.period;
 		});
 
-		// condition edit modal
-		const conditionModal = document.getElementById('edit-inspection-condition-modal');
-		conditionModal.addEventListener('show.bs.modal', function (event) {
+		// condition / scale edit modal (shared: both are just a name + an ordered options list,
+		// differentiated entirely by data-bs-entity-label on the trigger button -- the routes
+		// themselves are resource-specific, so the form field names can stay fully generic)
+		const optionGroupModal = document.getElementById('edit-inspection-option-group-modal');
+		optionGroupModal.addEventListener('show.bs.modal', function (event) {
 			const button = event.relatedTarget;
-			const conditionData = JSON.parse(button.getAttribute('data-bs-condition'));
-			conditionModal.querySelector('#editForm_condition').action = button.getAttribute('data-bs-update-url');
-			conditionModal.querySelector('#condition-add-option').action = button.getAttribute('data-bs-add-option-url');
+			const entityData = JSON.parse(button.getAttribute('data-bs-entity'));
+			const entityLabel = button.getAttribute('data-bs-entity-label');
+			optionGroupModal.querySelector('#option-group-modal-label').textContent = `Edit ${entityLabel}`;
+
+			optionGroupModal.querySelector('#editForm_option_group').action = button.getAttribute('data-bs-update-url');
+			optionGroupModal.querySelector('#option-group-name').value = entityData.name;
+
+			optionGroupModal.querySelector('#option-group-add-option').action = button.getAttribute('data-bs-add-option-url');
+
 			const removeUrlTemplate = button.getAttribute('data-bs-remove-option-url-template');
 			const moveUpUrlTemplate = button.getAttribute('data-bs-move-up-option-url-template');
 			const moveDownUrlTemplate = button.getAttribute('data-bs-move-down-option-url-template');
-			conditionModal.querySelector('#condition-name').value = conditionData.name;
 
-			const optionsList = document.getElementById('condition_options_list');
+			const optionsList = document.getElementById('option_group_options_list');
 			optionsList.innerHTML = '';
-			const options = (conditionData.options || [])
+			const options = (entityData.options || [])
 				.map((option, arrayIndex) => ({ ...option, arrayIndex }))
 				.sort((a, b) => a.order - b.order);
 			if (options.length > 0) {
@@ -1207,28 +1318,28 @@
 					const tr = document.createElement('tr');
 					tr.innerHTML = `
 						<td class="table-order-column">
-							<form method="POST" id="condition-option-up-${arrayIndex}" action="${upUrl}"></form>
-							<form method="POST" id="condition-option-down-${arrayIndex}" action="${downUrl}"></form>
+							<form method="POST" id="option-group-option-up-${arrayIndex}" action="${upUrl}"></form>
+							<form method="POST" id="option-group-option-down-${arrayIndex}" action="${downUrl}"></form>
 							<div class="btn-group" role="group">
-								<button type="submit" form="condition-option-up-${arrayIndex}" class="btn btn-outline-secondary btn-sm" ${sortedPos === 0 ? 'disabled' : ''}>
+								<button type="submit" form="option-group-option-up-${arrayIndex}" class="btn btn-outline-secondary btn-sm" ${sortedPos === 0 ? 'disabled' : ''}>
 									<i class="bi bi-arrow-up"></i>
 								</button>
-								<button type="submit" form="condition-option-down-${arrayIndex}" class="btn btn-outline-secondary btn-sm" ${sortedPos === options.length - 1 ? 'disabled' : ''}>
+								<button type="submit" form="option-group-option-down-${arrayIndex}" class="btn btn-outline-secondary btn-sm" ${sortedPos === options.length - 1 ? 'disabled' : ''}>
 									<i class="bi bi-arrow-down"></i>
 								</button>
 							</div>
 						</td>
 						<td class="px-2">
-							<input type="text" class="form-control form-control-sm" form="editForm_condition"
-								name="inspection_condition_option_name_update_${arrayIndex}" value="${escapeHtml(option.name)}">
+							<input type="text" class="form-control form-control-sm" form="editForm_option_group"
+								name="option_group_option_name_update_${arrayIndex}" value="${escapeHtml(option.name)}">
 						</td>
 						<td class="px-2">
-							<input type="number" class="form-control form-control-sm" form="editForm_condition"
-								name="inspection_condition_option_value_update_${arrayIndex}" value="${option.value}">
+							<input type="number" class="form-control form-control-sm" form="editForm_option_group"
+								name="option_group_option_value_update_${arrayIndex}" value="${option.value}">
 						</td>
 						<td class="table-remove-column">
-							<form method="POST" id="condition-option-remove-${arrayIndex}" action="${removeUrl}"></form>
-							<button type="submit" form="condition-option-remove-${arrayIndex}" class="btn btn-sm btn-outline-danger">
+							<form method="POST" id="option-group-option-remove-${arrayIndex}" action="${removeUrl}"></form>
+							<button type="submit" form="option-group-option-remove-${arrayIndex}" class="btn btn-sm btn-outline-danger">
 								<i class="bi bi-x-lg"></i> Remove
 							</button>
 						</td>
