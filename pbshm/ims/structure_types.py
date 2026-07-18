@@ -24,12 +24,11 @@ METADATA_TYPE_SWITCH = {
 # Helpers shared across every sub-resource (zones, sub_types, metadata, tabs)
 # ---------------------------------------------------------------------------
 
-def _create_structure_type(name, descriptor=""):
+def _create_structure_type(name):
     """Inserts a brand new structure type document, returning its new id."""
     result = config_collection().insert_one(
         {
             "type": "structure",
-            "descriptor": descriptor,
             "name": name,
             "sub_types": [],
             "zones": [],
@@ -857,14 +856,13 @@ def edit(id):
 
     if request.method == "POST":
         name = request.form.get("name", "").strip()
-        descriptor = request.form.get("descriptor", "").strip()
         if id is None or len(id) == 0:
-            new_id = _create_structure_type(name, descriptor)
+            new_id = _create_structure_type(name)
             return redirect(
                 url_for(f"ims.{structure_type_bp.name}.edit", id=new_id, _anchor="name_section")
             )
         config_collection().update_one(
-            {"_id": ObjectId(id)}, {"$set": {"name": name, "descriptor": descriptor}}
+            {"_id": ObjectId(id)}, {"$set": {"name": name}}
         )
         return redirect(
             url_for(f"ims.{structure_type_bp.name}.edit", id=id, _anchor="name_section")

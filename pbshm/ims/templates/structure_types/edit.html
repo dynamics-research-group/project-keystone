@@ -33,21 +33,11 @@
 		<form action="{{ url_for('ims.structure_types.edit',id=id, _anchor='name_section') }}" method="POST"
 			id="details">
 			<div class="row">
-				<div class="col col-md-7 mb-2 mb-md-0">
+				<div class="col">
 					<div class="input-group">
 						<span class="input-group-text">Name</span>
 						<input type="text" id="name" name="name" placeholder="Name" required class="form-control"
 							value="{{ current_structure_type_json['name'] if current_structure_type_json else '' }}">
-					</div>
-				</div>
-
-				<div class="d-xs-block d-sm-block d-md-none w-100"></div>
-
-				<div class="col col-md-5">
-					<div class="input-group">
-						<span class="input-group-text">Descriptor</span>
-						<input type="number" id="descriptor" name="descriptor" required class="form-control"
-							value="{{ current_structure_type_json['descriptor'] if current_structure_type_json else '' }}">
 					</div>
 				</div>
 			</div>
