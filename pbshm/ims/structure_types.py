@@ -439,6 +439,149 @@ def inspection_type_clear(id):
 
 
 # ---------------------------------------------------------------------------
+# Inspections: Conditions
+# ---------------------------------------------------------------------------
+
+def _inspection_condition_add(doc, form):
+    name = form.get("inspection_condition_name", "").strip()
+    if name:
+        doc["conditions"].append({"name": name, "options": []})
+
+
+def _inspection_condition_update(doc, index, form):
+    condition = _resource_at(doc, "conditions", index)
+    condition["name"] = form.get("inspection_condition_name_update", "").strip()
+    for option_index, option in enumerate(condition["options"]):
+        name = form.get(f"inspection_condition_option_name_update_{option_index}", "").strip()
+        if name:
+            option["name"] = name
+        try:
+            option["value"] = int(form.get(f"inspection_condition_option_value_update_{option_index}", "").strip())
+        except ValueError:
+            pass
+
+
+def _inspection_condition_option_add(doc, index, form):
+    condition = _resource_at(doc, "conditions", index)
+    name = form.get("inspection_condition_option_name", "").strip()
+    try:
+        value = int(form.get("inspection_condition_option_value", "").strip())
+    except ValueError:
+        return
+    if name:
+        next_order = max((option["order"] for option in condition["options"]), default=0) + 1
+        condition["options"].append({"name": name, "value": value, "order": next_order})
+
+
+def _move_condition_option(doc, index, value_index, offset):
+    condition = _resource_at(doc, "conditions", index)
+    options = condition["options"]
+    if not (0 <= value_index < len(options)):
+        abort(404)
+    current = options[value_index]
+    sorted_options = sorted(options, key=lambda option: option["order"])
+    pos = sorted_options.index(current)
+    target_pos = pos + offset
+    if 0 <= target_pos < len(sorted_options):
+        neighbor = sorted_options[target_pos]
+        current["order"], neighbor["order"] = neighbor["order"], current["order"]
+
+
+@structure_type_bp.route("/<id>/inspections/conditions", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def inspection_condition_add(id):
+    return _mutate_and_redirect(
+        id,
+        "inspections.conditions",
+        lambda doc: _inspection_condition_add(doc, request.form),
+        anchor="conditions_section",
+    )
+
+
+@structure_type_bp.route("/<id>/inspections/conditions/<int:index>", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def inspection_condition_update(id, index):
+    return _mutate_and_redirect(
+        id,
+        "inspections.conditions",
+        lambda doc: _inspection_condition_update(doc, index, request.form),
+        anchor="conditions_section",
+    )
+
+
+@structure_type_bp.route("/<id>/inspections/conditions/<int:index>/remove", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def inspection_condition_remove(id, index):
+    return _mutate_and_redirect(
+        id,
+        "inspections.conditions",
+        lambda doc: _remove_at(doc["conditions"], index),
+        anchor="conditions_section",
+    )
+
+
+@structure_type_bp.route("/<id>/inspections/conditions/clear", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def inspection_condition_clear(id):
+    return _mutate_and_redirect(
+        id,
+        "inspections.conditions",
+        lambda doc: doc["conditions"].clear(),
+        anchor="conditions_section",
+    )
+
+
+@structure_type_bp.route("/<id>/inspections/conditions/<int:index>/options", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def inspection_condition_option_add(id, index):
+    return _mutate_and_redirect(
+        id,
+        "inspections.conditions",
+        lambda doc: _inspection_condition_option_add(doc, index, request.form),
+        anchor="conditions_section",
+    )
+
+
+@structure_type_bp.route(
+    "/<id>/inspections/conditions/<int:index>/options/<int:value_index>/remove", methods=["POST"]
+)
+@authenticate_request("ims-structure-types-edit")
+def inspection_condition_option_remove(id, index, value_index):
+    return _mutate_and_redirect(
+        id,
+        "inspections.conditions",
+        lambda doc: _remove_at(_resource_at(doc, "conditions", index)["options"], value_index),
+        anchor="conditions_section",
+    )
+
+
+@structure_type_bp.route(
+    "/<id>/inspections/conditions/<int:index>/options/<int:value_index>/move-up", methods=["POST"]
+)
+@authenticate_request("ims-structure-types-edit")
+def inspection_condition_option_move_up(id, index, value_index):
+    return _mutate_and_redirect(
+        id,
+        "inspections.conditions",
+        lambda doc: _move_condition_option(doc, index, value_index, -1),
+        anchor="conditions_section",
+    )
+
+
+@structure_type_bp.route(
+    "/<id>/inspections/conditions/<int:index>/options/<int:value_index>/move-down", methods=["POST"]
+)
+@authenticate_request("ims-structure-types-edit")
+def inspection_condition_option_move_down(id, index, value_index):
+    return _mutate_and_redirect(
+        id,
+        "inspections.conditions",
+        lambda doc: _move_condition_option(doc, index, value_index, 1),
+        anchor="conditions_section",
+    )
+
+
+# ---------------------------------------------------------------------------
 # Catalogue & top-level edit (descriptor/name + page render)
 # ---------------------------------------------------------------------------
 
