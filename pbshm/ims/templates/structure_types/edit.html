@@ -878,6 +878,135 @@
 </div>
 {% endif %}
 
+<!-- Inspections: Components -->
+{% if id %}
+<div class="card mb-4" id="components_section">
+	<div class="card-header">
+		<!-- Add new component form -->
+		<form method="POST" action="{{ url_for('ims.structure_types.inspection_component_add',id=id, _anchor='components_section') }}">
+			<div class="row">
+				<div class="col">
+					<div class="input-group">
+						<span class="input-group-text">Component</span>
+						<input type="text" class="form-control" name="inspection_component_name" placeholder="Component name..."
+							required autocomplete="off">
+					</div>
+				</div>
+
+				<div class="col-4">
+					<div class="input-group">
+						<div class="input-group-text">
+							<input type="checkbox" value="1" id="new-component-include-in-calculations"
+								name="inspection_component_include_in_calculations" checked>
+						</div>
+						<label class="form-control" for="new-component-include-in-calculations">
+							Include in Calculations?
+						</label>
+					</div>
+				</div>
+
+				<div class="col-2">
+					<button type="submit" class="btn btn-success w-100">
+						<i class="bi bi-plus-lg"></i>
+						Add Component
+					</button>
+				</div>
+			</div>
+		</form>
+	</div>
+
+	<table class="table table-hover mb-0">
+		<thead class="table-light">
+			<tr>
+				<th class="table-edit-column"></th>
+				<th>Name</th>
+				<th>Scales</th>
+				<th>Include in Calculations</th>
+				<th class="table-remove-column"></th>
+			</tr>
+		</thead>
+		<tbody>
+			{% for component in current_structure_type_json["inspections"]["components"] %}
+			<tr>
+				<td class="table-edit-column">
+					<button type="button" class="btn btn-outline-dark btn-sm" data-bs-toggle="modal"
+						data-bs-target="#edit-inspection-component-modal" data-bs-component='{{ component | tojson }}'
+						data-bs-index='{{ loop.index0 }}'
+						data-bs-update-url="{{ url_for('ims.structure_types.inspection_component_update', id=id, index=loop.index0) }}"
+						data-bs-add-scale-url="{{ url_for('ims.structure_types.inspection_component_scale_add', id=id, index=loop.index0) }}"
+						data-bs-remove-scale-url-template="{{ url_for('ims.structure_types.inspection_component_scale_remove', id=id, index=loop.index0, value_index=0) }}">
+						<i class="bi bi-pencil-square"></i>
+					</button>
+				</td>
+				<td>
+					{{ component["name"] }}
+				</td>
+				<td>
+					{% if component["scales"]|length > 0 %}
+					<span>
+						{% for scale_ref in component["scales"] %}
+						{{ scale_ref["name"] }}: {{ scale_ref["value"] }}{% if not loop.last %}, {% endif %}
+						{% endfor %}
+					</span>
+					{% else %}
+					<span class="text-secondary">No scales assigned</span>
+					{% endif %}
+				</td>
+				<td>
+					{% if component["include_in_calculations"] %}
+					<span class="text-success">Yes</span>
+					{% else %}
+					<span class="text-dark">No</span>
+					{% endif %}
+				</td>
+				<td class="table-remove-column text-end">
+					<form method="POST"
+						action="{{ url_for('ims.structure_types.inspection_component_remove',id=id, index=loop.index0, _anchor='components_section') }}"
+						class="d-inline">
+						<button type="submit" class="btn btn-outline-danger btn-sm"
+							onclick="return confirm('Remove this Component?')">
+							<i class="bi bi-x-lg"></i>
+							Remove
+						</button>
+					</form>
+				</td>
+			</tr>
+			{% endfor %}
+			{% if current_structure_type_json["inspections"]["components"]|length == 0 %}
+			<tr>
+				<td colspan="5" class="text-center text-secondary">
+					No Components
+				</td>
+			</tr>
+			{% endif %}
+		</tbody>
+	</table>
+
+	<div class="card-footer">
+		<div class="row">
+			<div class="col">
+				{% if current_structure_type_json["inspections"]["components"] %}
+				<form method="POST"
+					action="{{ url_for('ims.structure_types.inspection_component_clear',id=id, _anchor='components_section') }}">
+					<button type="submit" class="btn btn-outline-danger btn-sm"
+						onclick="return confirm('Are you sure you want to clear all Components?')">
+						<i class="bi bi-trash"></i>
+						Clear All
+					</button>
+				</form>
+				{% endif %}
+			</div>
+
+			<div class="col text-end {{ 'pt-1' if current_structure_type_json['inspections']['components']|length > 0 else 'pt-0'}}">
+				<i class="bi bi-bar-chart"></i>
+				Total: <strong>{{ current_structure_type_json["inspections"]["components"]|length }}</strong>
+				Component{% if current_structure_type_json["inspections"]["components"]|length != 1 %}s{% endif %}
+			</div>
+		</div>
+	</div>
+</div>
+{% endif %}
+
 <!-- Tabs modal popup -->
 <div class="modal fade" id="edit-tab-modal" tabindex="-1" aria-labelledby="tab-modal-label" aria-hidden="true">
 	<div class="modal-dialog modal-lg">
@@ -1131,10 +1260,93 @@
 	</div>
 </div>
 
+<!-- Component edit modal popup -->
+<div class="modal fade" id="edit-inspection-component-modal" tabindex="-1" aria-labelledby="component-modal-label" aria-hidden="true">
+	<div class="modal-dialog modal-lg">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h5 class="modal-title" id="component-modal-label">Edit Component</h5>
+			</div>
+			<div class="modal-body">
+				<!-- Overview -->
+				<div class="mb-4">
+					<form id="editForm_component" method="post">
+						<div class="row">
+							<div class="col">
+								<div class="input-group">
+									<span class="input-group-text">Name</span>
+									<input type="text" class="form-control" id="component-name" name="inspection_component_name_update">
+								</div>
+							</div>
+							<div class="col-5">
+								<div class="input-group">
+									<div class="input-group-text">
+										<input type="checkbox" value="1" id="component-include-in-calculations"
+											name="inspection_component_include_in_calculations_update">
+									</div>
+									<label class="form-control" for="component-include-in-calculations">
+										Include in Calculations?
+									</label>
+								</div>
+							</div>
+						</div>
+					</form>
+				</div>
+				<!-- Add scale assignment -->
+				<div class="row mb-4">
+					<div class="col">
+						<form method="POST" id="component-add-scale">
+							<div class="row">
+								<div class="col">
+									<select class="form-select" id="component-scale-select" name="inspection_component_scale_name">
+										<!-- Populated dynamically, excluding scales already assigned to this component -->
+									</select>
+								</div>
+								<div class="col">
+									<select class="form-select" id="component-scale-value-select" name="inspection_component_scale_value">
+										<!-- Populated dynamically based on the selected scale -->
+									</select>
+								</div>
+							</div>
+						</form>
+					</div>
+					<div class="col-3">
+						<button type="submit" class="btn btn-outline-success w-100" form="component-add-scale">
+							<i class="bi bi-plus"></i> Add
+						</button>
+					</div>
+				</div>
+				<!-- Assigned scales sub-table -->
+				<table class="table table-sm mb-0">
+					<thead class="table-dark">
+						<tr>
+							<th class="px-2">Scale</th>
+							<th class="px-2">Value</th>
+							<th class="table-remove-column"></th>
+						</tr>
+					</thead>
+					<tbody id="component_scales_list">
+						<!-- Items will be populated dynamically -->
+					</tbody>
+				</table>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+				<button type="submit" form="editForm_component" class="btn btn-primary">Save changes</button>
+			</div>
+		</div>
+	</div>
+</div>
+
 {% endblock %}
 {% block javascript %}
 <!-- Edit modals scripts -->
 <script>
+	// The structure type's Scales, embedded once for the Component modal's cascading
+	// scale -> value dropdown (Components reference Scales by name, so this doesn't
+	// change per-row and doesn't need to be passed via data-bs-* attributes).
+	const availableScales = {{ current_structure_type_json["inspections"]["scales"] | tojson if current_structure_type_json else "[]" }};
+
 	// Wait for the DOM to be fully loaded
 	document.addEventListener('DOMContentLoaded', function () {
 		// metadata edit modal
@@ -1348,6 +1560,71 @@
 				});
 			} else {
 				optionsList.innerHTML = '<tr><td colspan="4" class="text-dark text-center py-3">No options available</td></tr>';
+			}
+		});
+
+		// component edit modal
+		const componentModal = document.getElementById('edit-inspection-component-modal');
+		componentModal.addEventListener('show.bs.modal', function (event) {
+			const button = event.relatedTarget;
+			const componentData = JSON.parse(button.getAttribute('data-bs-component'));
+			componentModal.querySelector('#editForm_component').action = button.getAttribute('data-bs-update-url');
+			componentModal.querySelector('#component-add-scale').action = button.getAttribute('data-bs-add-scale-url');
+			const removeScaleUrlTemplate = button.getAttribute('data-bs-remove-scale-url-template');
+
+			componentModal.querySelector('#component-name').value = componentData.name;
+			componentModal.querySelector('#component-include-in-calculations').checked = !!componentData.include_in_calculations;
+
+			// scale dropdown: only offer scales not already assigned to this component
+			const scaleSelect = componentModal.querySelector('#component-scale-select');
+			const valueSelect = componentModal.querySelector('#component-scale-value-select');
+			const assignedScaleNames = new Set((componentData.scales || []).map((assignment) => assignment.name));
+			const selectableScales = availableScales.filter((scale) => !assignedScaleNames.has(scale.name));
+			scaleSelect.innerHTML = '';
+			selectableScales.forEach((scale) => {
+				const opt = document.createElement('option');
+				opt.value = scale.name;
+				opt.textContent = scale.name;
+				scaleSelect.appendChild(opt);
+			});
+
+			// cascading scale -> value dropdown: the value options depend on which scale is selected
+			function refreshScaleValueOptions() {
+				const scale = selectableScales.find((s) => s.name === scaleSelect.value);
+				valueSelect.innerHTML = '';
+				const options = scale ? scale.options.slice().sort((a, b) => a.order - b.order) : [];
+				options.forEach((option) => {
+					const opt = document.createElement('option');
+					opt.value = option.value;
+					opt.textContent = option.name;
+					valueSelect.appendChild(opt);
+				});
+			}
+			scaleSelect.onchange = refreshScaleValueOptions;
+			refreshScaleValueOptions();
+
+			// assigned scales list
+			const scalesList = document.getElementById('component_scales_list');
+			scalesList.innerHTML = '';
+			const scales = componentData.scales || [];
+			if (scales.length > 0) {
+				scales.forEach((assignment, idx) => {
+					const removeUrl = removeScaleUrlTemplate.replace('/scales/0/remove', `/scales/${idx}/remove`);
+					const tr = document.createElement('tr');
+					tr.innerHTML = `
+						<td class="px-2">${escapeHtml(assignment.name)}</td>
+						<td class="px-2">${assignment.value}</td>
+						<td class="table-remove-column">
+							<form method="POST" id="component-scale-remove-${idx}" action="${removeUrl}"></form>
+							<button type="submit" form="component-scale-remove-${idx}" class="btn btn-sm btn-outline-danger">
+								<i class="bi bi-x-lg"></i> Remove
+							</button>
+						</td>
+					`;
+					scalesList.appendChild(tr);
+				});
+			} else {
+				scalesList.innerHTML = '<tr><td colspan="3" class="text-dark text-center py-3">No scales assigned</td></tr>';
 			}
 		});
 	});

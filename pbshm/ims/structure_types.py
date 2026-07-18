@@ -685,6 +685,107 @@ def inspection_scale_option_move_down(id, index, value_index):
 
 
 # ---------------------------------------------------------------------------
+# Inspections: Components
+# ---------------------------------------------------------------------------
+
+def _inspection_component_add(doc, form):
+    name = form.get("inspection_component_name", "").strip()
+    if name:
+        doc["components"].append(
+            {
+                "name": name,
+                "scales": [],
+                "include_in_calculations": bool(form.get("inspection_component_include_in_calculations")),
+            }
+        )
+
+
+def _inspection_component_update(doc, index, form):
+    component = _resource_at(doc, "components", index)
+    component["name"] = form.get("inspection_component_name_update", "").strip()
+    component["include_in_calculations"] = bool(form.get("inspection_component_include_in_calculations_update"))
+
+
+def _inspection_component_scale_add(doc, index, form):
+    component = _resource_at(doc, "components", index)
+    scale_name = form.get("inspection_component_scale_name", "").strip()
+    try:
+        value = int(form.get("inspection_component_scale_value", "").strip())
+    except ValueError:
+        return
+    if scale_name and not any(scale["name"] == scale_name for scale in component["scales"]):
+        component["scales"].append({"name": scale_name, "value": value})
+
+
+@structure_type_bp.route("/<id>/inspections/components", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def inspection_component_add(id):
+    return _mutate_and_redirect(
+        id,
+        "inspections.components",
+        lambda doc: _inspection_component_add(doc, request.form),
+        anchor="components_section",
+    )
+
+
+@structure_type_bp.route("/<id>/inspections/components/<int:index>", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def inspection_component_update(id, index):
+    return _mutate_and_redirect(
+        id,
+        "inspections.components",
+        lambda doc: _inspection_component_update(doc, index, request.form),
+        anchor="components_section",
+    )
+
+
+@structure_type_bp.route("/<id>/inspections/components/<int:index>/remove", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def inspection_component_remove(id, index):
+    return _mutate_and_redirect(
+        id,
+        "inspections.components",
+        lambda doc: _remove_at(doc["components"], index),
+        anchor="components_section",
+    )
+
+
+@structure_type_bp.route("/<id>/inspections/components/clear", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def inspection_component_clear(id):
+    return _mutate_and_redirect(
+        id,
+        "inspections.components",
+        lambda doc: doc["components"].clear(),
+        anchor="components_section",
+    )
+
+
+@structure_type_bp.route("/<id>/inspections/components/<int:index>/scales", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def inspection_component_scale_add(id, index):
+    return _mutate_and_redirect(
+        id,
+        "inspections.components",
+        lambda doc: _inspection_component_scale_add(doc, index, request.form),
+        anchor="components_section",
+    )
+
+
+@structure_type_bp.route(
+    "/<id>/inspections/components/<int:index>/scales/<int:value_index>/remove", methods=["POST"]
+)
+@authenticate_request("ims-structure-types-edit")
+def inspection_component_scale_remove(id, index, value_index):
+    return _mutate_and_redirect(
+        id,
+        "inspections.components",
+        lambda doc: _remove_at(_resource_at(doc, "components", index)["scales"], value_index),
+        anchor="components_section",
+    )
+
+
+# ---------------------------------------------------------------------------
 # Catalogue & top-level edit (descriptor/name + page render)
 # ---------------------------------------------------------------------------
 
