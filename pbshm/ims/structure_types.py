@@ -36,11 +36,10 @@ def _create_structure_type(name, descriptor=""):
             "statuses": [],
             "metadata": [],
             "tabs": [],
-            "inspections": {},
+            "inspections": {"types": [], "conditions": [], "scales": [], "components": []},
         }
     )
     return result.inserted_id
-
 
 def _load_structure_type_or_404(id):
     """Loads a structure type document by id, aborting with 404 if it doesn't exist."""
@@ -63,17 +62,27 @@ def _remove_at(items, index):
         abort(404)
     items.pop(index)
 
-
-def _mutate_and_redirect(id, field_name, mutate):
-    """Loads the structure type, applies mutate(document), persists document[field_name], redirects back
-    to the matching `{field_name}_section` anchor on the edit page."""
+def _mutate_and_redirect(id, field_name, mutate, anchor=None):
+    """Load the underlying document, applies the mutate function and then updates the document"""
+    # load document
     document = _load_structure_type_or_404(id)
-    mutate(document)
+    # find target by dotted path in field name
+    path = field_name.split(".")
+    target = document
+    for part in path[:-1]:
+        target = target[part]
+    # mutate the target and update db
+    mutate(target)
     config_collection().update_one(
-        {"_id": ObjectId(id)}, {"$set": {field_name: document[field_name]}}
+        {"_id": ObjectId(id)}, {"$set": {field_name: target[path[-1]]}}
     )
+    # redirect
     return redirect(
-        url_for(f"ims.{structure_type_bp.name}.edit", id=id, _anchor=f"{field_name}_section")
+        url_for(
+            f"ims.{structure_type_bp.name}.edit",
+            id=id,
+            _anchor=anchor or f"{field_name.replace('.', '_')}_section",
+        )
     )
 
 
@@ -359,6 +368,73 @@ def tab_metadata_add(id, index):
 def tab_metadata_remove(id, index, value_index):
     return _mutate_and_redirect(
         id, "tabs", lambda doc: _tab_metadata_remove(doc, index, value_index)
+    )
+
+
+# ---------------------------------------------------------------------------
+# Inspections: Types
+# ---------------------------------------------------------------------------
+
+def _inspection_type_add(doc, form):
+    name = form.get("inspection_type_name", "").strip()
+    try:
+        period = int(form.get("inspection_type_period", "").strip())
+    except ValueError:
+        return
+    if name:
+        doc["types"].append({"name": name, "period": period})
+
+
+def _inspection_type_update(doc, index, form):
+    inspection_type = _resource_at(doc, "types", index)
+    inspection_type["name"] = form.get("inspection_type_name_update", "").strip()
+    try:
+        inspection_type["period"] = int(form.get("inspection_type_period_update", "").strip())
+    except ValueError:
+        pass
+
+
+@structure_type_bp.route("/<id>/inspections/types", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def inspection_type_add(id):
+    return _mutate_and_redirect(
+        id, 
+        "inspections.types",
+        lambda doc: _inspection_type_add(doc, request.form),
+        anchor="types_section",
+    )
+
+
+@structure_type_bp.route("/<id>/inspections/types/<int:index>", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def inspection_type_update(id, index):
+    return _mutate_and_redirect(
+        id, 
+        "inspections.types",
+        lambda doc: _inspection_type_update(doc, index, request.form),
+        anchor="types_section",
+    )
+
+
+@structure_type_bp.route("/<id>/inspections/types/<int:index>/remove", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def inspection_type_remove(id, index):
+    return _mutate_and_redirect(
+        id, 
+        "inspections.types",
+        lambda doc: _remove_at(doc["types"], index),
+        anchor="types_section",
+    )
+
+
+@structure_type_bp.route("/<id>/inspections/types/clear", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def inspection_type_clear(id):
+    return _mutate_and_redirect(
+        id,
+        "inspections.types",
+        lambda doc: doc["types"].clear(),
+        anchor="types_section",
     )
 
 

@@ -423,7 +423,7 @@
 
 <!-- Tabs -->
 {% if id %}
-<div class="card" id="tabs_section">
+<div class="card mb-4" id="tabs_section">
 	<div class="card-header">
 		<!-- Add new tab form -->
 		<form method="POST" action="{{ url_for('ims.structure_types.tab_add',id=id, _anchor='tabs_section') }}"
@@ -555,6 +555,117 @@
 				<i class="bi bi-info-circle"></i>
 				Total: <strong>{{ current_structure_type_json["tabs"]|length }}</strong>
 				Tabs {{ 'Item' if current_structure_type_json["tabs"]|length == 1 else 'Items' }}
+			</div>
+		</div>
+	</div>
+</div>
+{% endif %}
+
+<!-- Inspections: Types -->
+{% if id %}
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 mb-4 g-4">
+	<div class="col">
+		<div class="card h-100" id="types_section">
+			<div class="card-header">
+				<!-- Add new inspection type form -->
+				<form method="POST" action="{{ url_for('ims.structure_types.inspection_type_add',id=id, _anchor='types_section') }}">
+					<div class="row">
+						<div class="col">
+							<div class="input-group">
+								<span class="input-group-text">Name</span>
+								<input type="text" class="form-control" name="inspection_type_name" placeholder="Inspection type name..."
+									required autocomplete="off">
+							</div>
+						</div>
+
+						<div class="col">
+							<div class="input-group">
+								<span class="input-group-text">Period (days)</span>
+								<input type="number" min="0" class="form-control" name="inspection_type_period" placeholder="Period in days..."
+									required>
+							</div>
+						</div>
+
+						<div class="col-2">
+							<button type="submit" class="btn btn-success w-100">
+								<i class="bi bi-plus-lg"></i>
+								Add Type
+							</button>
+						</div>
+					</div>
+				</form>
+			</div>
+			<!-- Display Types table -->
+			<table class="table table-hover mb-0">
+				<thead class="table-light">
+					<tr>
+						<th class="table-edit-column"></th>
+						<th>Name</th>
+						<th>Period (days)</th>
+						<th class="table-remove-column"></th>
+					</tr>
+				</thead>
+				<tbody>
+					{% for inspection_type in current_structure_type_json["inspections"]["types"] %}
+					<tr>
+						<td class="table-edit-column">
+							<button type="button" class="btn btn-outline-dark btn-sm" data-bs-toggle="modal"
+								data-bs-target="#edit-inspection-type-modal" data-bs-inspection-type='{{ inspection_type | tojson }}'
+								data-bs-index='{{ loop.index0 }}'
+								data-bs-update-url="{{ url_for('ims.structure_types.inspection_type_update', id=id, index=loop.index0) }}">
+								<i class="bi bi-pencil-square"></i>
+							</button>
+						</td>
+						<td>
+							{{ inspection_type["name"] }}
+						</td>
+						<td>
+							{{ inspection_type["period"] }}
+						</td>
+						<td class="table-remove-column text-end">
+							<form method="POST"
+								action="{{ url_for('ims.structure_types.inspection_type_remove',id=id, index=loop.index0, _anchor='types_section') }}"
+								class="d-inline">
+								<button type="submit" class="btn btn-outline-danger btn-sm"
+									onclick="return confirm('Remove this Inspection Type?')">
+									<i class="bi bi-x-lg"></i>
+									Remove
+								</button>
+							</form>
+						</td>
+					</tr>
+					{% endfor %}
+					{% if current_structure_type_json["inspections"]["types"]|length == 0 %}
+					<tr>
+						<td colspan="4" class="text-center text-secondary">
+							No Inspection Types
+						</td>
+					</tr>
+					{% endif %}
+				</tbody>
+			</table>
+
+			<div class="card-footer mt-auto">
+				<div class="row">
+					<div class="col">
+						{% if current_structure_type_json["inspections"]["types"] %}
+						<form method="POST"
+							action="{{ url_for('ims.structure_types.inspection_type_clear',id=id, _anchor='types_section') }}">
+							<button type="submit" class="btn btn-outline-danger btn-sm"
+								onclick="return confirm('Are you sure you want to clear all Inspection Types?')">
+								<i class="bi bi-trash"></i>
+								Clear All
+							</button>
+						</form>
+						{% endif %}
+					</div>
+
+					<div class="col text-end {{ 'pt-1' if current_structure_type_json['inspections']['types']|length > 0 else 'pt-0'}}">
+						<i class="bi bi-bar-chart"></i>
+						Total: <strong>{{ current_structure_type_json["inspections"]["types"]|length }}</strong>
+						Inspection Type{% if current_structure_type_json["inspections"]["types"]|length != 1 %}s{% endif %}
+					</div>
+				</div>
 			</div>
 		</div>
 	</div>
@@ -724,6 +835,34 @@
 		</div>
 	</div>
 </div>
+
+<!-- Inspection Type edit modal popup -->
+<div class="modal fade" id="edit-inspection-type-modal" tabindex="-1" aria-labelledby="inspection-type-modal-label" aria-hidden="true">
+	<div class="modal-dialog modal-lg">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h5 class="modal-title" id="inspection-type-modal-label">Edit Inspection Type</h5>
+			</div>
+			<div class="modal-body">
+				<form id="editForm_inspection_type" method="post">
+					<div class="input-group mb-3">
+						<span class="input-group-text">Name</span>
+						<input type="text" class="form-control" id="inspection-type-name" name="inspection_type_name_update">
+					</div>
+					<div class="input-group">
+						<span class="input-group-text">Period (days)</span>
+						<input type="number" min="0" class="form-control" id="inspection-type-period" name="inspection_type_period_update">
+					</div>
+				</form>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+				<button type="submit" form="editForm_inspection_type" class="btn btn-primary">Save changes</button>
+			</div>
+		</div>
+	</div>
+</div>
+
 {% endblock %}
 {% block javascript %}
 <!-- Edit modals scripts -->
@@ -866,6 +1005,16 @@
 			}
 			modal_Label_name.value = tabsData.name;
 			modal_Label_Type.textContent = tabsData.type;
+		});
+
+		// inspection type edit modal
+		const inspectionTypeModal = document.getElementById('edit-inspection-type-modal');
+		inspectionTypeModal.addEventListener('show.bs.modal', function (event) {
+			const button = event.relatedTarget;
+			const inspectionTypeData = JSON.parse(button.getAttribute('data-bs-inspection-type'));
+			inspectionTypeModal.querySelector('#editForm_inspection_type').action = button.getAttribute('data-bs-update-url');
+			inspectionTypeModal.querySelector('#inspection-type-name').value = inspectionTypeData.name;
+			inspectionTypeModal.querySelector('#inspection-type-period').value = inspectionTypeData.period;
 		});
 	});
 
