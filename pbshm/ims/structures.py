@@ -162,6 +162,7 @@ def _segment_add(structure, form):
 def _segment_update(structure, index, form):
     segment = _resource_at(structure, "segments", index)
     segment["name"] = form.get("segment_editor_name", "").strip()
+    segment["component"] = form.get("segment_editor_component").strip()
     segment["critical"] = True if form.get("segment_editor_critical") == "true" else False
 
 

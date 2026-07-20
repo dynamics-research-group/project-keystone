@@ -84,6 +84,7 @@
 				<tr class="table-light">
 					<td class="icon-column-1"></td>
 					<td>Segment</td>
+					<td>Component</td>
 					<td>Elements</td>
 					<td>Critical</td>
 					<td class="icon-column-1"></td>
@@ -103,6 +104,7 @@
 						</button>
 					</td>
 					<td>{{ segment["name"] | title }}</td>
+					<td>{{ segment["component"] | title }}</td>
 					<td>{{ segment["elements"] | join(', ') }}</td>
 					<td>{{ "Yes" if segment["critical"] else "No" }}</td>
 					<td>
@@ -231,10 +233,23 @@
 			<div class="modal-body">
 				<!-- segment data -->
 				<form class="row" method="POST" id="segment-editor">
-					<div class="col-8">
+					<div class="col">
 						<div class="form-floating mb-3">
 							<input type="text" class="form-control" id="segment-editor-name" name="segment_editor_name">
 							<label for="segment-editor-name">Name</label>
+						</div>
+					</div>
+					<div class="w-100"></div>
+					<div class="col-8">
+						<div class="form-floating mb-3">
+							<select class="form-select" id="segment-editor-component" name="segment_editor_component">
+								{% for component in structure_type["inspections"]["components"] %}
+								<option value="{{ component['name'].lower().replace(' ', '-') }}">
+									{{ component["name"] | title }}
+								</option>
+								{% endfor %}
+							</select>
+							<label for="segment-editor-component">Component</label>
 						</div>
 					</div>
 					<div class="col">
@@ -315,6 +330,7 @@
 			const segmentData = JSON.parse(sender.getAttribute("data-bs-entity-data"));
 			console.log(segmentData);
 			segmentEditorModal.querySelector("#segment-editor-name").value = segmentData["name"];
+			segmentEditorModal.querySelector("#segment-editor-component").value = segmentData["component"];
 			segmentEditorModal.querySelector("#segment-editor-critical").value = segmentData["critical"].toString();
 			// display elements
 			const removeTemplateURL = sender.getAttribute("data-bs-element-remove-url");
