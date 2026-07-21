@@ -1,0 +1,154 @@
+{% extends 'portal.html' %}
+{% block header %}
+<!-- bootstrap icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+<!-- custom css -->
+<style type="text/css">
+    textarea.form-comments{
+        height: 10rem !important;
+    }
+</style>
+{% endblock %}
+{% block title %}Inspections Editor{% endblock %}
+{% block content %}
+<form id="overview-form" method="POST" action="{{ url_for('ims.inspections.edit', id=id, structure_id=request.args.get('structure_id'))}}">
+    
+    <!-- overview content -->
+    <div class="card mb-4 border-keystone-pine">
+        <div class="card-header bg-keystone-pine text-ivory">{{ structure["asset"]["name"] | title }} Inspection Report</div>
+        <div class="card-body" id="overview_section">
+            <div class="row">
+                <div class="col col-12 col-md-3 col-lg-4">
+                    <div class="form-floating mb-3">
+                        <input type="date" class="form-control" id="date" name="date"
+                            value="{{ inspection['date'] }}">
+                        <label for="date">Date</label>
+                    </div>
+                </div>
+                {% for key, class in [("inspector", "col-md-5 col-lg-4"), ("type", "col-md-4")] %}
+                <div class="col col-12 {{ class }}">
+                    <div class="form-floating mb-3">
+                        <select class="form-select" id="{{ key }}" name="{{ key }}" aria-label="{{ key.capitalize() }}">
+                            {% for option in lookup_data[key] %}
+                            <option value="{{ option.lower().replace(' ', '-') }}"
+                                {{ 'selected' if option.lower().replace(' ', '-') == inspection[key] }}>
+                                {{ option.capitalize() }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <label for="{{ key }}">{{ key.capitalize() }}</label>
+                    </div>
+                </div>
+                {% endfor %}
+                <div class="w-100"></div>
+                <div class="col">
+                    <div class="form-floating">
+                        <textarea class="form-control form-comments" id="comments" name="comments">{{ inspection["comments"] }}</textarea>
+                        <label for="comments">Comments</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer d-flex justify-content-end bg-light border-light">
+            {% if id %}
+            <button class="btn btn-danger" type="button" data-bs-toggle="modal" data-bs-target="#delete-entity-modal"
+                data-bs-entity-name="{{ inspection['asset']['name'] | title }} Inspection {{ inspection['date'] }}"
+				data-bs-entity-url="{{ url_for('ims.inspections.remove', id=id) }}">
+                <i class="bi-file-earmark-x-fill"></i>
+                Delete Inspection
+            </button>
+            {% endif %}
+            <button class="btn btn-success ms-auto" type="submit" form="overview-form">
+                <i class="bi bi-file-earmark-break-fill"></i>
+                Save Inspection
+            </button>
+        </div>
+    </div>
+
+    <!-- segment content -->
+    <div class="row row-cols-1 row-cols-lg-2 row-cols-xl-3 g-4 mb-4">
+        {% for segment in structure["segments"] %}
+        {% set segment_value = inspection["segments"] | selectattr("key", "==", segment["key"]) | first %}
+        <div class="col">
+            <div class="card">
+                <div class="card-header bg-light border-light text-keystone-pine">{{ segment["name"] | title }} <span class="text-light fw-light">[{{ segment["component"] | lower }}]</span></div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for condition in structure_type["inspections"]["conditions"] %}
+                        {% set condition_value = (segment_value["conditions"] | selectattr("key", "==", condition["key"]) | first) if segment_value else {} %}
+                        <div class="col">
+                            <div class="form-floating mb-3">
+                                <select class="form-select" aria-label="{{ segment['name'].capitalize() }}"
+                                    id="segment-{{ segment['key'] }}-condition-{{ condition['key'] }}"
+                                    name="segment_{{ segment['key'] }}_condition_{{ condition['key'] }}">
+                                    {% for option in condition["options"] %}
+                                    <option value="{{ option['value'] }}"
+                                        {{ 'selected' if option['value'] == condition_value['value'] }}>
+                                        {{ option["name"] | title }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                                <label for="segment-{{ segment['key'] }}-condition-{{ condition['key'] }}">{{ condition["name"] | title }}</label>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="row">
+                        <div class="col">
+                            <div class="form-floating">
+                                <textarea class="form-control form-comments" 
+                                    id="segment-{{ segment['key'] }}-comments" 
+                                    name="segment_{{ segment['key'] }}_comments">{{ segment_value["comments"] if "comments" in segment_value }}</textarea>
+                                <label for="segment-{{ segment['key'] }}-comments">Comments</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+</form>
+
+<!-- delete modal confirmation -->
+<div class="modal fade" id="delete-entity-modal" tabindex="-1" aria-labelledby="delete-modal-label" aria-hidden="true">
+	<div class="modal-dialog">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h1 class="modal-title fs-5" id="delete-modal-label">Confirm deletion</h1>
+			</div>
+			<div class="modal-body">
+				Are you sure you want to delete <span id="delete-modal-name" class="fw-bold">[name]</span>?
+			</div>
+			<div class="modal-footer d-flex justify-content-between">
+				<button type="button" class="btn btn-dark" data-bs-dismiss="modal">
+					<i class="bi bi-file-earmark-fill"></i>
+					Cancel
+				</button>
+				<form id="delete-modal-confirm" method="POST">
+					<button type="submit" class="btn btn-danger">
+						<i class="bi bi-file-earmark-x-fill"></i>
+						Delete
+					</button>
+				</form>
+			</div>
+		</div>
+	</div>
+</div>
+{% endblock %}
+{% block javascript %}
+<script>
+    // Wait for the DOM to be loaded
+    document.addEventListener("DOMContentLoaded", function () {
+        // delete entity modal listener
+        const deleteEntityModal = document.getElementById("delete-entity-modal");
+        deleteEntityModal.addEventListener("show.bs.modal", function (event) {
+            // update actions
+            const sender = event.relatedTarget;
+            deleteEntityModal.querySelector("#delete-modal-name").textContent = sender.getAttribute("data-bs-entity-name");
+            deleteEntityModal.querySelector("#delete-modal-confirm").action = sender.getAttribute("data-bs-entity-url");
+        });
+    });
+</script>
+{% endblock %}
