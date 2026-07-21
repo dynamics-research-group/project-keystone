@@ -54,7 +54,10 @@
 				{% for metadata in metadata_list %}
 					{% set metadata_key = metadata.key.lower() | trim | replace(" ", "-") %}
 					{% set metadata_label = metadata.label.capitalize() %}
-					{% set has_value = search_params and (metadata.key) in search_params %}
+					{% set has_value = search_params and 
+						((metadata.key) in search_params or 
+						(metadata.key + '_min') in search_params or 
+						(metadata.key + '_max') in search_params) %}
 					<div class="col-6 col-md-3">
 						<div class="form-check">
 							<input class="form-check-input field-checkbox" 
@@ -77,15 +80,6 @@
 			<!-- Dynamic fields will be inserted here by JavaScript -->
 			
 		</div>
-
-
-
-
-
-
-
-
-
 
 
 
@@ -137,76 +131,92 @@
 			
 			console.log(searchParams);
 
-            function buildFieldHTML(field, operator = 'contains') {
+            function buildFieldHTML(field, currentOperators) {
 				const key = field.key;
 				const label = field.label.charAt(0).toUpperCase() + field.label.slice(1);
 				const type = field.type || 'text';
 
-				// Get existing values from searchParams (if any)
-				const paramKey =  key;
+				const paramKey = key;
 				const operatorKey = 'operator_' + key;
+
+				// Get existing value from URL (if any)
 				const existingValue = searchParams[paramKey] || '';
-				const existingOperator = searchParams[operatorKey] || 'contains'; // default
 
-				// --- Build the main input HTML based on type ---
-				let inputHTML = '';
-
-				if (type === 'dropdown') {
-					let optionsHTML = `<option value="" disabled>Select ${label}</option>`;
-					if (field.values && Array.isArray(field.values)) {
-						field.values.forEach(opt => {
-							const val = opt.key ? opt.key.toLowerCase().trim() : '';
-							const optLabel = opt.label || val;
-							const selected = (val === existingValue) ? 'selected' : '';
-							optionsHTML += `<option value="${val}" ${selected}>${optLabel}</option>`;
-						});
+				// 1️⃣ Dropdown / Bool – no operator
+				if (type === 'dropdown' || type === 'bool') {
+					let inputHTML = '';
+					if (type === 'dropdown') {
+						let optionsHTML = `<option value="">Select ${label}</option>`;
+						if (field.values && Array.isArray(field.values)) {
+							field.values.forEach(opt => {
+								const val = opt.key ? opt.key.toLowerCase().trim() : '';
+								const optLabel = opt.label || val;
+								const selected = (val === existingValue) ? 'selected' : '';
+								optionsHTML += `<option value="${val}" ${selected}>${optLabel}</option>`;
+							});
+						}
+						inputHTML = `<select class="form-select" id="${key}" name="${paramKey}">${optionsHTML}</select>`;
+					} else { // bool
+						const selectedYes = (existingValue === 'yes') ? 'selected' : '';
+						const selectedNo = (existingValue === 'no') ? 'selected' : '';
+						inputHTML = `
+							<select class="form-select" id="${key}" name="${paramKey}">
+								<option value="">Select ${label}</option>
+								<option value="yes" ${selectedYes}>Yes</option>
+								<option value="no" ${selectedNo}>No</option>
+							</select>
+						`;
 					}
-					inputHTML = `
-						<select class="form-select" id="${key}" name="${paramKey}" aria-label="${label}">
-							${optionsHTML}
-						</select>
-					`;
-				} else if (type === 'bool') {
-					const selectedYes = (existingValue === 'yes') ? 'selected' : '';
-					const selectedNo = (existingValue === 'no') ? 'selected' : '';
-					inputHTML = `
-						<select class="form-select" id="${key}" name="${paramKey}" aria-label="${label}">
-							<option value="" disabled>Select ${label}</option>
-							<option value="yes" ${selectedYes}>Yes</option>
-							<option value="no" ${selectedNo}>No</option>
-						</select>
-					`;
-				} else if (type === 'multiline') {
-					const placeholder = field.placeholder || '';
-					inputHTML = `
-						<textarea class="form-control" id="${key}" name="${paramKey}" placeholder="${placeholder}">${existingValue}</textarea>
-					`;
-				} else if (type === 'numeric') {
-					let min = -32768, max = 32767;
-					if (field.values && Array.isArray(field.values)) {
-						const minObj = field.values.find(v => v.key === 'min');
-						const maxObj = field.values.find(v => v.key === 'max');
-						if (minObj) min = minObj.value;
-						if (maxObj) max = maxObj.value;
-					}
-					inputHTML = `
-						<input class="form-control" id="${key}" name="${paramKey}" type="number" min="${min}" max="${max}" value="${existingValue}">
-					`;
-				} else if (type === 'date') {
-					inputHTML = `
-						<input class="form-control" id="${key}" name="${paramKey}" type="date" value="${existingValue}">
-					`;
-				} else {
-					// Default text
-					const placeholder = field.placeholder || '';
-					inputHTML = `
-						<input class="form-control" id="${key}" name="${paramKey}" type="text" placeholder="${placeholder}" value="${existingValue}">
+					return `
+						<div class="mb-3">
+							<label for="${key}" class="form-label">${label}</label>
+							${inputHTML}
+						</div>
 					`;
 				}
 
-				// --- Operator dropdown ---
-				const defaultLabel = OPERATORS.find(op => op.key === existingOperator)?.label || 'Contains';
+				// 2️⃣ Numeric / Date – range inputs (from / to)
+				if (type === 'numeric' || type === 'date') {
+					const fromKey = paramKey + '_min';
+					const toKey = paramKey + '_max';
+					const fromValue = searchParams[fromKey] || '';
+					const toValue = searchParams[toKey] || '';
 
+					const inputType = (type === 'date') ? 'date' : 'number';
+					const fromInput = `<input class="form-control" type="${inputType}" name="${fromKey}" value="${fromValue}" placeholder="From">`;
+					const toInput = `<input class="form-control" type="${inputType}" name="${toKey}" value="${toValue}" placeholder="To">`;
+
+					const rangeHTML = `
+						<div class="input-group">
+							${fromInput}
+							<span class="input-group-text">–</span>
+							${toInput}
+						</div>
+					`;
+
+					return `
+						<div class="mb-3">
+							<label for="${key}" class="form-label">${label} (range)</label>
+							${rangeHTML}
+						</div>
+					`;
+				}
+
+				// 3️⃣ Text / Multiline – operator dropdown
+				const existingOperator = currentOperators && currentOperators[operatorKey] 
+					? currentOperators[operatorKey] 
+					: (searchParams[operatorKey] || 'contains');
+
+				let inputHTML = '';
+				if (type === 'multiline') {
+					const placeholder = field.placeholder || '';
+					inputHTML = `<textarea class="form-control" id="${key}" name="${paramKey}" placeholder="${placeholder}">${existingValue}</textarea>`;
+				} else {
+					const placeholder = field.placeholder || '';
+					inputHTML = `<input class="form-control" id="${key}" name="${paramKey}" type="text" placeholder="${placeholder}" value="${existingValue}">`;
+				}
+
+				const defaultLabel = OPERATORS.find(op => op.key === existingOperator)?.label || 'Contains';
 				let dropdownItems = '';
 				OPERATORS.forEach(op => {
 					dropdownItems += `<li><a class="dropdown-item" href="#" data-operator="${op.key}">${op.label}</a></li>`;
@@ -223,11 +233,8 @@
 						</ul>
 					</div>
 				`;
-
-				// Hidden input for operator
 				const hiddenInput = `<input type="hidden" id="op_${key}" name="${operatorKey}" value="${existingOperator}">`;
 
-				// Return standard form-group (label above)
 				return `
 					<div class="mb-3">
 						<label for="${key}" class="form-label">${label}</label>
@@ -238,50 +245,53 @@
 			}
 
             function renderGrid() {
-                // Get selected field keys
-                const selectedKeys = Array.from(checkboxes)
-                    .filter(cb => cb.checked)
-                    .map(cb => cb.value);
+				// 1️⃣ Preserve current operator selections (before clearing the grid)
+				const currentOperators = {};
+				document.querySelectorAll('input[type="hidden"][name^="operator_"]').forEach(hidden => {
+					currentOperators[hidden.name] = hidden.value;
+				});
 
-				console.log("Rendering grid...");
+				// 2️⃣ Get selected field keys from checkboxes
+				const selectedKeys = Array.from(checkboxes)
+					.filter(cb => cb.checked)
+					.map(cb => cb.value);
 
-
-                // Filter the full list to only selected fields
+				// Filter the full list to only selected fields
                 const selectedFields = allFields.filter(item => 
 					selectedKeys.some(key => key.trim().toLowerCase() === item.key.trim().toLowerCase())
 				);
 
+				grid.innerHTML = '';
 
-                // Clear the grid
-                grid.innerHTML = '';
+				if (selectedFields.length === 0) {
+					grid.innerHTML = '<div class="col-12 text-muted">No fields selected</div>';
+					return;
+				}
 
-                // If nothing selected, show a message
-                if (selectedFields.length === 0) {
-                    grid.innerHTML = '<div class="col-12 text-muted">No fields selected</div>';
-                    return;
-                }
-
+				// 4️⃣ Loop through all selected fields and build columns + breakers
 				const total = selectedFields.length;
-
 				selectedFields.forEach((field, index) => {
+					// Insert a column breaker every 2 items (for md and up)
 					if (index > 0 && index % 2 === 0) {
 						const breakDiv = document.createElement('div');
 						breakDiv.className = 'w-100 d-none d-md-block';
 						grid.appendChild(breakDiv);
 					}
 
+					// Determine column class
 					let colClass = 'col-12 col-md-6 mb-3';
+					// If this is the last item and total is odd, make it full width
 					if (index === total - 1 && total % 2 === 1) {
 						colClass = 'col-12 mb-3';
 					}
 
-					const currentOperator = operatorSelections[field.key] || 'contains';
 					const col = document.createElement('div');
 					col.className = colClass;
-					col.innerHTML = buildFieldHTML(field, currentOperator);
+					col.innerHTML = buildFieldHTML(field, currentOperators);
+
 					grid.appendChild(col);
 				});
-            }
+			}
 
             // Attach change event to all checkboxes
             checkboxes.forEach(cb => {

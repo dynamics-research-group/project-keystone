@@ -1,6 +1,8 @@
+from importlib import metadata
 import re
 from bson import ObjectId
 from flask import Blueprint, request, redirect, render_template, url_for, abort
+from dateutil.parser import parse as parse_date
 
 from pbshm.authentication import authenticate_request
 
@@ -229,45 +231,130 @@ def segment_element_remove(id, index, value_index):
 
 
 def _make_mongodb_regex(request,query_name, search_name, search_conditions, data_type):
-    query = request.args.get(query_name, "").strip()
 
-    operator = request.args.get("operator_"+query_name, "").strip()
+    if data_type == 'numeric':
 
-    #print(f"query_name=[{query_name}], search_name=[{search_name}], data_type=[{data_type}]")
+        if query_name+"_min" not in request.args and query_name+"_max" not in request.args:
+            return
+
+        query_min = request.args.get(query_name+"_min", "").strip()
+        query_max = request.args.get(query_name+"_max", "").strip()
+
+        print(f"query_name=[{query_name}], search_name=[{search_name}], data_type=[{data_type}]")
+        #print("query_min"+str(query_min))
+        #print("query_max"+str(query_max))
+        
+        query_min_esc = re.escape(query_min)
+        query_max_esc = re.escape(query_max)
+
+        #print("query_min_esc"+str(query_min_esc))
+        #print("query_max_esc"+str(query_max_esc))
+
+        search_dict = {}
+
+        try:
+            if query_min == "" and query_max == "":
+                return
+            else:
+                if query_min != "" and query_max != "":
+                    search_dict['$gte'] = float(query_min_esc)
+                    search_dict['$lte'] = float(query_max_esc)
+                else:
+                    if query_max == "":
+                        search_dict['$gte'] = float(query_min_esc)
+                    if query_min == "":
+                        search_dict['$lte'] = float(query_max_esc)
+            search_conditions.append({search_name : search_dict})
+        except ValueError:
+            return
+    elif data_type == 'date':
+        
+        if query_name+"_min" not in request.args and query_name+"_max" not in request.args:
+            return
+
+        query_min = request.args.get(query_name+"_min", "").strip()
+        query_max = request.args.get(query_name+"_max", "").strip()
+
+        print(f"query_name=[{query_name}], search_name=[{search_name}], data_type=[{data_type}]")
+        #print("query_min"+str(query_min))
+        #print("query_max"+str(query_max))
+
+        search_dict = {}
+
+        try:
+            if query_min == "" and query_max == "":
+                return
+            else:
+                if query_min != "" and query_max != "":
+                    search_dict['$gte'] = parse_date(query_min)
+                    search_dict['$lte'] = parse_date(query_max)
+                else:
+                    if query_max == "":
+                        search_dict['$gte'] = parse_date(query_min)
+                    if query_min == "":
+                        search_dict['$lte'] = parse_date(query_max)
+            search_conditions.append({search_name : search_dict})
+        except ValueError:
+            return
+    else:
+        query = request.args.get(query_name, "").strip()
+
+        operator = request.args.get("operator_"+query_name, "").strip()
+
+        #print(f"query_name=[{query_name}], search_name=[{search_name}], data_type=[{data_type}]")
+        
+        if query != "":
+
+            #pattern = query.replace('*', '.*').replace('?', '.').replace('-', '.*').replace(' ', '.*')
+            escaped = re.escape(query)
+            #escaped = escaped.replace('*', '.*').replace('?', '.').replace('-', '.*').replace(' ', '.*')
+
+            print(f"query_name=[{query_name}], search_name=[{search_name}], data_type=[{data_type}]")
+
+            if operator == 'contains':
+                pattern = f".*{escaped}.*"
+            elif operator == 'starts_with':
+                pattern = f"^{escaped}"
+            elif operator == 'ends_with':
+                pattern = f"{escaped}$"
+            elif operator == 'matches':
+                pattern = f"^{escaped}$"
+            else:
+                # default to matches
+                pattern = f"^{escaped}$"
+
+            #print(f"query=[{query}], operator=[{operator}]")
+
     
-    if query != "":
-
-        #pattern = query.replace('*', '.*').replace('?', '.').replace('-', '.*').replace(' ', '.*')
-        escaped = re.escape(query)
-        #escaped = escaped.replace('*', '.*').replace('?', '.').replace('-', '.*').replace(' ', '.*')
-
-        if operator == 'contains':
-            pattern = f".*{escaped}.*"
-        elif operator == 'starts_with':
-            pattern = f"^{escaped}"
-        elif operator == 'ends_with':
-            pattern = f"{escaped}$"
-        elif operator == 'matches':
-            pattern = f"^{escaped}$"
-        else:
-            raise ValueError(f"Unknown operator: {operator}")
-
-        print(f"query=[{query}], operator=[{operator}]")
-
-        if data_type == 'numeric':
-            try:
-                search_conditions.append({search_name: float(query)})
-            except ValueError:
-                pass
-        elif data_type == 'string' or data_type == 'field':
-            search_conditions.append({search_name: {'$regex': pattern, '$options': 'i'}})
-        else:
-            search_conditions.append({search_name: {'$regex': pattern, '$options': 'i'}})
+            if data_type == 'dropdown' or data_type == 'bool':
+                
+                search_conditions.append({search_name: {'$regex': pattern, '$options': 'i'}})
+            elif data_type == 'string' or data_type == 'field':
+                search_conditions.append({search_name: {'$regex': pattern, '$options': 'i'}})
+            else:
+                search_conditions.append({search_name: {'$regex': pattern, '$options': 'i'}})
 
 
 # ---------------------------------------------------------------------------
 # Catalogue, structure add/remove, view & edit (overview)
 # ---------------------------------------------------------------------------
+
+def to_mongo_format(py_format):
+    """Convert a Java/SimpleDateFormat style format to MongoDB strftime."""
+    mapping = {
+        'yyyy': '%Y',
+        'yy': '%y',
+        'MM': '%m',
+        'dd': '%d',
+        'HH': '%H',
+        'mm': '%M',
+        'ss': '%S',
+        # Add more if needed
+    }
+    # Replace tokens in order (longest first to avoid partial replacements)
+    for token, spec in sorted(mapping.items(), key=lambda x: -len(x[0])):
+        py_format = py_format.replace(token, spec)
+    return py_format
 
 def _structure_type_lookup_data(structure_type):
     """Returns a list of (key, values) tuples for the given structure type's lookup data."""
@@ -335,14 +422,75 @@ def search(structure_type_id=None):
         #('status', 'asset.status', 'string'), # still needs implementation , not fully present in data
     ]
 
+    #Build temporary aggregation pipeline to parse the date strings into datetime objects for comparison
+    convert_date_Fields_pipeline = {}
+    projection_stage = {
+        "_id": 0,
+        "id": "$_id",
+        "name": 1,
+        "type.name": 1,
+        "type.type.name": 1,
+        "asset": 1,
+        "segments_count": {"$size": "$segments"},
+        "status": 1,
+    }
+
     for metadata in metadata_list:
         #name_to_db_field.append((f'metadata_{metadata["key"].lower().replace(" ", "-")}', f'metadata.{metadata["key"]}', metadata["type"]))
         name_to_db_field.append((f'{metadata["key"]}', f'metadata.{metadata["key"]}', metadata["type"]))
 
+        if metadata["type"] == "date":
+            try:
+
+                format_string = to_mongo_format(metadata["values"][0])
+                if format_string == "%Y":
+                    date_string = f'metadata.{metadata["key"]}' + "-01-01"
+                    format_string = "%Y-%m-%d"
+
+                    convert_date_Fields_pipeline[f'metadata.{metadata["key"]}'+'converted'] = {
+                        '$dateFromString': {
+                            'dateString': {
+                                '$concat': ["$metadata.YearBuilt", "-01-01"]
+                            },
+                            'format': format_string,
+                            'onError': None,
+                            'onNull': None
+                        }
+                    }
+
+                else:
+                    convert_date_Fields_pipeline[f'metadata.{metadata["key"]}'+'converted'] = {
+                        '$dateFromString': {
+                            'dateString': f'metadata.{metadata["key"]}',
+                            'format': format_string,
+                            'onError': None,
+                            'onNull': None
+                        }
+                    }
+            except IndexError:
+                convert_date_Fields_pipeline[f'metadata.{metadata["key"]}'+'converted'] = {
+                    '$dateFromString': {
+                        'dateString': f'metadata.{metadata["key"]}',
+                        'format': format_string,
+                        'onError': None,
+                        'onNull': None
+                    }
+                }
+            
+            #projection_stage[f'metadata.{metadata["key"]}'+'converted'] = 0
+
+        
+
     #print(f"name_to_db_field: {name_to_db_field}")
+    
+
 
     for query_name, search_name, data_type in name_to_db_field:
-        _make_mongodb_regex(request, query_name, search_name, search_conditions,data_type)
+        
+        if data_type == 'date':
+            _make_mongodb_regex(request, query_name, search_name+'converted', search_conditions,data_type)
+        else:
+            _make_mongodb_regex(request, query_name, search_name, search_conditions,data_type)
 
 
     print(f"search_conditions: {search_conditions}")
@@ -351,25 +499,19 @@ def search(structure_type_id=None):
         match_dict["$and"] = search_conditions
 
     data = []
+
+    print(convert_date_Fields_pipeline)
+
     for structure in structure_asset_collection().aggregate(
         [
+            {"$addFields": convert_date_Fields_pipeline},
             {"$match": match_dict},
-            {
-                "$project": {
-                    "_id": 0,
-                    "id": "$_id",
-                    "name": 1,
-                    "type.name": 1,
-                    "type.type.name": 1,
-                    "asset": 1,
-                    "segments_count": {"$size": "$segments"},
-                    "status": 1,
-                }
-            },
+            {"$project": projection_stage},
             {"$sort": {"name": 1}},
         ]
     ):
         data.append(structure)
+        #print(f"structure: {structure}")
 
     available_structure_types = None
     if structure_type is None:
