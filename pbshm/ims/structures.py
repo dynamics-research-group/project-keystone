@@ -153,9 +153,10 @@ def metadata_update(id, index):
 
 def _segment_add(structure, form):
     name = form.get("segment_name", "").strip()
+    key = "".join([c for c in name.lower() if c.isalnum()])
     if name:
         structure["segments"].append(
-            {"name": name, "elements": [], "critical": False}
+            {"key": key, "name": name, "elements": [], "critical": False}
         )
 
 
