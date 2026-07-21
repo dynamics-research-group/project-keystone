@@ -935,7 +935,7 @@
 					{% if component["scales"]|length > 0 %}
 					<span>
 						{% for scale_ref in component["scales"] %}
-						{{ scale_ref["name"] }}: {{ scale_ref["value"] }}{% if not loop.last %}, {% endif %}
+						{{ scale_ref["key"] }}: {{ scale_ref["value"] }}{% if not loop.last %}, {% endif %}
 						{% endfor %}
 					</span>
 					{% else %}
@@ -1288,7 +1288,7 @@
 						<form method="POST" id="component-add-scale">
 							<div class="row">
 								<div class="col">
-									<select class="form-select" id="component-scale-select" name="inspection_component_scale_name">
+									<select class="form-select" id="component-scale-select" name="inspection_component_scale_key">
 										<!-- Populated dynamically, excluding scales already assigned to this component -->
 									</select>
 								</div>
@@ -1573,14 +1573,14 @@
 			scaleSelect.innerHTML = '';
 			selectableScales.forEach((scale) => {
 				const opt = document.createElement('option');
-				opt.value = scale.name;
+				opt.value = scale.key;
 				opt.textContent = scale.name;
 				scaleSelect.appendChild(opt);
 			});
 
 			// cascading scale -> value dropdown: the value options depend on which scale is selected
 			function refreshScaleValueOptions() {
-				const scale = selectableScales.find((s) => s.name === scaleSelect.value);
+				const scale = selectableScales.find((s) => s.key === scaleSelect.value);
 				valueSelect.innerHTML = '';
 				const options = scale ? scale.options.slice().sort((a, b) => a.order - b.order) : [];
 				options.forEach((option) => {
@@ -1602,7 +1602,7 @@
 					const removeUrl = removeScaleUrlTemplate.replace('/scales/0/remove', `/scales/${idx}/remove`);
 					const tr = document.createElement('tr');
 					tr.innerHTML = `
-						<td class="px-2">${escapeHtml(assignment.name)}</td>
+						<td class="px-2">${escapeHtml(assignment.key)}</td>
 						<td class="px-2">${assignment.value}</td>
 						<td class="table-remove-column">
 							<form method="POST" id="component-scale-remove-${idx}" action="${removeUrl}"></form>

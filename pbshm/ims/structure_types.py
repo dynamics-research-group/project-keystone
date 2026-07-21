@@ -448,9 +448,9 @@ def inspection_type_clear(id):
 
 def _inspection_option_group_add(doc, resource, form):
     name = form.get("option_group_name", "").strip()
+    key = "".join([c for c in name.lower() if c.isalnum()])
     if name:
-        doc[resource].append({"name": name, "options": []})
-
+        doc[resource].append({"key": key, "name": name, "options": []})
 
 def _inspection_option_group_update(doc, resource, index, form):
     group = _resource_at(doc, resource, index)
@@ -707,13 +707,13 @@ def _inspection_component_update(doc, index, form):
 
 def _inspection_component_scale_add(doc, index, form):
     component = _resource_at(doc, "components", index)
-    scale_name = form.get("inspection_component_scale_name", "").strip()
+    scale_key = form.get("inspection_component_scale_key", "").strip()
     try:
         value = int(form.get("inspection_component_scale_value", "").strip())
     except ValueError:
         return
-    if scale_name and not any(scale["name"] == scale_name for scale in component["scales"]):
-        component["scales"].append({"name": scale_name, "value": value})
+    if scale_key and not any(scale["key"] == scale_key for scale in component["scales"]):
+        component["scales"].append({"key": scale_key, "value": value})
 
 
 @structure_type_bp.route("/<id>/inspections/components", methods=["POST"])
