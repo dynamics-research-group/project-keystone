@@ -47,38 +47,109 @@
 			{% endfor %}
 		</div>
 
+
 		<!-- metadata check boxes -->
-		<div class="mb-4 p-3 border rounded">
-			<label class="form-label fw-bold">Choose fields to display:</label>
-			<div class="row">
-				{% for metadata in metadata_list %}
-					{% set metadata_key = metadata.key.lower() | trim | replace(" ", "-") %}
-					{% set metadata_label = metadata.label.capitalize() %}
-					{% set has_value = search_params and 
+		<div class="row mb-4 p-3 border rounded">
+			<label class="form-label fw-bold">Choose fields:</label>
+			{% for metadata in metadata_list %}
+				{% set key = metadata.key %}
+				{% set has_value = search_params and 
 						((metadata.key) in search_params or 
 						(metadata.key + '_min') in search_params or 
-						(metadata.key + '_max') in search_params) %}
-					<div class="col-6 col-md-3">
-						<div class="form-check">
-							<input class="form-check-input field-checkbox" 
-									type="checkbox" 
-									value="{{ metadata_key }}" 
-									id="{{ metadata_key }}_check"
-									{% if has_value %} checked {% endif %}
-									>
-							<label class="form-check-label" for="{{ metadata_key }}_check">
-								{{ metadata_label }}
-							</label>
-						</div>
+						(metadata.key + '_max') in search_params) 
+						and (search_params.get(metadata.key) or search_params.get(metadata.key + '_min') or search_params.get(metadata.key + '_max'))
+						%}
+				<div class="col-6 col-md-3">
+					<div class="form-check">
+						<input class="form-check-input field-checkbox" 
+							type="checkbox" 
+							value="{{ key }}" 
+							id="{{ key }}_check"
+							{% if has_value %}checked{% endif %}>
+						<label class="form-check-label" for="{{ key }}_check">
+							{{ metadata.label }}
+						</label>
 					</div>
-				{% endfor %}
-			</div>
+				</div>
+			{% endfor %}
 		</div>
 
 		
+		<!-- Grid of fields -->
 		<div class="row" id="fieldsGrid">
-			<!-- Dynamic fields will be inserted here by JavaScript -->
-			
+			{% for metadata in metadata_list %}
+				{% set key = metadata.key %}
+				{% set label = metadata.label.capitalize() %}
+				{% set type = metadata.type or 'text' %}
+
+				<div class="col-12 col-md-6 flex-grow-1 mb-3 d-none" id="{{ key }}_container">
+					
+					{#  For dropdown / bool #}
+					{% if type == 'dropdown' or type == 'bool' %}
+						<div class="mb-3">
+							<label for="{{ key }}" class="form-label">{{ label }}</label>
+							<select class="form-select" id="{{ key }}" name="{{ key }}" disabled>
+								<option value="">Select {{ label }}</option>
+								{% if type == 'dropdown' %}
+									{% for opt in metadata['values'] %}
+										<option value="{{ opt.key.lower() | trim }}" 
+											{% if search_params and (key) in search_params and search_params[key] == opt.key.lower() | trim %}selected{% endif %}>
+											{{ opt['label'] }}
+										</option>
+									{% endfor %}
+								{% else %}
+									{# bool #}
+									<option value="yes" {% if search_params and (key) in search_params and search_params[key] == 'yes' %}selected{% endif %}>Yes</option>
+									<option value="no" {% if search_params and (key) in search_params and search_params[key] == 'no' %}selected{% endif %}>No</option>
+								{% endif %}
+							</select>
+						</div>
+
+					{#  For numeric / date range inputs #}
+					{% elif type == 'numeric' or type == 'date' %}
+						<div class="mb-3">
+							<label for="{{ key }}" class="form-label">{{ label }}</label>
+							<div class="input-group">
+								<input class="form-control" type="{{ 'number' if type == 'numeric' else 'date' }}" 
+									name="{{ key }}_min" 
+									value="{{ search_params.get( key + '_min', '') }}" 
+									placeholder="From"  disabled>
+								<span class="input-group-text">–</span>
+								<input class="form-control" type="{{ 'number' if type == 'numeric' else 'date' }}" 
+									name="{{ key }}_max" 
+									value="{{ search_params.get( key + '_max', '') }}" 
+									placeholder="To" disabled>
+							</div>
+						</div>
+
+					{#  For text / multiline with operator dropdown #}
+					{% else %}
+						{% set op_val = search_params.get('operator_' + key, 'contains') %}
+						<div class="mb-3">
+							<label for="{{ key }}" class="form-label">{{ label }}</label>
+							<div class="input-group">
+								{% if type == 'multiline' %}
+									<textarea class="form-control" id="{{ key }}" name="{{ key }}" placeholder="{{ metadata.placeholder or '' }}" disabled>{{ search_params.get( key, '') }}</textarea>
+								{% else %}
+									<input class="form-control" id="{{ key }}" name="{{ key }}" type="text" placeholder="{{ metadata.placeholder or '' }}" value="{{ search_params.get( key, '') }}" disabled>
+								{% endif %}
+								<button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+									<span id="op_label_{{ key }}">
+										{% if op_val == 'contains' %}Contains{% elif op_val == 'ends_with' %}Ends with{% elif op_val == 'starts_with' %}Starts with{% elif op_val == 'matches' %}Matches{% else %}Contains{% endif %}
+									</span>
+								</button>
+								<ul class="dropdown-menu dropdown-menu-end">
+									<li><a class="dropdown-item" href="#" data-operator="contains">Contains</a></li>
+									<li><a class="dropdown-item" href="#" data-operator="ends_with">Ends with</a></li>
+									<li><a class="dropdown-item" href="#" data-operator="starts_with">Starts with</a></li>
+									<li><a class="dropdown-item" href="#" data-operator="matches">Matches</a></li>
+								</ul>
+							</div>
+							<input type="hidden" id="op_{{ key }}" name="operator_{{ key }}" value="{{ op_val }}">
+						</div>
+					{% endif %}
+				</div>
+			{% endfor %}
 		</div>
 
 
@@ -99,232 +170,60 @@
 
 	</form>
 
-	<!-- Pass metadata as a JSON blob -->
-	<script type="application/json" id="metadataData">
-		{{ metadata_list | tojson | safe }}
-	</script>
 
-	<!-- Pass search params as JSON -->
-	<script type="application/json" id="searchParamsData">
-		    {{ search_params | default({}) | tojson | safe }}
-	</script>
 
     <script>
 
-		const OPERATORS = [
-			{ key: 'contains', label: 'Contains' },
-			{ key: 'ends_with', label: 'Ends with' },
-			{ key: 'starts_with', label: 'Starts with' },
-			{ key: 'matches', label: 'Matches' }
-		];
-
-		// Store operator selections per field key
-		const operatorSelections = {};
-
 		document.addEventListener('DOMContentLoaded', function() {
-            // Read the JSON from the script tag
-    		const allFields = JSON.parse(document.getElementById('metadataData').textContent);
-            const grid = document.getElementById('fieldsGrid');
-            const checkboxes = document.querySelectorAll('[id$="_check"]');
-			const searchParams = JSON.parse(document.getElementById('searchParamsData').textContent);
+			const checkboxes = document.querySelectorAll('[id$="_check"]');
 
-			
-			console.log(searchParams);
 
-            function buildFieldHTML(field, currentOperators) {
-				const key = field.key;
-				const label = field.label.charAt(0).toUpperCase() + field.label.slice(1);
-				const type = field.type || 'text';
 
-				const paramKey = key;
-				const operatorKey = 'operator_' + key;
-
-				// Get existing value from URL (if any)
-				const existingValue = searchParams[paramKey] || '';
-
-				// 1️⃣ Dropdown / Bool – no operator
-				if (type === 'dropdown' || type === 'bool') {
-					let inputHTML = '';
-					if (type === 'dropdown') {
-						let optionsHTML = `<option value="">Select ${label}</option>`;
-						if (field.values && Array.isArray(field.values)) {
-							field.values.forEach(opt => {
-								const val = opt.key ? opt.key.toLowerCase().trim() : '';
-								const optLabel = opt.label || val;
-								const selected = (val === existingValue) ? 'selected' : '';
-								optionsHTML += `<option value="${val}" ${selected}>${optLabel}</option>`;
-							});
-						}
-						inputHTML = `<select class="form-select" id="${key}" name="${paramKey}">${optionsHTML}</select>`;
-					} else { // bool
-						const selectedYes = (existingValue === 'yes') ? 'selected' : '';
-						const selectedNo = (existingValue === 'no') ? 'selected' : '';
-						inputHTML = `
-							<select class="form-select" id="${key}" name="${paramKey}">
-								<option value="">Select ${label}</option>
-								<option value="yes" ${selectedYes}>Yes</option>
-								<option value="no" ${selectedNo}>No</option>
-							</select>
-						`;
-					}
-					return `
-						<div class="mb-3">
-							<label for="${key}" class="form-label">${label}</label>
-							${inputHTML}
-						</div>
-					`;
-				}
-
-				// 2️⃣ Numeric / Date – range inputs (from / to)
-				if (type === 'numeric' || type === 'date') {
-					const fromKey = paramKey + '_min';
-					const toKey = paramKey + '_max';
-					const fromValue = searchParams[fromKey] || '';
-					const toValue = searchParams[toKey] || '';
-
-					const inputType = (type === 'date') ? 'date' : 'number';
-					const fromInput = `<input class="form-control" type="${inputType}" name="${fromKey}" value="${fromValue}" placeholder="From">`;
-					const toInput = `<input class="form-control" type="${inputType}" name="${toKey}" value="${toValue}" placeholder="To">`;
-
-					const rangeHTML = `
-						<div class="input-group">
-							${fromInput}
-							<span class="input-group-text">–</span>
-							${toInput}
-						</div>
-					`;
-
-					return `
-						<div class="mb-3">
-							<label for="${key}" class="form-label">${label} (range)</label>
-							${rangeHTML}
-						</div>
-					`;
-				}
-
-				// 3️⃣ Text / Multiline – operator dropdown
-				const existingOperator = currentOperators && currentOperators[operatorKey] 
-					? currentOperators[operatorKey] 
-					: (searchParams[operatorKey] || 'contains');
-
-				let inputHTML = '';
-				if (type === 'multiline') {
-					const placeholder = field.placeholder || '';
-					inputHTML = `<textarea class="form-control" id="${key}" name="${paramKey}" placeholder="${placeholder}">${existingValue}</textarea>`;
-				} else {
-					const placeholder = field.placeholder || '';
-					inputHTML = `<input class="form-control" id="${key}" name="${paramKey}" type="text" placeholder="${placeholder}" value="${existingValue}">`;
-				}
-
-				const defaultLabel = OPERATORS.find(op => op.key === existingOperator)?.label || 'Contains';
-				let dropdownItems = '';
-				OPERATORS.forEach(op => {
-					dropdownItems += `<li><a class="dropdown-item" href="#" data-operator="${op.key}">${op.label}</a></li>`;
-				});
-
-				const operatorGroupHTML = `
-					<div class="input-group">
-						${inputHTML}
-						<button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-							<span id="op_label_${key}">${defaultLabel}</span>
-						</button>
-						<ul class="dropdown-menu dropdown-menu-end">
-							${dropdownItems}
-						</ul>
-					</div>
-				`;
-				const hiddenInput = `<input type="hidden" id="op_${key}" name="${operatorKey}" value="${existingOperator}">`;
-
-				return `
-					<div class="mb-3">
-						<label for="${key}" class="form-label">${label}</label>
-						${operatorGroupHTML}
-						${hiddenInput}
-					</div>
-				`;
-			}
-
-            function renderGrid() {
-				// 1️⃣ Preserve current operator selections (before clearing the grid)
-				const currentOperators = {};
-				document.querySelectorAll('input[type="hidden"][name^="operator_"]').forEach(hidden => {
-					currentOperators[hidden.name] = hidden.value;
-				});
-
-				// 2️⃣ Get selected field keys from checkboxes
-				const selectedKeys = Array.from(checkboxes)
+			function updateVisibility() {
+				const checkedKeys = Array.from(checkboxes)
 					.filter(cb => cb.checked)
 					.map(cb => cb.value);
 
-				// Filter the full list to only selected fields
-                const selectedFields = allFields.filter(item => 
-					selectedKeys.some(key => key.trim().toLowerCase() === item.key.trim().toLowerCase())
-				);
-
-				grid.innerHTML = '';
-
-				if (selectedFields.length === 0) {
-					grid.innerHTML = '<div class="col-12 text-muted">No fields selected</div>';
-					return;
-				}
-
-				// 4️⃣ Loop through all selected fields and build columns + breakers
-				const total = selectedFields.length;
-				selectedFields.forEach((field, index) => {
-					// Insert a column breaker every 2 items (for md and up)
-					if (index > 0 && index % 2 === 0) {
-						const breakDiv = document.createElement('div');
-						breakDiv.className = 'w-100 d-none d-md-block';
-						grid.appendChild(breakDiv);
-					}
-
-					// Determine column class
-					let colClass = 'col-12 col-md-6 mb-3';
-					// If this is the last item and total is odd, make it full width
-					if (index === total - 1 && total % 2 === 1) {
-						colClass = 'col-12 mb-3';
-					}
-
-					const col = document.createElement('div');
-					col.className = colClass;
-					col.innerHTML = buildFieldHTML(field, currentOperators);
-
-					grid.appendChild(col);
+				document.querySelectorAll('[id$="_container"]').forEach(container => {
+					const key = container.id.replace('_container', '');
+					const isHidden = !checkedKeys.includes(key);
+					container.classList.toggle('d-none', isHidden);
+					// Toggle disabled on all form controls inside the container
+					const controls = container.querySelectorAll('input, select, textarea');
+					controls.forEach(ctrl => ctrl.disabled = isHidden);
 				});
 			}
 
-            // Attach change event to all checkboxes
-            checkboxes.forEach(cb => {
-                cb.addEventListener('change', renderGrid);
-            });
+			checkboxes.forEach(cb => cb.addEventListener('change', updateVisibility));
 
-            // Initial render
-            renderGrid();
-        });
+			// Operator dropdown event handling (same as before)
+			document.addEventListener('click', function(e) {
+				const target = e.target.closest('.dropdown-item[data-operator]');
+				if (target) {
+					e.preventDefault();
+					const operator = target.dataset.operator;
+					const label = target.textContent.trim();
 
-		// Event delegation for dynamically created dropdown items
-		document.addEventListener('click', function(e) {
-			const target = e.target.closest('.dropdown-item[data-operator]');
-			if (target) {
-				e.preventDefault();
-				const operator = target.dataset.operator;
-				const label = target.textContent.trim();
-				const group = target.closest('.input-group');
-				if (!group) return;
-				const span = group.querySelector('button span[id^="op_label_"]');
-				if (span) span.textContent = label;
-				const wrapper = group.closest('.mb-3');
-				if (wrapper) {
-					const hidden = wrapper.querySelector('input[type="hidden"][name^="operator_"]');
-					if (hidden) {
-						hidden.value = operator;
-						// Extract field key from hidden name: operator_<key>
-						const key = hidden.name.replace('operator_', '');
-						operatorSelections[key] = operator; // store it
+					const group = target.closest('.input-group');
+					if (!group) return;
+
+					const span = group.querySelector('button span[id^="op_label_"]');
+					if (span) span.textContent = label;
+
+					const wrapper = group.closest('.mb-3');
+					if (wrapper) {
+						const hidden = wrapper.querySelector('input[type="hidden"][name^="operator_"]');
+						if (hidden) hidden.value = operator;
 					}
 				}
-			}
-		});
+			});
+
+			// Initial sync
+			updateVisibility();
+			
+        });
+
+		
 
     </script>
 
