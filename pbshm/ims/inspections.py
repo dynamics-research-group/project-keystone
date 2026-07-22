@@ -100,13 +100,15 @@ def _create_inspection(structure_name, inspector, date, type, comments):
     return result.inserted_id
 
 
-@inspection_bp.route("/catalogue")
-@authenticate_request("ims-inspections-catalogue")
-def catalogue():
+def _catalogue_data(structure_id: str = None) -> list[dict]:
+    structure = None
+    if structure_id is not None:
+        structure = _load_structure(id=structure_id)
 
     data = []
     for inspection in structure_inspection_collection().aggregate(
-        [
+        ([{"$match": {"asset.name": structure["asset"]["name"]}}] if structure else [])
+        + [
             {
                 "$project": {
                     "_id": 0,
@@ -114,7 +116,7 @@ def catalogue():
                     "asset.name": 1,
                     "date": 1,
                     "inspector": 1,
-                    "segment_count": {"$size":"$segments"},
+                    "segment_count": {"$size": "$segments"},
                     "type": 1,
                 }
             },
@@ -122,8 +124,20 @@ def catalogue():
         ]
     ):
         data.append(inspection)
+    return data
 
-    return render_template(f"{inspection_bp.name}/catalogue.html", data=data)
+
+@inspection_bp.route("/catalogue")
+@authenticate_request("ims-inspections-catalogue")
+def catalogue():
+    return render_template(
+        f"{inspection_bp.name}/catalogue.html", data=_catalogue_data()
+    )
+
+
+@inspection_bp.record_once
+def register_functions(state):
+    state.app.jinja_env.globals["inspection_catalogue"] = _catalogue_data
 
 
 @inspection_bp.route("/<id>")
