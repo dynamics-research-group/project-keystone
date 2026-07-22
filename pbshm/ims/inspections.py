@@ -125,6 +125,31 @@ def catalogue():
     return render_template(f"{inspection_bp.name}/catalogue.html", data=data)
 
 
+@inspection_bp.route("/<id>")
+@authenticate_request("ims-inspections-view")
+def view(id):
+    inspection = _load_inspection(id)
+    structure = _load_structure(name=inspection["asset"]["name"])
+    structure_type = _load_structure_type(structure["type"]["name"])
+    condition_keys, scale_keys = [], []
+    for segment in inspection["segments"]:
+        for condition in segment["conditions"]:
+            if condition["key"] not in condition_keys:
+                condition_keys.append(condition["key"])
+        for scale in segment["scales"]:
+            if scale["key"] not in scale_keys:
+                scale_keys.append(scale["key"])
+    return render_template(
+        f"{inspection_bp.name}/view.html",
+        id=id,
+        inspection=inspection,
+        structure=structure,
+        structure_type=structure_type,
+        condition_keys=condition_keys,
+        scale_keys=scale_keys,
+    )
+
+
 @inspection_bp.route("/<id>/remove", methods=["POST"])
 @authenticate_request("ims-inspections-remove")
 def remove(id):
