@@ -1,0 +1,76 @@
+{% extends 'portal.html' %}
+{% block title %}Inspection Report for {{ inspection["asset"]["name"] }} on {{ inspection["date"] }}{% endblock %}
+{% block title_call_to_action %}
+<a class="btn btn-success ms-auto" href="{{ url_for('ims.inspections.edit', id=id) }}">
+    <i class="bi bi-file-earmark-break-fill"></i>
+    Edit
+</a>
+{% endblock %}
+{% block content %}
+<div class="card border-keystone-pine mb-3">
+    <div class="card-header bg-keystone-pine text-ivory">{{ inspection["asset"]["name"] }}</div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-12 col-md-4 mb-3"><span class="fw-medium pe-2">Date:</span>{{ inspection["date"] }}</div>
+            <div class="col-12 col-md-4 mb-3"><span class="fw-medium pe-2">Inspector:</span>{{ inspection["inspector"] }}</div>
+            <div class="col-12 col-md-4 mb-3"><span class="fw-medium pe-2">Type:</span>{{ inspection["type"] }}</div>
+            <div class="col-12"><span class="fw-medium pe-2">Comments:</span>{{ inspection["comments"] }}</div>
+        </div>
+    </div>
+</div>
+
+{% set title_column_class = "col-12 col-lg-2 col-xl-3 px-3" %}
+{% set label_column_class = "col-12 col-lg-10 col-xl-9 px-3" %}
+{% set label_class = "d-lg-none fw-medium pe-1" %}
+<div class="d-none d-lg-block">
+    <div class="row border-bottom mx-0">
+        <div class="{{ title_column_class }} fw-medium"></div>
+        <div class="{{ label_column_class }} fw-medium">
+            <div class="row row-col-4">
+                {% for key in condition_keys %}
+                    <div class="col">{{ structure_type["inspections"]["conditions"] | selectattr("key", "==", key) | map(attribute="name") | first | default(key) }}</div>
+                {% endfor %}
+                {% for key in scale_keys %}
+                    <div class="col">{{ structure_type["inspections"]["scales"] | selectattr("key", "==", key) | map(attribute="name") | first | default(key) }}</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% for segment in inspection["segments"] %}
+{% set segment_reference = structure["segments"] | selectattr("key", "==", segment["key"]) | first %}
+<div class="row border rounded border-lg-0 rounded-lg-0 mx-0 mb-3 mb-lg-0">
+    <div class="{{ title_column_class }} bg-light text-keystone-pine border-bottom rounded-top border-lg-0 rounded-lg-0 py-2 py-lg-1">
+        {{ segment_reference["name"] if segment_reference else segment["key"] }}
+    </div>
+    <div class="{{ label_column_class }} bg-lg-light text-lg-keystone-pine py-2 py-lg-1">
+        <div class="row row-cols-auto row-cols-lg-4">
+        {% for key in condition_keys %}
+            <div class="col">
+                {% set condition = segment["conditions"] | selectattr("key", "==", key) | first %}
+                {% if condition %}
+                    {% set condition_reference = structure_type["inspections"]["conditions"] | selectattr("key", "==", condition["key"]) | first %}
+                    <span class="{{ label_class }}">{{ condition_reference["name"] if condition_reference else condition["key"] }}:</span>
+                    {{ condition_reference["options"] | selectattr("value", "==", condition["value"]) | map(attribute="name") | first | default(condition["value"]) if condition_reference else condition["value"] }} <br>
+                {% endif %}
+            </div>
+        {% endfor %}
+        {% for key in scale_keys %}
+            <div class="col">
+                {% set scale = segment["scales"] | selectattr("key", "==", key) | first %}
+                {% if scale %}
+                    {% set scale_reference = structure_type["inspections"]["scales"] | selectattr("key", "==", scale["key"]) | first %}
+                    <span class="{{ label_class }}">{{ scale_reference["name"] if scale_reference else scale["key"] }}:</span>
+                    {{ scale_reference["options"] | selectattr("value", "==", scale["value"]) | map(attribute="name") | first | default(scale["value"]) if scale_reference else scale["value"] }} <br>
+                {% endif %}
+            </div>
+        {% endfor %}
+        </div>
+    </div>
+    <div class="col-12 px-3 pb-2 py-lg-1">
+        <span class="fw-medium">Comments:</span>
+        {{ segment["comments"] }}
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

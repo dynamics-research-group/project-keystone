@@ -1,0 +1,34 @@
+<div class="d-flex justify-content-end mb-3">
+    <a href="{{ url_for('ims.inspections.edit', structure_id=id) }}" class="btn btn-outline-secondary">
+        <i class="bi bi-plus-lg"></i>
+        Add
+    </a>
+</div>
+
+<!-- table of inspections -->
+<table class="table table-hover table-sm">
+    <thead class="table-dark">
+        <tr>
+            <td>Date</td>
+            <td>Inspector</td>
+            <td>Segments</td>
+            <td>Score</td>
+            <td>Type</td>
+        </tr>
+    </thead>
+    <tbody>
+        {% for entity in inspection_catalogue(structure_id=id) %}
+        <tr>
+            <td>
+                <a class="text-reset" href="{{ url_for('ims.inspections.view', id=entity['id'])}}">
+                    {{ entity["date"] }}
+                </a>
+            </td>
+            <td>{{ entity["inspector"] }}</td>
+            <td>{{ entity["segment_count"] }}</td>
+            <td> - </td>
+            <td>{{ entity["type"] | title }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>

@@ -1,16 +1,13 @@
 /* custom colours */
-.bg-keystone-pine {
-    background-color: #25373a;
-}
-.bg-keystone-deep-pine {
-    background-color: #1e2b2e;
-}
-.bg-keystone-ivory {
-    background-color: #f6f4ee;
-}
-.text-ivory {
-    color: #f6f4ee;
-}
+.bg-keystone-deep-pine {background-color: #1e2b2e;}
+.border-keystone-deep-pine{border-color: #1e2b2e;}
+.text-keystone-deep-pine{color:#1e2b2e;}
+.bg-keystone-pine {background-color: #25373a;}
+.border-keystone-pine{border-color: #25373a;}
+.text-keystone-pine{color:#25373a;}
+.bg-keystone-ivory {background-color: #f6f4ee;}
+.border-keystone-ivory{border-color:#f6f4ee;}
+.text-ivory {color: #f6f4ee;}
 
 /* boostrap compatible classes */
 .btn.btn-pine {
@@ -21,6 +18,14 @@
 }
 .btn.btn-pine.text-ivory{
     color: #f6f4ee;
+}
+
+/* Additional bootstrap style classes */
+@media (min-width: 992px){
+    .rounded-lg-0{border-radius: 0 !important;}
+    .border-lg-0{border-width:0 !important;}
+    .bg-lg-light{background-color:#ece9e1!important}
+    .text-lg-keystone-pine{color:#25373a;}
 }
 
 /* logo */

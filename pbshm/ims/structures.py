@@ -153,15 +153,17 @@ def metadata_update(id, index):
 
 def _segment_add(structure, form):
     name = form.get("segment_name", "").strip()
+    key = "".join([c for c in name.lower() if c.isalnum()])
     if name:
         structure["segments"].append(
-            {"name": name, "elements": [], "critical": False}
+            {"key": key, "name": name, "elements": [], "critical": False}
         )
 
 
 def _segment_update(structure, index, form):
     segment = _resource_at(structure, "segments", index)
     segment["name"] = form.get("segment_editor_name", "").strip()
+    segment["component"] = form.get("segment_editor_component").strip()
     segment["critical"] = True if form.get("segment_editor_critical") == "true" else False
 
 
