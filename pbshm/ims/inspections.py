@@ -114,10 +114,11 @@ def catalogue():
                     "asset.name": 1,
                     "date": 1,
                     "inspector": 1,
+                    "segment_count": {"$size":"$segments"},
                     "type": 1,
                 }
             },
-            {"$sort": {"date": 1}},
+            {"$sort": {"date": -1}},
         ]
     ):
         data.append(inspection)

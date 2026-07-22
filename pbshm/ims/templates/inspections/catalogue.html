@@ -13,10 +13,11 @@
 <table class="table table-hover table-sm">
     <thead class="table-dark">
         <tr>
-            <td></td>
             <td>Structure</td>
             <td>Date</td>
             <td>Inspector</td>
+            <td>Segments</td>
+            <td>Score</td>
             <td>Type</td>
         </tr>
     </thead>
@@ -24,14 +25,15 @@
         {% for entity in data %}
         <tr>
             <td>
-                <a class="btn btn-secondary btn-sm">
-                    <i class="bi bi-view-list"></i>
+                <a class="text-reset" href="{{ url_for('ims.inspections.view', id=entity['id'])}}">
+                    {{ entity["asset"]["name"] }}
                 </a>
             </td>
-            <td>{{ entity["asset"]["name"] }}</td>
             <td>{{ entity["date"] }}</td>
             <td>{{ entity["inspector"] }}</td>
-            <td>{{ entity["type"] }}</td>
+            <td>{{ entity["segment_count"] }}</td>
+            <td> - </td>
+            <td>{{ entity["type"] | title }}</td>
         </tr>
         {% endfor %}
     </tbody>
