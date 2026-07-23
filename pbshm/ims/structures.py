@@ -240,7 +240,7 @@ def _make_mongodb_regex(request,query_name, search_name, search_conditions, data
         query_min = request.args.get(query_name+"_min", "").strip()
         query_max = request.args.get(query_name+"_max", "").strip()
 
-        print(f"query_name=[{query_name}], search_name=[{search_name}], data_type=[{data_type}]")
+        #print(f"query_name=[{query_name}], search_name=[{search_name}], data_type=[{data_type}]")
         #print("query_min"+str(query_min))
         #print("query_max"+str(query_max))
         
@@ -275,7 +275,7 @@ def _make_mongodb_regex(request,query_name, search_name, search_conditions, data
         query_min = request.args.get(query_name+"_min", "").strip()
         query_max = request.args.get(query_name+"_max", "").strip()
 
-        print(f"query_name=[{query_name}], search_name=[{search_name}], data_type=[{data_type}]")
+        #print(f"query_name=[{query_name}], search_name=[{search_name}], data_type=[{data_type}]")
         #print("query_min"+str(query_min))
         #print("query_max"+str(query_max))
 
@@ -309,7 +309,7 @@ def _make_mongodb_regex(request,query_name, search_name, search_conditions, data
             escaped = re.escape(query)
             #escaped = escaped.replace('*', '.*').replace('?', '.').replace('-', '.*').replace(' ', '.*')
 
-            print(f"query_name=[{query_name}], search_name=[{search_name}], data_type=[{data_type}]")
+            #print(f"query_name=[{query_name}], search_name=[{search_name}], data_type=[{data_type}]")
 
             if operator == 'contains':
                 pattern = f".*{escaped}.*"
@@ -359,10 +359,15 @@ def to_mongo_format(py_format):
 def _structure_type_lookup_data(structure_type):
     """Returns a list of (key, values) tuples for the given structure type's lookup data."""
     if structure_type is None:
+        # look through all structure types to get the union of all zones and subtypes, only used for search
+        structure_types = config_collection().find({"type": "structure"})
+        structure_types_list = [struct_type["name"] for struct_type in structure_types]
+        sub_types = [sub_type["name"] for sub_type in structure_types.distinct("sub_types")]
+        zones = [zone for zone in structure_types.distinct("zones")]
         return [
-            ("zone", []),
-            ("subtype", []),
-                ##sub_type["name"] for sub_type in config_collection().find({"type": "structure"}).distinct("sub_types")
+            ("structure_type", structure_types_list),
+            ("subtype", sub_types),
+            ("zone", zones),
             ("status", ["active", "legacy"])
         ]
     else:
@@ -380,17 +385,22 @@ def _get_metadata_list(structure_type):
             {"$match": {"type": "structure"}},
             {"$unwind": "$metadata"},
             {"$group": {
-                "_id": {"key": "$metadata.key", "label": "$metadata.label"}
+                "_id": {
+                    "key": "$metadata.key",
+                    "label": "$metadata.label",
+                    "type" : "$metadata.type",
+                    "values" : "$metadata.values",
+                    }
             }},
             {"$project": {
                 "_id": 0,
                 "key": "$_id.key",
                 "label": "$_id.label",
-                "type": "$_id.type"
+                "type": "$_id.type",
+                "values": "$_id.values"
             }}
         ]
         return list(config_collection().aggregate(pipeline))
-
     else:
         return structure_type["metadata"]
     
@@ -412,6 +422,8 @@ def search(structure_type_id=None):
 
     metadata_list = _get_metadata_list(structure_type)
 
+    
+
     name_to_db_field = [
         ('tag', 'asset.tag', 'string'),
         ('name', 'asset.name', 'string'),
@@ -419,6 +431,7 @@ def search(structure_type_id=None):
         ('manager', 'asset.manager', 'string'),
         ('zone', 'asset.zone', 'string'),
         ('subtype', 'type.type.name', 'string'),
+        ('structure_type', 'type.name', 'string'),
         #('status', 'asset.status', 'string'), # still needs implementation , not fully present in data
     ]
 
@@ -441,6 +454,9 @@ def search(structure_type_id=None):
 
         if metadata["type"] == "date":
             try:
+
+                # could/should check if there is a request for these to be more efficient, 
+                # but ultimatley we should change to date format in the database
 
                 format_string = to_mongo_format(metadata["values"][0])
                 if format_string == "%Y":
@@ -482,8 +498,12 @@ def search(structure_type_id=None):
         
 
     #print(f"name_to_db_field: {name_to_db_field}")
-    
+    # after we've generated name_to_db_field for all the metadata fields, we can now add none metadata fields (owner, and manager)
+    metadata_list.insert(0, {"key": "owner", "label": "Owner", "type": "field"})
+    metadata_list.insert(1, {"key": "manager", "label": "Manager", "type": "field"})
 
+
+    #print(f"metadata_list: {metadata_list}")
 
     for query_name, search_name, data_type in name_to_db_field:
         
@@ -491,6 +511,51 @@ def search(structure_type_id=None):
             _make_mongodb_regex(request, query_name, search_name+'converted', search_conditions,data_type)
         else:
             _make_mongodb_regex(request, query_name, search_name, search_conditions,data_type)
+    
+
+    # search structure types if needed, and add types to structure search conditions
+    structure_type_tabs = request.args.get('structure_type_tabs', '').strip()
+    if structure_type_tabs != '':
+
+        # check operator for structure_type_tabs, default to contains
+        operator = request.args.get("operator_structure_type_tabs", "contains").strip()
+
+        #print(f"structure_type_tabs: {structure_type_tabs}, operator: {operator}")
+
+
+        structure_type_tabs_regex = re.escape(structure_type_tabs)
+        if operator == 'contains':
+            structure_type_tabs_regex = f".*{structure_type_tabs_regex}.*"
+        elif operator == 'starts_with':
+            structure_type_tabs_regex = f"^{structure_type_tabs_regex}"
+        elif operator == 'ends_with':
+            structure_type_tabs_regex = f"{structure_type_tabs_regex}$"
+        elif operator == 'matches':
+            structure_type_tabs_regex = f"^{structure_type_tabs_regex}$"
+        else:
+            # default to matches
+            structure_type_tabs_regex = f"^{structure_type_tabs_regex}$"
+
+        #print(f"structure_type_tabs_regex: {structure_type_tabs_regex}")
+
+        pipeline = [
+            {"$match": 
+                {"type": "structure",
+                 "tabs.name": {'$regex': structure_type_tabs_regex, '$options': 'i'}
+                 }
+             },
+            {"$project": {
+                "_id": 0,
+                "name": 1
+            }}
+        ]
+        structure_type_list = list(config_collection().aggregate(pipeline))
+        structure_type_names = [structure_type["name"] for structure_type in structure_type_list]
+
+        #print(f"structure_type_names: {structure_type_names}")
+
+        if len(structure_type_names) > 0:
+            search_conditions.append({"type.name": {"$in": structure_type_names}})
 
 
     print(f"search_conditions: {search_conditions}")
@@ -500,7 +565,7 @@ def search(structure_type_id=None):
 
     data = []
 
-    print(convert_date_Fields_pipeline)
+    #print(convert_date_Fields_pipeline)
 
     for structure in structure_asset_collection().aggregate(
         [
@@ -537,6 +602,7 @@ def search(structure_type_id=None):
         search_params = search_params,
         metadata_list = metadata_list,
     )
+
 @structure_bp.route("/catalog/<structure_type_id>")
 @structure_bp.route("/catalog/")
 @authenticate_request("ims-structures-catalog")
@@ -583,7 +649,10 @@ def catalogue(structure_type_id=None):
 
     lookup_data = _structure_type_lookup_data(structure_type)
 
+    # used for search
     metadata_list = _get_metadata_list(structure_type)
+    metadata_list.insert(0, {"key": "owner", "label": "Owner", "type": "field"})
+    metadata_list.insert(1, {"key": "manager", "label": "Manager", "type": "field"})
 
     return render_template(
         f"{structure_bp.name}/catalogue.html",

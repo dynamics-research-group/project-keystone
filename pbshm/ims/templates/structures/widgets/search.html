@@ -11,7 +11,7 @@
 
 
 		<div class="row">
-			{% for key, class in [("tag", "col-md-3"), ("name", "col-md"), ("owner", "col-md-6"), ("manager", "col-md-6")] %}
+			{% for key, class in [("tag", "col-md-3"), ("name", "col-md")] %}
 			{% if loop.index0 > 0 and loop.index0 % 2 == 0 %}
 			<div class="w-100"></div>
 			{% endif %}
@@ -31,7 +31,7 @@
 					<select class="form-select" id="{{ key }}" aria-label="{{ key.capitalize() }}" {% if structure %}
 						name="asset_{{ key }}" {% else %} name="{{ key }}" {% endif %}>
 
-						<option value="" disabled selected>Select {{ key.capitalize() }}</option>
+						<option value="" selected>Select {{ key.capitalize().replace('_', ' ') }}</option>
 						{% for option in section %}
 						<option value="{{ option.lower().replace(' ', '-') }}" 
 							{% if search_params %}
@@ -48,9 +48,11 @@
 		</div>
 
 
-		<!-- metadata check boxes -->
+		<!-- search field check boxes -->
 		<div class="row mb-4 p-3 border rounded">
-			<label class="form-label fw-bold">Choose fields:</label>
+
+			<!-- structure metadata fields -->
+			<label class="form-label fw-bold">Choose structure fields:</label>
 			{% for metadata in metadata_list %}
 				{% set key = metadata.key %}
 				{% set has_value = search_params and 
@@ -72,7 +74,31 @@
 					</div>
 				</div>
 			{% endfor %}
+
+			<!-- structure type fields, only shown for generic catalogue page -->
+
+			{% if structure_type == None %}
+				<label class="form-label fw-bold">Associated Structure type Fields</label>
+				{% set key = 'structure_type_tabs' %}
+				{% set has_value = search_params and (key in search_params and search_params.get(key)) %}
+				<div class="col-6 col-md-3">
+					<div class="form-check">
+						<input class="form-check-input field-checkbox" 
+							type="checkbox" 
+							value="{{ key }}" 
+							id="{{ key }}_check"
+							{% if has_value %}checked{% endif %}>
+						<label class="form-check-label" for="{{ key }}_check">
+							Tabs
+						</label>
+					</div>
+				</div>
+
+				<!-- inspections and works to be implemented when they are implemented in structure types -->
+			{% endif %}
 		</div>
+
+
 
 		
 		<!-- Grid of fields -->
@@ -112,26 +138,33 @@
 							<div class="input-group">
 								<input class="form-control" type="{{ 'number' if type == 'numeric' else 'date' }}" 
 									name="{{ key }}_min" 
-									value="{{ search_params.get( key + '_min', '') }}" 
+									value="{% if search_params %}{{ search_params.get( key + '_min', '') }}{% endif %}" 
 									placeholder="From"  disabled>
 								<span class="input-group-text">–</span>
 								<input class="form-control" type="{{ 'number' if type == 'numeric' else 'date' }}" 
 									name="{{ key }}_max" 
-									value="{{ search_params.get( key + '_max', '') }}" 
+									value="{% if search_params %}{{ search_params.get( key + '_max', '') }}{% endif %}" 
 									placeholder="To" disabled>
 							</div>
 						</div>
 
 					{#  For text / multiline with operator dropdown #}
 					{% else %}
-						{% set op_val = search_params.get('operator_' + key, 'contains') %}
+						{% if search_params %}
+							{% set op_val = search_params.get('operator_' + key, 'contains') %}
+						{% else %}
+							{% set op_val = 'contains' %}
+						{% endif %}
 						<div class="mb-3">
 							<label for="{{ key }}" class="form-label">{{ label }}</label>
 							<div class="input-group">
 								{% if type == 'multiline' %}
-									<textarea class="form-control" id="{{ key }}" name="{{ key }}" placeholder="{{ metadata.placeholder or '' }}" disabled>{{ search_params.get( key, '') }}</textarea>
+									<textarea class="form-control" id="{{ key }}" name="{{ key }}" placeholder="{{ metadata.placeholder or '' }}" disabled>
+										{% if search_params %}{{ search_params.get( key, '') }}{% endif %}
+									</textarea>
 								{% else %}
-									<input class="form-control" id="{{ key }}" name="{{ key }}" type="text" placeholder="{{ metadata.placeholder or '' }}" value="{{ search_params.get( key, '') }}" disabled>
+									<input class="form-control" id="{{ key }}" name="{{ key }}" type="text" placeholder="{{ metadata.placeholder or '' }}" 
+									value="{% if search_params %}{{ search_params.get( key, '') }}{% endif %}" disabled>
 								{% endif %}
 								<button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
 									<span id="op_label_{{ key }}">
@@ -150,8 +183,48 @@
 					{% endif %}
 				</div>
 			{% endfor %}
+
+			<!-- structure type fields -->
+			{% set key = 'structure_type_tabs' %}
+			{% set label = 'Structure Type: Tabs' %}
+			<div class="col-12 col-md-6 flex-grow-1 mb-3 d-none" id="{{ key }}_container">
+				
+				{#  For text / multiline with operator dropdown #}
+					{% if search_params %}
+						{% set op_val = search_params.get('operator_' + key, 'contains') %}
+					{% else %}
+						{% set op_val = 'contains' %}
+					{% endif %}
+					<div class="mb-3">
+						<label for="{{ key }}" class="form-label">{{ label }}</label>
+						<div class="input-group">
+
+							<input class="form-control" id="{{ key }}" name="{{ key }}" type="text" placeholder="{{ 'Search Tabs...' }}" 
+								value="{% if search_params %}{{ search_params.get( key, '') }}{% endif %}" disabled>
+
+							<button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+								<span id="op_label_{{ key }}">
+									{% if op_val == 'contains' %}Contains{% elif op_val == 'ends_with' %}Ends with{% elif op_val == 'starts_with' %}Starts with{% elif op_val == 'matches' %}Matches{% else %}Contains{% endif %}
+								</span>
+							</button>
+							<ul class="dropdown-menu dropdown-menu-end">
+								<li><a class="dropdown-item" href="#" data-operator="contains">Contains</a></li>
+								<li><a class="dropdown-item" href="#" data-operator="ends_with">Ends with</a></li>
+								<li><a class="dropdown-item" href="#" data-operator="starts_with">Starts with</a></li>
+								<li><a class="dropdown-item" href="#" data-operator="matches">Matches</a></li>
+							</ul>
+						</div>
+						<input type="hidden" id="op_{{ key }}" name="operator_{{ key }}" value="{{ op_val }}">
+					</div>
+
+			</div>
+
+
+
+
 		</div>
 
+		
 
 
 
