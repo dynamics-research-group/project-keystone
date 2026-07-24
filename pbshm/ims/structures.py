@@ -398,7 +398,8 @@ def _get_metadata_list(structure_type):
                 "label": "$_id.label",
                 "type": "$_id.type",
                 "values": "$_id.values"
-            }}
+            }},
+            {"$sort": {"label": 1}},
         ]
         return list(config_collection().aggregate(pipeline))
     else:
@@ -421,8 +422,8 @@ def search(structure_type_id=None):
     #could clean up search_params to only include the keys we want, but for now just pass all the params back to the frontend
 
     metadata_list = _get_metadata_list(structure_type)
-
-    
+    selectable_fields = {"metadata": metadata_list}
+    selectable_fields["asset"] = [{"key": "owner", "label": "Owner", "type": "field"}, {"key": "manager", "label": "Manager", "type": "field"}]
 
     name_to_db_field = [
         ('tag', 'asset.tag', 'string'),
@@ -499,8 +500,9 @@ def search(structure_type_id=None):
 
     #print(f"name_to_db_field: {name_to_db_field}")
     # after we've generated name_to_db_field for all the metadata fields, we can now add none metadata fields (owner, and manager)
-    metadata_list.insert(0, {"key": "owner", "label": "Owner", "type": "field"})
-    metadata_list.insert(1, {"key": "manager", "label": "Manager", "type": "field"})
+    #metadata_list.insert(0, {"key": "owner", "label": "Owner", "type": "field"})
+    #metadata_list.insert(1, {"key": "manager", "label": "Manager", "type": "field"})
+    
 
 
     #print(f"metadata_list: {metadata_list}")
@@ -600,7 +602,7 @@ def search(structure_type_id=None):
         available_structure_types=available_structure_types,
         lookup_data = lookup_data,
         search_params = search_params,
-        metadata_list = metadata_list,
+        selectable_fields = selectable_fields,
     )
 
 @structure_bp.route("/catalog/<structure_type_id>")
@@ -612,7 +614,7 @@ def catalogue(structure_type_id=None):
         _load_structure_type_or_404(structure_type_id) if structure_type_id else None
     )
     match_dict = {"type.name": structure_type["name"]} if structure_type else {}
-    search_params = {} # to pass variable to the frontend
+
     
     data = []
     for structure in structure_asset_collection().aggregate(
@@ -651,8 +653,10 @@ def catalogue(structure_type_id=None):
 
     # used for search
     metadata_list = _get_metadata_list(structure_type)
-    metadata_list.insert(0, {"key": "owner", "label": "Owner", "type": "field"})
-    metadata_list.insert(1, {"key": "manager", "label": "Manager", "type": "field"})
+    #metadata_list.insert(0, {"key": "owner", "label": "Owner", "type": "field"})
+    #metadata_list.insert(1, {"key": "manager", "label": "Manager", "type": "field"})
+    selectable_fields = {"metadata": metadata_list}
+    selectable_fields["asset"] = [{"key": "owner", "label": "Owner", "type": "field"}, {"key": "manager", "label": "Manager", "type": "field"}]
 
     return render_template(
         f"{structure_bp.name}/catalogue.html",
@@ -661,7 +665,7 @@ def catalogue(structure_type_id=None):
         struct_type_id=structure_type_id,
         available_structure_types=available_structure_types,
         lookup_data = lookup_data,
-        metadata_list = metadata_list,
+        selectable_fields = selectable_fields,
     )
 
 
