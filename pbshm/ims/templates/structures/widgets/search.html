@@ -66,25 +66,17 @@
 						<li><a class="dropdown-item toggle-field" href="#" data-field="structure_type_tabs">Tabs</a></li>
 
 						<!-- inspections and works to be implemented when they are implemented in structure types -->
-						<li><hr class="dropdown-divider">Structure Fields</li>
 					{% endif %}
 
-					<!-- Field items -->
-
-					<!-- asset fields -->
-					<li><hr class="dropdown-divider">Asset fields</li>
-					{% for item in selectable_fields["asset"] %}
-						
-						<li><a class="dropdown-item toggle-field" href="#" data-field="{{ item.key }}">{{ item.label }}</a></li>
-					{% endfor %}
-
-					<!-- metadata fields -->
-					{% if selectable_fields["metadata"] | length > 0 %}
-						<li><hr class="dropdown-divider">Metadata fields</li>
-					{% endif %}
-					{% for item in selectable_fields["metadata"] %}
-						
-						<li><a class="dropdown-item toggle-field" href="#" data-field="{{ item.key }}">{{ item.label }}</a></li>
+					<!-- Field dropdown button -->
+					{% for dict_key in ["asset","segments","metadata"] %}
+						{% if selectable_fields[dict_key] | length > 0 %}
+							<li><hr class="dropdown-divider">{{ dict_key|capitalize }} fields</li>
+						{% endif %}
+						{% for item in selectable_fields[dict_key] %}
+							
+							<li><a class="dropdown-item toggle-field" href="#" data-field="{{ item.key }}">{{ item.label }}</a></li>
+						{% endfor %}
 					{% endfor %}
 
 				</ul>

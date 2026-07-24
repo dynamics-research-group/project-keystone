@@ -424,6 +424,10 @@ def search(structure_type_id=None):
     metadata_list = _get_metadata_list(structure_type)
     selectable_fields = {"metadata": metadata_list}
     selectable_fields["asset"] = [{"key": "owner", "label": "Owner", "type": "field"}, {"key": "manager", "label": "Manager", "type": "field"}]
+    selectable_fields["segments"] = [
+        {"key": "segment_name", "label": "Segment Name", "type": "field"},
+        {"key": "element", "label": "Element", "type": "field"},
+    ]
 
     name_to_db_field = [
         ('tag', 'asset.tag', 'string'),
@@ -432,7 +436,8 @@ def search(structure_type_id=None):
         ('manager', 'asset.manager', 'string'),
         ('zone', 'asset.zone', 'string'),
         ('subtype', 'type.type.name', 'string'),
-        ('structure_type', 'type.name', 'string'),
+        ('segment_name', 'segments.name', 'string'),
+        ('element', 'segments.elements', 'string'),
         #('status', 'asset.status', 'string'), # still needs implementation , not fully present in data
     ]
 
@@ -657,6 +662,10 @@ def catalogue(structure_type_id=None):
     #metadata_list.insert(1, {"key": "manager", "label": "Manager", "type": "field"})
     selectable_fields = {"metadata": metadata_list}
     selectable_fields["asset"] = [{"key": "owner", "label": "Owner", "type": "field"}, {"key": "manager", "label": "Manager", "type": "field"}]
+    selectable_fields["segments"] = [
+        {"key": "segment_name", "label": "Segment Name", "type": "field"},
+        {"key": "element", "label": "Element", "type": "field"},
+    ]
 
     return render_template(
         f"{structure_bp.name}/catalogue.html",
