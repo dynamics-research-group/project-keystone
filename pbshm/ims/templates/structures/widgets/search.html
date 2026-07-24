@@ -1,14 +1,8 @@
 <details class="mb-3">
 	<summary>Search Structures</summary>
 
-	
-
-
-
 	<form class="tab-content" id="search-form" method="GET"
 		action="{{ url_for('ims.structures.search', structure_type_id=struct_type_id) }}">
-
-
 
 		<div class="row">
 			{% for key, class in [("tag", "col-md-3"), ("name", "col-md")] %}
@@ -18,8 +12,9 @@
 			<div class="col col-12 {{ class }}">
 				<div class="form-floating mb-3">
 					<input type="text" class="form-control" id="{{ key }}" placeholder="{{ key }}" {% if structure %}
-						value="{{ structure['asset'][key] if 'asset' in structure}}" name="asset_{{ key }}" 
-						{% elif search_params %} value="{{ search_params.get(key,'') }}" name="{{ key }}" {% else %} name="{{ key }}" {% endif %}>
+						value="{{ structure['asset'][key] if 'asset' in structure}}" name="asset_{{ key }}" {% elif
+						search_params %} value="{{ search_params.get(key,'') }}" name="{{ key }}" {% else %}
+						name="{{ key }}" {% endif %}>
 					<label for="{{ key }}">{{ key.capitalize() }}</label>
 				</div>
 			</div>
@@ -33,10 +28,8 @@
 
 						<option value="" selected>Select {{ key.capitalize().replace('_', ' ') }}</option>
 						{% for option in section %}
-						<option value="{{ option.lower().replace(' ', '-') }}" 
-							{% if search_params %}
-								{{ ('selected' if option.lower().replace(' ', ' -')==search_params.get(key,'')) }} 
-							{% endif %}>
+						<option value="{{ option.lower().replace(' ', '-') }}" {% if search_params %} {{ ('selected' if
+							option.lower().replace(' ', ' -')==search_params.get(key,'')) }} {% endif %}>
 							{{ option.capitalize() }}
 						</option>
 						{% endfor %}
@@ -47,211 +40,196 @@
 			{% endfor %}
 		</div>
 
-
-
+		<!-- field selector-dropdown -->
 		<div class="mb-4">
 			<label class="form-label">Choose a field to toggle:</label>
 			<div class="dropdown">
-				<button class="btn btn-outline-secondary dropdown-toggle" type="button" 
-						id="fieldDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+				<button class="btn btn-outline-secondary dropdown-toggle" type="button" id="fieldDropdown"
+					data-bs-toggle="dropdown" aria-expanded="false">
 					Toggle field
 				</button>
 				<ul class="dropdown-menu" aria-labelledby="fieldDropdown">
 
 					<!-- structure type fields, only shown for generic catalogue page -->
-
 					{% if structure_type == None %}
-						<li><hr class="dropdown-divider">Associated Structure type Fields</li>
-						{% set key = 'structure_type_tabs' %}
-						<li><a class="dropdown-item toggle-field" href="#" data-field="structure_type_tabs">Tabs</a></li>
+					<li>
+						<hr class="dropdown-divider">Associated Structure type Fields
+					</li>
+					{% set key = 'structure_type_tabs' %}
+					<li><a class="dropdown-item toggle-field" href="#" data-field="structure_type_tabs">Tabs</a></li>
 
-						<!-- inspections and works to be implemented when they are implemented in structure types -->
+					<!-- inspections and works to be implemented when they are implemented in structure types -->
 					{% endif %}
 
 					<!-- Field dropdown button -->
 					{% for dict_key in ["asset","segments","metadata"] %}
-						{% if selectable_fields[dict_key] | length > 0 %}
-							<li><hr class="dropdown-divider">{{ dict_key|capitalize }} fields</li>
-						{% endif %}
-						{% for item in selectable_fields[dict_key] %}
-							
-							<li><a class="dropdown-item toggle-field" href="#" data-field="{{ item.key }}">{{ item.label }}</a></li>
-						{% endfor %}
+					{% if selectable_fields[dict_key] | length > 0 %}
+					<li>
+						<hr class="dropdown-divider">{{ dict_key|capitalize }} fields
+					</li>
+					{% endif %}
+					{% for item in selectable_fields[dict_key] %}
+					<li><a class="dropdown-item toggle-field" href="#" data-field="{{ item.key }}">{{ item.label }}</a>
+					</li>
+					{% endfor %}
 					{% endfor %}
 
 				</ul>
 			</div>
 		</div>
 
-
-
-
-
-		
-		<!-- Grid of fields -->
+		<!-- Grid of fields, display and disabled status is controlled dynamically via JS -->
 		<div class="row" id="fieldsGrid">
 			{% for dict_key in selectable_fields.keys() %}
-				{% for metadata in selectable_fields[dict_key] %}
+			{% for metadata in selectable_fields[dict_key] %}
 
-					{% set key = metadata.key %}
-					{% set label = metadata.label.capitalize() %}
-					{% set type = metadata.type or 'text' %}
+			{% set key = metadata.key %}
+			{% set label = metadata.label.capitalize() %}
+			{% set type = metadata.type or 'text' %}
+			<div class="col-12 col-md-6 flex-grow-1 mb-3 d-none" id="{{ key }}_container" data-field="{{ key }}">
 
-					<div class="col-12 col-md-6 flex-grow-1 mb-3 d-none" id="{{ key }}_container" data-field="{{ key }}">
-						
-						{#  For dropdown / bool #}
-						{% if type == 'dropdown' or type == 'bool' %}
-							<div class="mb-3">
-								<label for="{{ key }}" class="form-label">{{ label }}</label>
-								<select class="form-select" id="{{ key }}" name="{{ key }}" disabled>
-									<option value="">Select {{ label }}</option>
-									{% if type == 'dropdown' %}
-										{% for opt in metadata['values'] %}
-											<option value="{{ opt.key.lower() | trim }}" 
-												{% if search_params and (key) in search_params and search_params[key] == opt.key.lower() | trim %}selected{% endif %}>
-												{{ opt['label'] }}
-											</option>
-										{% endfor %}
-									{% else %}
-										{# bool #}
-										<option value="yes" {% if search_params and (key) in search_params and search_params[key] == 'yes' %}selected{% endif %}>Yes</option>
-										<option value="no" {% if search_params and (key) in search_params and search_params[key] == 'no' %}selected{% endif %}>No</option>
-									{% endif %}
-								</select>
-							</div>
-
-						{#  For numeric / date range inputs #}
-						{% elif type == 'numeric' or type == 'date' %}
-							<div class="mb-3">
-								<label for="{{ key }}" class="form-label">{{ label }}</label>
-								<div class="input-group">
-									<input class="form-control" type="{{ 'number' if type == 'numeric' else 'date' }}" 
-										name="{{ key }}_min" 
-										value="{% if search_params %}{{ search_params.get( key + '_min', '') }}{% endif %}" 
-										placeholder="From"  disabled>
-									<span class="input-group-text">–</span>
-									<input class="form-control" type="{{ 'number' if type == 'numeric' else 'date' }}" 
-										name="{{ key }}_max" 
-										value="{% if search_params %}{{ search_params.get( key + '_max', '') }}{% endif %}" 
-										placeholder="To" disabled>
-								</div>
-							</div>
-
-						{#  For text / multiline with operator dropdown #}
+				{# For dropdown / bool #}
+				{% if type == 'dropdown' or type == 'bool' %}
+				<div class="mb-3">
+					<label for="{{ key }}" class="form-label">{{ label }}</label>
+					<select class="form-select" id="{{ key }}" name="{{ key }}" disabled>
+						<option value="">Select {{ label }}</option>
+						{% if type == 'dropdown' %}
+						{% for opt in metadata['values'] %}
+						<option value="{{ opt.key.lower() | trim }}" {% if search_params and (key) in search_params and
+							search_params[key]==opt.key.lower() | trim %}selected{% endif %}>
+							{{ opt['label'] }}
+						</option>
+						{% endfor %}
 						{% else %}
-							{% if search_params %}
-								{% set op_val = search_params.get('operator_' + key, 'contains') %}
-							{% else %}
-								{% set op_val = 'contains' %}
-							{% endif %}
-							<div class="mb-3">
-								<label for="{{ key }}" class="form-label">{{ label }}</label>
-								<div class="input-group">
-									{% if type == 'multiline' %}
-										<textarea class="form-control" id="{{ key }}" name="{{ key }}" placeholder="{{ metadata.placeholder or '' }}" disabled>
+						{# bool #}
+						<option value="yes" {% if search_params and (key) in search_params and search_params[key]=='yes'
+							%}selected{% endif %}>Yes</option>
+						<option value="no" {% if search_params and (key) in search_params and search_params[key]=='no'
+							%}selected{% endif %}>No</option>
+						{% endif %}
+					</select>
+				</div>
+
+				{# For numeric / date range inputs #}
+				{% elif type == 'numeric' or type == 'date' %}
+				<div class="mb-3">
+					<label for="{{ key }}" class="form-label">{{ label }}</label>
+					<div class="input-group">
+						<input class="form-control" type="{{ 'number' if type == 'numeric' else 'date' }}"
+							name="{{ key }}_min"
+							value="{% if search_params %}{{ search_params.get( key + '_min', '') }}{% endif %}"
+							placeholder="From" disabled>
+						<span class="input-group-text">–</span>
+						<input class="form-control" type="{{ 'number' if type == 'numeric' else 'date' }}"
+							name="{{ key }}_max"
+							value="{% if search_params %}{{ search_params.get( key + '_max', '') }}{% endif %}"
+							placeholder="To" disabled>
+					</div>
+				</div>
+
+				{# For text / multiline with operator dropdown #}
+				{% else %}
+				{% if search_params %}
+				{% set op_val = search_params.get('operator_' + key, 'contains') %}
+				{% else %}
+				{% set op_val = 'contains' %}
+				{% endif %}
+				<div class="mb-3">
+					<label for="{{ key }}" class="form-label">{{ label }}</label>
+					<div class="input-group">
+						{% if type == 'multiline' %}
+						<textarea class="form-control" id="{{ key }}" name="{{ key }}"
+							placeholder="{{ metadata.placeholder or '' }}" disabled>
 											{% if search_params %}{{ search_params.get( key, '') }}{% endif %}
 										</textarea>
-									{% else %}
-										<input class="form-control" id="{{ key }}" name="{{ key }}" type="text" placeholder="{{ metadata.placeholder or '' }}" 
-										value="{% if search_params %}{{ search_params.get( key, '') }}{% endif %}" disabled>
-									{% endif %}
-									<button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-										<span id="op_label_{{ key }}">
-											{% if op_val == 'contains' %}Contains{% elif op_val == 'ends_with' %}Ends with{% elif op_val == 'starts_with' %}Starts with{% elif op_val == 'matches' %}Matches{% else %}Contains{% endif %}
-										</span>
-									</button>
-									<ul class="dropdown-menu dropdown-menu-end">
-										<li><a class="dropdown-item" href="#" data-operator="contains">Contains</a></li>
-										<li><a class="dropdown-item" href="#" data-operator="ends_with">Ends with</a></li>
-										<li><a class="dropdown-item" href="#" data-operator="starts_with">Starts with</a></li>
-										<li><a class="dropdown-item" href="#" data-operator="matches">Matches</a></li>
-									</ul>
-								</div>
-								<input type="hidden" id="op_{{ key }}" name="operator_{{ key }}" value="{{ op_val }}">
-							</div>
+						{% else %}
+						<input class="form-control" id="{{ key }}" name="{{ key }}" type="text"
+							placeholder="{{ metadata.placeholder or '' }}"
+							value="{% if search_params %}{{ search_params.get( key, '') }}{% endif %}" disabled>
 						{% endif %}
+						<button class="btn btn-outline-secondary dropdown-toggle" type="button"
+							data-bs-toggle="dropdown" aria-expanded="false">
+							<span id="op_label_{{ key }}">
+								{% if op_val == 'contains' %}Contains{% elif op_val == 'ends_with' %}Ends with{% elif
+								op_val == 'starts_with' %}Starts with{% elif op_val == 'matches' %}Matches{% else
+								%}Contains{% endif %}
+							</span>
+						</button>
+						<ul class="dropdown-menu dropdown-menu-end">
+							<li><a class="dropdown-item" href="#" data-operator="contains">Contains</a></li>
+							<li><a class="dropdown-item" href="#" data-operator="ends_with">Ends with</a></li>
+							<li><a class="dropdown-item" href="#" data-operator="starts_with">Starts with</a></li>
+							<li><a class="dropdown-item" href="#" data-operator="matches">Matches</a></li>
+						</ul>
 					</div>
-				{% endfor %}
+					<input type="hidden" id="op_{{ key }}" name="operator_{{ key }}" value="{{ op_val }}">
+				</div>
+				{% endif %}
+			</div>
+			{% endfor %}
 			{% endfor %}
 
 			<!-- structure type fields -->
 			{% set key = 'structure_type_tabs' %}
 			{% set label = 'Structure Type: Tabs' %}
 			<div class="col-12 col-md-6 flex-grow-1 mb-3 d-none" id="{{ key }}_container" data-field="{{ key }}">
-				
-				{#  For text / multiline with operator dropdown #}
-					{% if search_params %}
-						{% set op_val = search_params.get('operator_' + key, 'contains') %}
-					{% else %}
-						{% set op_val = 'contains' %}
-					{% endif %}
-					<div class="mb-3">
-						<label for="{{ key }}" class="form-label">{{ label }}</label>
-						<div class="input-group">
 
-							<input class="form-control" id="{{ key }}" name="{{ key }}" type="text" placeholder="{{ 'Search Tabs...' }}" 
-								value="{% if search_params %}{{ search_params.get( key, '') }}{% endif %}" disabled>
-
-							<button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-								<span id="op_label_{{ key }}">
-									{% if op_val == 'contains' %}Contains{% elif op_val == 'ends_with' %}Ends with{% elif op_val == 'starts_with' %}Starts with{% elif op_val == 'matches' %}Matches{% else %}Contains{% endif %}
-								</span>
-							</button>
-							<ul class="dropdown-menu dropdown-menu-end">
-								<li><a class="dropdown-item" href="#" data-operator="contains">Contains</a></li>
-								<li><a class="dropdown-item" href="#" data-operator="ends_with">Ends with</a></li>
-								<li><a class="dropdown-item" href="#" data-operator="starts_with">Starts with</a></li>
-								<li><a class="dropdown-item" href="#" data-operator="matches">Matches</a></li>
-							</ul>
-						</div>
-						<input type="hidden" id="op_{{ key }}" name="operator_{{ key }}" value="{{ op_val }}">
+				{# For text / multiline with operator dropdown #}
+				{% if search_params %}
+				{% set op_val = search_params.get('operator_' + key, 'contains') %}
+				{% else %}
+				{% set op_val = 'contains' %}
+				{% endif %}
+				<div class="mb-3">
+					<label for="{{ key }}" class="form-label">{{ label }}</label>
+					<div class="input-group">
+						<input class="form-control" id="{{ key }}" name="{{ key }}" type="text"
+							placeholder="{{ 'Search Tabs...' }}"
+							value="{% if search_params %}{{ search_params.get( key, '') }}{% endif %}" disabled>
+						<button class="btn btn-outline-secondary dropdown-toggle" type="button"
+							data-bs-toggle="dropdown" aria-expanded="false">
+							<span id="op_label_{{ key }}">
+								{% if op_val == 'contains' %}Contains{% elif op_val == 'ends_with' %}Ends with{% elif
+								op_val == 'starts_with' %}Starts with{% elif op_val == 'matches' %}Matches{% else
+								%}Contains{% endif %}
+							</span>
+						</button>
+						<ul class="dropdown-menu dropdown-menu-end">
+							<li><a class="dropdown-item" href="#" data-operator="contains">Contains</a></li>
+							<li><a class="dropdown-item" href="#" data-operator="ends_with">Ends with</a></li>
+							<li><a class="dropdown-item" href="#" data-operator="starts_with">Starts with</a></li>
+							<li><a class="dropdown-item" href="#" data-operator="matches">Matches</a></li>
+						</ul>
 					</div>
-
+					<input type="hidden" id="op_{{ key }}" name="operator_{{ key }}" value="{{ op_val }}">
+				</div>
 			</div>
-
-
-
-
 		</div>
-
-		
-
-
-
-
-
-
 
 		<!-- controls -->
 		<div class="d-flex justify-content-end bg-light rounded-bottom p-2 mx-nt1">
-
 			<button class="btn btn-info" type="submit" form="search-form" name="action" value="search">
 				<i class="bi bi-search"></i>
 				Search
 			</button>
 		</div>
-
 	</form>
-
 
 	<!-- Pass search params as JSON -->
 	<script type="application/json" id="searchParamsData">
 		{{ search_params | default({}) | tojson | safe }}
 	</script>
-
-    <script>
-
-		document.addEventListener('DOMContentLoaded', function() {
-			
+	<script>
+		document.addEventListener('DOMContentLoaded', function () {
 			// 1. Parse search_params from the JSON tag
 			let searchParams = {};
 			try {
 				const raw = document.getElementById('searchParamsData').textContent;
 				searchParams = JSON.parse(raw) || {};
-			} catch(e) {
+			} catch (e) {
 				searchParams = {};
 			}
-
 
 			const containers = document.querySelectorAll('[id$="_container"]');
 
@@ -290,7 +268,7 @@
 					let hasValue = false;
 					// Check if any parameter starting with key exists and has a non-empty value
 					for (const [pkey, pval] of Object.entries(searchParams)) {
-						if (pkey.startsWith( key) && pval) {
+						if (pkey.startsWith(key) && pval) {
 							hasValue = true;
 							break;
 						}
@@ -300,7 +278,7 @@
 			}
 
 			// Handle clicks on dropdown items (toggle)
-			document.addEventListener('click', function(e) {
+			document.addEventListener('click', function (e) {
 				const item = e.target.closest('.toggle-field');
 				if (item) {
 					e.preventDefault();
@@ -310,7 +288,7 @@
 			});
 
 			// Operator dropdown event handling 
-			document.addEventListener('click', function(e) {
+			document.addEventListener('click', function (e) {
 				const target = e.target.closest('.dropdown-item[data-operator]');
 				if (target) {
 					e.preventDefault();
@@ -332,13 +310,8 @@
 			});
 
 			// Initialize on page load
-    		initializeFromSearchParams();
-			
-        });
+			initializeFromSearchParams();
 
-		
-
-    </script>
-
-
+		});
+	</script>
 </details>

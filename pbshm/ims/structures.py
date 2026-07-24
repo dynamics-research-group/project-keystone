@@ -21,10 +21,26 @@ structure_bp = Blueprint(
 # Helpers shared across every sub-resource (segments, elements, metadata)
 # ---------------------------------------------------------------------------
 
-def _create_structure(structure_type_name, tag, name, owner, manager, zone, subtype, enabled, ):
+
+def _create_structure(
+    structure_type_name,
+    tag,
+    name,
+    owner,
+    manager,
+    zone,
+    subtype,
+    enabled,
+):
     result = structure_asset_collection().insert_one(
         {
-            "asset": {"tag": tag, "name": name, "owner": owner, "manager": manager, "zone": zone},
+            "asset": {
+                "tag": tag,
+                "name": name,
+                "owner": owner,
+                "manager": manager,
+                "zone": zone,
+            },
             "type": {"name": structure_type_name, "type": {"name": subtype}},
             "metadata": {},
             "segments": [],
@@ -97,14 +113,13 @@ def _mutate_and_redirect(id, field_name, anchor, mutate):
     structure_asset_collection().update_one(
         {"_id": ObjectId(id)}, {"$set": {field_name: structure[field_name]}}
     )
-    return redirect(
-        url_for(f"ims.{structure_bp.name}.edit", id=id, _anchor=anchor)
-    )
+    return redirect(url_for(f"ims.{structure_bp.name}.edit", id=id, _anchor=anchor))
 
 
 # ---------------------------------------------------------------------------
 # Metadata
 # ---------------------------------------------------------------------------
+
 
 def _update_metadata_field(structure, field, form):
     """Updates structure["metadata"][field["key"]] from form, if that field's tab was submitted."""
@@ -145,27 +160,26 @@ def metadata_update(id, index):
         {"_id": ObjectId(id)}, {"$set": {"metadata": structure["metadata"]}}
     )
     anchor = request.form.get("redirect_anchor", "overview")
-    return redirect(
-        url_for(f"ims.{structure_bp.name}.edit", id=id, _anchor=anchor)
-    )
+    return redirect(url_for(f"ims.{structure_bp.name}.edit", id=id, _anchor=anchor))
 
 
 # ---------------------------------------------------------------------------
 # Segments
 # ---------------------------------------------------------------------------
 
+
 def _segment_add(structure, form):
     name = form.get("segment_name", "").strip()
     if name:
-        structure["segments"].append(
-            {"name": name, "elements": [], "critical": False}
-        )
+        structure["segments"].append({"name": name, "elements": [], "critical": False})
 
 
 def _segment_update(structure, index, form):
     segment = _resource_at(structure, "segments", index)
     segment["name"] = form.get("segment_editor_name", "").strip()
-    segment["critical"] = True if form.get("segment_editor_critical") == "true" else False
+    segment["critical"] = (
+        True if form.get("segment_editor_critical") == "true" else False
+    )
 
 
 def _segment_element_add(structure, index, form):
@@ -222,133 +236,114 @@ def segment_element_remove(id, index, value_index):
         id,
         "segments",
         "overview",
-        lambda doc: _remove_at(_resource_at(doc, "segments", index)["elements"], value_index),
+        lambda doc: _remove_at(
+            _resource_at(doc, "segments", index)["elements"], value_index
+        ),
     )
+
 
 # ---------------------------------------------------------------------------
 # Catalogue search
 # ---------------------------------------------------------------------------
 
 
-def _make_mongodb_regex(request,query_name, search_name, search_conditions, data_type):
-
-    if data_type == 'numeric':
-
-        if query_name+"_min" not in request.args and query_name+"_max" not in request.args:
+def _make_mongodb_regex(request, query_name, search_name, search_conditions, data_type):
+    if data_type == "numeric":
+        if (
+            query_name + "_min" not in request.args
+            and query_name + "_max" not in request.args
+        ):
             return
-
-        query_min = request.args.get(query_name+"_min", "").strip()
-        query_max = request.args.get(query_name+"_max", "").strip()
-
-        #print(f"query_name=[{query_name}], search_name=[{search_name}], data_type=[{data_type}]")
-        #print("query_min"+str(query_min))
-        #print("query_max"+str(query_max))
-        
+        query_min = request.args.get(query_name + "_min", "").strip()
+        query_max = request.args.get(query_name + "_max", "").strip()
         query_min_esc = re.escape(query_min)
         query_max_esc = re.escape(query_max)
-
-        #print("query_min_esc"+str(query_min_esc))
-        #print("query_max_esc"+str(query_max_esc))
-
         search_dict = {}
-
         try:
             if query_min == "" and query_max == "":
                 return
             else:
                 if query_min != "" and query_max != "":
-                    search_dict['$gte'] = float(query_min_esc)
-                    search_dict['$lte'] = float(query_max_esc)
+                    search_dict["$gte"] = float(query_min_esc)
+                    search_dict["$lte"] = float(query_max_esc)
                 else:
                     if query_max == "":
-                        search_dict['$gte'] = float(query_min_esc)
+                        search_dict["$gte"] = float(query_min_esc)
                     if query_min == "":
-                        search_dict['$lte'] = float(query_max_esc)
-            search_conditions.append({search_name : search_dict})
+                        search_dict["$lte"] = float(query_max_esc)
+            search_conditions.append({search_name: search_dict})
         except ValueError:
             return
-    elif data_type == 'date':
-        
-        if query_name+"_min" not in request.args and query_name+"_max" not in request.args:
+    elif data_type == "date":
+        if (
+            query_name + "_min" not in request.args
+            and query_name + "_max" not in request.args
+        ):
             return
-
-        query_min = request.args.get(query_name+"_min", "").strip()
-        query_max = request.args.get(query_name+"_max", "").strip()
-
-        #print(f"query_name=[{query_name}], search_name=[{search_name}], data_type=[{data_type}]")
-        #print("query_min"+str(query_min))
-        #print("query_max"+str(query_max))
-
+        query_min = request.args.get(query_name + "_min", "").strip()
+        query_max = request.args.get(query_name + "_max", "").strip()
         search_dict = {}
-
         try:
             if query_min == "" and query_max == "":
                 return
             else:
                 if query_min != "" and query_max != "":
-                    search_dict['$gte'] = parse_date(query_min)
-                    search_dict['$lte'] = parse_date(query_max)
+                    search_dict["$gte"] = parse_date(query_min)
+                    search_dict["$lte"] = parse_date(query_max)
                 else:
                     if query_max == "":
-                        search_dict['$gte'] = parse_date(query_min)
+                        search_dict["$gte"] = parse_date(query_min)
                     if query_min == "":
-                        search_dict['$lte'] = parse_date(query_max)
-            search_conditions.append({search_name : search_dict})
+                        search_dict["$lte"] = parse_date(query_max)
+            search_conditions.append({search_name: search_dict})
         except ValueError:
             return
     else:
         query = request.args.get(query_name, "").strip()
-
-        operator = request.args.get("operator_"+query_name, "").strip()
-
-        #print(f"query_name=[{query_name}], search_name=[{search_name}], data_type=[{data_type}]")
-        
+        operator = request.args.get("operator_" + query_name, "").strip()
         if query != "":
-
-            #pattern = query.replace('*', '.*').replace('?', '.').replace('-', '.*').replace(' ', '.*')
             escaped = re.escape(query)
-            #escaped = escaped.replace('*', '.*').replace('?', '.').replace('-', '.*').replace(' ', '.*')
-
-            #print(f"query_name=[{query_name}], search_name=[{search_name}], data_type=[{data_type}]")
-
-            if operator == 'contains':
+            if operator == "contains":
                 pattern = f".*{escaped}.*"
-            elif operator == 'starts_with':
+            elif operator == "starts_with":
                 pattern = f"^{escaped}"
-            elif operator == 'ends_with':
+            elif operator == "ends_with":
                 pattern = f"{escaped}$"
-            elif operator == 'matches':
+            elif operator == "matches":
                 pattern = f"^{escaped}$"
             else:
                 # default to matches
                 pattern = f"^{escaped}$"
+            if data_type == "dropdown" or data_type == "bool":
 
-            #print(f"query=[{query}], operator=[{operator}]")
-
-    
-            if data_type == 'dropdown' or data_type == 'bool':
-                
-                search_conditions.append({search_name: {'$regex': pattern, '$options': 'i'}})
-            elif data_type == 'string' or data_type == 'field':
-                search_conditions.append({search_name: {'$regex': pattern, '$options': 'i'}})
+                search_conditions.append(
+                    {search_name: {"$regex": pattern, "$options": "i"}}
+                )
+            elif data_type == "string" or data_type == "field":
+                search_conditions.append(
+                    {search_name: {"$regex": pattern, "$options": "i"}}
+                )
             else:
-                search_conditions.append({search_name: {'$regex': pattern, '$options': 'i'}})
+                search_conditions.append(
+                    {search_name: {"$regex": pattern, "$options": "i"}}
+                )
 
 
 # ---------------------------------------------------------------------------
 # Catalogue, structure add/remove, view & edit (overview)
 # ---------------------------------------------------------------------------
 
+
 def to_mongo_format(py_format):
     """Convert a Java/SimpleDateFormat style format to MongoDB strftime."""
     mapping = {
-        'yyyy': '%Y',
-        'yy': '%y',
-        'MM': '%m',
-        'dd': '%d',
-        'HH': '%H',
-        'mm': '%M',
-        'ss': '%S',
+        "yyyy": "%Y",
+        "yy": "%y",
+        "MM": "%m",
+        "dd": "%d",
+        "HH": "%H",
+        "mm": "%M",
+        "ss": "%S",
         # Add more if needed
     }
     # Replace tokens in order (longest first to avoid partial replacements)
@@ -356,55 +351,64 @@ def to_mongo_format(py_format):
         py_format = py_format.replace(token, spec)
     return py_format
 
+
 def _structure_type_lookup_data(structure_type):
     """Returns a list of (key, values) tuples for the given structure type's lookup data."""
     if structure_type is None:
         # look through all structure types to get the union of all zones and subtypes, only used for search
         structure_types = config_collection().find({"type": "structure"})
         structure_types_list = [struct_type["name"] for struct_type in structure_types]
-        sub_types = [sub_type["name"] for sub_type in structure_types.distinct("sub_types")]
+        sub_types = [
+            sub_type["name"] for sub_type in structure_types.distinct("sub_types")
+        ]
         zones = [zone for zone in structure_types.distinct("zones")]
         return [
             ("structure_type", structure_types_list),
             ("subtype", sub_types),
             ("zone", zones),
-            ("status", ["active", "legacy"])
+            ("status", ["active", "legacy"]),
         ]
     else:
         return [
             ("zone", structure_type["zones"]),
             ("subtype", [sub_type["name"] for sub_type in structure_type["sub_types"]]),
-            ("status", ["active", "legacy"])
+            ("status", ["active", "legacy"]),
         ]
+
 
 def _get_metadata_list(structure_type):
     """Returns a list of metadata fields for the given structure type."""
     if structure_type is None:
-        
+
         pipeline = [
             {"$match": {"type": "structure"}},
             {"$unwind": "$metadata"},
-            {"$group": {
-                "_id": {
-                    "key": "$metadata.key",
-                    "label": "$metadata.label",
-                    "type" : "$metadata.type",
-                    "values" : "$metadata.values",
+            {
+                "$group": {
+                    "_id": {
+                        "key": "$metadata.key",
+                        "label": "$metadata.label",
+                        "type": "$metadata.type",
+                        "values": "$metadata.values",
                     }
-            }},
-            {"$project": {
-                "_id": 0,
-                "key": "$_id.key",
-                "label": "$_id.label",
-                "type": "$_id.type",
-                "values": "$_id.values"
-            }},
+                }
+            },
+            {
+                "$project": {
+                    "_id": 0,
+                    "key": "$_id.key",
+                    "label": "$_id.label",
+                    "type": "$_id.type",
+                    "values": "$_id.values",
+                }
+            },
             {"$sort": {"label": 1}},
         ]
         return list(config_collection().aggregate(pipeline))
     else:
         return structure_type["metadata"]
-    
+
+
 @structure_bp.route("/catalog/<structure_type_id>/search")
 @structure_bp.route("/catalog/search")
 @authenticate_request("ims-structures-catalog")
@@ -414,34 +418,31 @@ def search(structure_type_id=None):
         _load_structure_type_or_404(structure_type_id) if structure_type_id else None
     )
     match_dict = {"type.name": structure_type["name"]} if structure_type else {}
-    search_params = {} # to pass variable to the frontend
-
-    # acquire inputs
+    search_params = {}  # to pass variable to the frontend
     search_conditions = []
     search_params = request.args.to_dict()
-    #could clean up search_params to only include the keys we want, but for now just pass all the params back to the frontend
-
     metadata_list = _get_metadata_list(structure_type)
     selectable_fields = {"metadata": metadata_list}
-    selectable_fields["asset"] = [{"key": "owner", "label": "Owner", "type": "field"}, {"key": "manager", "label": "Manager", "type": "field"}]
+    selectable_fields["asset"] = [
+        {"key": "owner", "label": "Owner", "type": "field"},
+        {"key": "manager", "label": "Manager", "type": "field"},
+    ]
     selectable_fields["segments"] = [
         {"key": "segment_name", "label": "Segment Name", "type": "field"},
         {"key": "element", "label": "Element", "type": "field"},
     ]
-
     name_to_db_field = [
-        ('tag', 'asset.tag', 'string'),
-        ('name', 'asset.name', 'string'),
-        ('owner', 'asset.owner', 'string'),
-        ('manager', 'asset.manager', 'string'),
-        ('zone', 'asset.zone', 'string'),
-        ('subtype', 'type.type.name', 'string'),
-        ('segment_name', 'segments.name', 'string'),
-        ('element', 'segments.elements', 'string'),
-        #('status', 'asset.status', 'string'), # still needs implementation , not fully present in data
+        ("tag", "asset.tag", "string"),
+        ("name", "asset.name", "string"),
+        ("owner", "asset.owner", "string"),
+        ("manager", "asset.manager", "string"),
+        ("zone", "asset.zone", "string"),
+        ("subtype", "type.type.name", "string"),
+        ("segment_name", "segments.name", "string"),
+        ("element", "segments.elements", "string"),
+        # ('status', 'asset.status', 'string'), # still needs implementation , not fully present in data
     ]
-
-    #Build temporary aggregation pipeline to parse the date strings into datetime objects for comparison
+    # Build temporary aggregation pipeline to parse the date strings into datetime objects for comparison
     convert_date_Fields_pipeline = {}
     projection_stage = {
         "_id": 0,
@@ -455,125 +456,104 @@ def search(structure_type_id=None):
     }
 
     for metadata in metadata_list:
-        #name_to_db_field.append((f'metadata_{metadata["key"].lower().replace(" ", "-")}', f'metadata.{metadata["key"]}', metadata["type"]))
-        name_to_db_field.append((f'{metadata["key"]}', f'metadata.{metadata["key"]}', metadata["type"]))
-
+        name_to_db_field.append(
+            (f'{metadata["key"]}', f'metadata.{metadata["key"]}', metadata["type"])
+        )
         if metadata["type"] == "date":
             try:
-
-                # could/should check if there is a request for these to be more efficient, 
-                # but ultimatley we should change to date format in the database
-
                 format_string = to_mongo_format(metadata["values"][0])
                 if format_string == "%Y":
-                    date_string = f'metadata.{metadata["key"]}' + "-01-01"
                     format_string = "%Y-%m-%d"
 
-                    convert_date_Fields_pipeline[f'metadata.{metadata["key"]}'+'converted'] = {
-                        '$dateFromString': {
-                            'dateString': {
-                                '$concat': ["$metadata.YearBuilt", "-01-01"]
+                    convert_date_Fields_pipeline[
+                        f'metadata.{metadata["key"]}' + "converted"
+                    ] = {
+                        "$dateFromString": {
+                            "dateString": {
+                                "$concat": ["$metadata.YearBuilt", "-01-01"]
                             },
-                            'format': format_string,
-                            'onError': None,
-                            'onNull': None
+                            "format": format_string,
+                            "onError": None,
+                            "onNull": None,
                         }
                     }
 
                 else:
-                    convert_date_Fields_pipeline[f'metadata.{metadata["key"]}'+'converted'] = {
-                        '$dateFromString': {
-                            'dateString': f'metadata.{metadata["key"]}',
-                            'format': format_string,
-                            'onError': None,
-                            'onNull': None
+                    convert_date_Fields_pipeline[
+                        f'metadata.{metadata["key"]}' + "converted"
+                    ] = {
+                        "$dateFromString": {
+                            "dateString": f'metadata.{metadata["key"]}',
+                            "format": format_string,
+                            "onError": None,
+                            "onNull": None,
                         }
                     }
             except IndexError:
-                convert_date_Fields_pipeline[f'metadata.{metadata["key"]}'+'converted'] = {
-                    '$dateFromString': {
-                        'dateString': f'metadata.{metadata["key"]}',
-                        'format': format_string,
-                        'onError': None,
-                        'onNull': None
+                convert_date_Fields_pipeline[
+                    f'metadata.{metadata["key"]}' + "converted"
+                ] = {
+                    "$dateFromString": {
+                        "dateString": f'metadata.{metadata["key"]}',
+                        "format": format_string,
+                        "onError": None,
+                        "onNull": None,
                     }
                 }
-            
-            #projection_stage[f'metadata.{metadata["key"]}'+'converted'] = 0
-
-        
-
-    #print(f"name_to_db_field: {name_to_db_field}")
-    # after we've generated name_to_db_field for all the metadata fields, we can now add none metadata fields (owner, and manager)
-    #metadata_list.insert(0, {"key": "owner", "label": "Owner", "type": "field"})
-    #metadata_list.insert(1, {"key": "manager", "label": "Manager", "type": "field"})
-    
-
-
-    #print(f"metadata_list: {metadata_list}")
 
     for query_name, search_name, data_type in name_to_db_field:
-        
-        if data_type == 'date':
-            _make_mongodb_regex(request, query_name, search_name+'converted', search_conditions,data_type)
+
+        if data_type == "date":
+            _make_mongodb_regex(
+                request,
+                query_name,
+                search_name + "converted",
+                search_conditions,
+                data_type,
+            )
         else:
-            _make_mongodb_regex(request, query_name, search_name, search_conditions,data_type)
-    
+            _make_mongodb_regex(
+                request, query_name, search_name, search_conditions, data_type
+            )
 
     # search structure types if needed, and add types to structure search conditions
-    structure_type_tabs = request.args.get('structure_type_tabs', '').strip()
-    if structure_type_tabs != '':
-
+    structure_type_tabs = request.args.get("structure_type_tabs", "").strip()
+    if structure_type_tabs != "":
         # check operator for structure_type_tabs, default to contains
         operator = request.args.get("operator_structure_type_tabs", "contains").strip()
-
-        #print(f"structure_type_tabs: {structure_type_tabs}, operator: {operator}")
-
-
         structure_type_tabs_regex = re.escape(structure_type_tabs)
-        if operator == 'contains':
+        if operator == "contains":
             structure_type_tabs_regex = f".*{structure_type_tabs_regex}.*"
-        elif operator == 'starts_with':
+        elif operator == "starts_with":
             structure_type_tabs_regex = f"^{structure_type_tabs_regex}"
-        elif operator == 'ends_with':
+        elif operator == "ends_with":
             structure_type_tabs_regex = f"{structure_type_tabs_regex}$"
-        elif operator == 'matches':
+        elif operator == "matches":
             structure_type_tabs_regex = f"^{structure_type_tabs_regex}$"
         else:
             # default to matches
             structure_type_tabs_regex = f"^{structure_type_tabs_regex}$"
-
-        #print(f"structure_type_tabs_regex: {structure_type_tabs_regex}")
-
         pipeline = [
-            {"$match": 
-                {"type": "structure",
-                 "tabs.name": {'$regex': structure_type_tabs_regex, '$options': 'i'}
-                 }
-             },
-            {"$project": {
-                "_id": 0,
-                "name": 1
-            }}
+            {
+                "$match": {
+                    "type": "structure",
+                    "tabs.name": {"$regex": structure_type_tabs_regex, "$options": "i"},
+                }
+            },
+            {"$project": {"_id": 0, "name": 1}},
         ]
         structure_type_list = list(config_collection().aggregate(pipeline))
-        structure_type_names = [structure_type["name"] for structure_type in structure_type_list]
-
-        #print(f"structure_type_names: {structure_type_names}")
+        structure_type_names = [
+            structure_type["name"] for structure_type in structure_type_list
+        ]
 
         if len(structure_type_names) > 0:
             search_conditions.append({"type.name": {"$in": structure_type_names}})
-
-
-    print(f"search_conditions: {search_conditions}")
 
     if len(search_conditions) > 0:
         match_dict["$and"] = search_conditions
 
     data = []
-
-    #print(convert_date_Fields_pipeline)
-
     for structure in structure_asset_collection().aggregate(
         [
             {"$addFields": convert_date_Fields_pipeline},
@@ -583,7 +563,6 @@ def search(structure_type_id=None):
         ]
     ):
         data.append(structure)
-        #print(f"structure: {structure}")
 
     available_structure_types = None
     if structure_type is None:
@@ -605,10 +584,11 @@ def search(structure_type_id=None):
         structure_type=structure_type,
         struct_type_id=structure_type_id,
         available_structure_types=available_structure_types,
-        lookup_data = lookup_data,
-        search_params = search_params,
-        selectable_fields = selectable_fields,
+        lookup_data=lookup_data,
+        search_params=search_params,
+        selectable_fields=selectable_fields,
     )
+
 
 @structure_bp.route("/catalog/<structure_type_id>")
 @structure_bp.route("/catalog/")
@@ -620,7 +600,6 @@ def catalogue(structure_type_id=None):
     )
     match_dict = {"type.name": structure_type["name"]} if structure_type else {}
 
-    
     data = []
     for structure in structure_asset_collection().aggregate(
         [
@@ -658,10 +637,11 @@ def catalogue(structure_type_id=None):
 
     # used for search
     metadata_list = _get_metadata_list(structure_type)
-    #metadata_list.insert(0, {"key": "owner", "label": "Owner", "type": "field"})
-    #metadata_list.insert(1, {"key": "manager", "label": "Manager", "type": "field"})
     selectable_fields = {"metadata": metadata_list}
-    selectable_fields["asset"] = [{"key": "owner", "label": "Owner", "type": "field"}, {"key": "manager", "label": "Manager", "type": "field"}]
+    selectable_fields["asset"] = [
+        {"key": "owner", "label": "Owner", "type": "field"},
+        {"key": "manager", "label": "Manager", "type": "field"},
+    ]
     selectable_fields["segments"] = [
         {"key": "segment_name", "label": "Segment Name", "type": "field"},
         {"key": "element", "label": "Element", "type": "field"},
@@ -673,8 +653,8 @@ def catalogue(structure_type_id=None):
         structure_type=structure_type,
         struct_type_id=structure_type_id,
         available_structure_types=available_structure_types,
-        lookup_data = lookup_data,
-        selectable_fields = selectable_fields,
+        lookup_data=lookup_data,
+        selectable_fields=selectable_fields,
     )
 
 
@@ -704,8 +684,8 @@ def view(id):
     return render_template(
         f"{structure_bp.name}/view.html",
         id=id,
-        structure = structure_data,
-        structure_type = structure_type_data,
+        structure=structure_data,
+        structure_type=structure_type_data,
     )
 
 
@@ -725,13 +705,21 @@ def edit(id):
         if not request.args.get("structure_type_id"):
             return redirect(url_for(f"ims.{structure_bp.name}.catalogue"))
         structure_data = {}
-        structure_type_data = _load_structure_type_or_404(request.values.get("structure_type_id"))
+        structure_type_data = _load_structure_type_or_404(
+            request.values.get("structure_type_id")
+        )
     else:
         structure_data = _load_structure_or_404(id)
         structure_type_data = _load_structure_type_for(structure_data)
         # map data in other sections
-        structure_data["asset"]["subtype"] = structure_data["type"]["type"]["name"] if "name" in structure_data["type"]["type"] else ""
-        structure_data["asset"]["status"] = structure_data["status"] if "status" in structure_data else None
+        structure_data["asset"]["subtype"] = (
+            structure_data["type"]["type"]["name"]
+            if "name" in structure_data["type"]["type"]
+            else ""
+        )
+        structure_data["asset"]["status"] = (
+            structure_data["status"] if "status" in structure_data else None
+        )
 
     if request.method == "POST":
 
@@ -747,33 +735,48 @@ def edit(id):
         # create
         if id is None:
             new_id = _create_structure(
-                structure_type_data["name"], tag, name, owner, manager, zone, subtype, status
+                structure_type_data["name"],
+                tag,
+                name,
+                owner,
+                manager,
+                zone,
+                subtype,
+                status,
             )
             return redirect(
                 url_for(f"ims.{structure_bp.name}.edit", id=new_id, _anchor="overview")
             )
-        
+
         # update
         structure_asset_collection().update_one(
             {"_id": ObjectId(id)},
             {
                 "$set": {
-                    "asset": {"tag": tag, "name": name, "owner": owner, "manager": manager, "zone": zone},
-                    "type.type": {"name": None if subtype in (None, "None") else subtype},
-                    "status": status
+                    "asset": {
+                        "tag": tag,
+                        "name": name,
+                        "owner": owner,
+                        "manager": manager,
+                        "zone": zone,
+                    },
+                    "type.type": {
+                        "name": None if subtype in (None, "None") else subtype
+                    },
+                    "status": status,
                 }
             },
         )
         return redirect(
             url_for(f"ims.{structure_bp.name}.edit", id=id, _anchor="overview")
         )
-    
+
     lookup_data = _structure_type_lookup_data(structure_type_data)
 
     return render_template(
         f"{structure_bp.name}/edit.html",
         id=id,
         structure=structure_data,
-        lookup_data = lookup_data,
+        lookup_data=lookup_data,
         structure_type=structure_type_data,
     )
