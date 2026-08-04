@@ -1,5 +1,13 @@
+from datetime import datetime, timezone
+
+# Now use it like this:
+uploaded_at = datetime.now(timezone.utc)
+
 from bson import ObjectId
-from flask import Blueprint, request, redirect, render_template, url_for, abort
+from flask import Blueprint, request, redirect, render_template, url_for, abort, current_app, jsonify
+from werkzeug.utils import secure_filename
+import uuid
+import os
 
 from pbshm.authentication import authenticate_request
 
@@ -223,6 +231,121 @@ def segment_element_remove(id, index, value_index):
         "overview",
         lambda doc: _remove_at(_resource_at(doc, "segments", index)["elements"], value_index),
     )
+
+# ---------------------------------------------------------------------------
+# File uploads
+# ---------------------------------------------------------------------------
+
+@structure_bp.route("/check-file/<id>", methods=["POST"])
+@authenticate_request("ims-structures-edit")
+def check_file(id):
+    """
+    Checks if a file with the same original filename already exists for the given structure.
+    Returns a JSON response with {'exists': True/False}.
+    """
+    
+    filename = request.form.get('filename', '').strip()
+    
+    if not id or not filename:
+        return jsonify({'exists': False})
+    
+    # Secure the filename to match how it's stored in the DB
+    safe_filename = secure_filename(filename)
+    
+    # Check if this document already has a file with this original name
+    existing = structure_asset_collection().find_one(
+        {"_id": ObjectId(id), 'files.filename': safe_filename},
+        {'_id': 1}  # We only need to know if it exists
+    )
+    
+    exists = existing is not None
+    return jsonify({'exists': exists})
+
+
+@structure_bp.route("/upload/<id>", methods=["POST"])
+@authenticate_request("ims-structures-edit")
+def upload(id):
+    """
+    Handles file uploads for a structure. Saves the file to the server and updates the structure's metadata in MongoDB.
+    If a file with the same original filename already exists, it will be replaced.
+    """
+
+    structure_data = _load_structure_or_404(id)
+    #structure_type_data = _load_structure_type_for(structure_data)
+
+    file = request.files.get("file")
+    description = request.form.get("description", "")
+
+    print(f"Received file: {file.filename}, description: {description}")
+    print(f"File size: {file.content_length}")
+    print(f"id: {id}")
+
+    # Secure and generate unique filename
+    original_filename = secure_filename(file.filename)
+    # Optionally add a UUID to avoid overwriting
+    unique_id = uuid.uuid4().hex
+    stored_filename = f"{unique_id}_{original_filename}"
+
+    print(f"Storing file as: {stored_filename}")
+    print(f"Original filename: {original_filename}")
+    print(f"Structure ID: {id}")
+    
+    # Build the folder path: instance/uploads/<id>/
+    folder_path = os.path.join(current_app.config['UPLOAD_FOLDER'], id)
+
+    print(f"Storing file at: {folder_path}/{stored_filename}")
+    os.makedirs(folder_path, exist_ok=True)
+
+    # Full path to save the file
+    new_file_path = os.path.join(folder_path, stored_filename)
+    file.save(new_file_path)
+
+    # Check if this document already has a file with this original name
+    existing_doc = structure_asset_collection().find_one(
+        {"_id": ObjectId(id), 'files.filename': original_filename},
+        {'files.$': 1}  # Project only the matching array element
+    )
+
+    # --- If it exists, delete the old file and its metadata ---
+    if existing_doc and 'files' in existing_doc and len(existing_doc['files']) > 0:
+        old_meta = existing_doc['files'][0]
+        old_stored_name = old_meta['stored_name']
+        old_file_path = os.path.join(folder_path, old_stored_name)
+        
+        # Delete the old physical file (ignore if it doesn't exist)
+        if os.path.exists(old_file_path):
+            os.remove(old_file_path)
+        
+        # Remove the old metadata from MongoDB
+        structure_asset_collection().update_one(
+            {"_id": ObjectId(id)},
+            {"$pull": {"files": {"filename": original_filename}}}
+        )
+    
+    # --- Prepare new metadata ---
+    new_meta = {
+        'filename': original_filename,
+        'stored_name': stored_filename,
+        'description': description,
+        'uploaded_at': datetime.now(timezone.utc),
+        'size': os.path.getsize(new_file_path)
+    }
+
+    if 'files' not in structure_data:
+        structure_asset_collection().update_one(
+            {"_id": ObjectId(id)}, {"$set": {"files": [new_meta]}}
+        )
+    else:
+        structure_asset_collection().update_one(
+            {"_id": ObjectId(id)}, {"$push": {"files": new_meta}}
+        )
+
+
+    anchor = request.form.get("redirect_anchor", "files")
+    return redirect(
+        url_for(f"ims.{structure_bp.name}.edit", id=id, _anchor=anchor)
+    )
+
 
 
 # ---------------------------------------------------------------------------

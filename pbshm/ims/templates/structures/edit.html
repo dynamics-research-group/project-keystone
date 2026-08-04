@@ -18,7 +18,8 @@
 
 <!-- tabs navigation -->
 <ul class="nav nav-tabs" id="sectionNaviation" role="tablist">
-	{% for tab in [{"name":"overview","type":"asset"}] + (structure_type["tabs"] if id else []) if tab["type"].lower() != "custom" %}
+	{% for tab in [{"name":"overview","type":"asset"},{"name":"files","type":"asset"}] + 
+		(structure_type["tabs"] if id else []) if tab["type"].lower() != "custom" %}
 	{% set key = tab["name"].lower().replace(" ", "-") %}
 	<li class="nav-item" role="presentation">
 		<button class="nav-link {{ 'active' if loop.first }}" data-bs-toggle="tab" type="button" role="tab"
@@ -135,6 +136,54 @@
 			</button>
 		</div>
 	</div>
+
+	<!-- Files content -->
+	<form method="POST" class="tab-pane fade border border-top-0 rounded-bottom px-3 pt-3" role="tabpanel"
+		id="files" aria-labelledby="files-tab" enctype="multipart/form-data" 
+		action="{{ url_for('ims.structures.upload', id=id) }}">
+
+		<!-- pass the id to the form -->
+		<input type="hidden" name="id" value="{{ id }}">
+
+		<div class="row mb-3">
+			<div class="col-8">
+				<div class="input-group">
+					<span class="input-group-text">File Description</span>
+					<input type="text" class="form-control" name="file_description" placeholder="File description">
+				</div>
+			</div>
+			<div class="col-3">
+				<div class="input-group">
+					<span class="input-group-text">File</span>
+					<input type="file" class="form-control" name="file" id="file" placeholder="File" required>
+				</div>
+			</div>
+			<div class="col-1">
+				<button type="submit" class="btn btn-success" form="files">
+					<i class="bi bi-file-earmark-plus-fill"></i>
+					Add File
+				</button>
+			</div>
+		</div>
+
+
+		<table class="table table-stripped align-middle">
+			<thead>
+				<tr class="table-light">
+					<td class="icon-column-1"></td>
+					<td>File Name</td>
+					<td>Description</td>
+					<td class="icon-column-1"></td>
+				</tr>
+			</thead>
+			<tbody>
+				FILES LIST
+			</tbody>
+		</table>
+
+
+
+	</form>
 
 	<!-- dynamic metadata content -->
 	{% for tab in (structure_type["tabs"] if id else []) if tab["type"].lower() == "metadata" %}
@@ -360,5 +409,48 @@
 			}
 		});
 	});
+
+	const checkFileUrl = "{{ url_for('ims.structures.check_file', id=id) }}";
+
+	document.getElementById('files').addEventListener('submit', function(event) {
+		event.preventDefault();
+
+		const formData = new FormData(this);
+		const id = formData.get('id');               // Get the id from hidden input
+		const file = formData.get('file');
+		const filename = file.name;
+
+		// Construct the check-file URL with the id
+		const checkUrl = checkFileUrl;
+
+		fetch(checkUrl, {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/x-www-form-urlencoded',
+			},
+			body: new URLSearchParams({
+				'filename': filename
+			})
+		})
+		.then(response => response.json())
+		.then(data => {
+			if (data.exists) {
+				const userConfirmed = confirm(
+					`File "${filename}" already exists.\nDo you want to overwrite it?`
+				);
+				if (!userConfirmed) {
+					return; // Stop submission
+				}
+			}
+			// Submit the form normally
+			document.getElementById('files').submit();
+		})
+		.catch(error => {
+			console.error('Error checking file:', error);
+			// Fallback: submit anyway
+			document.getElementById('files').submit();
+		});
+	});
+
 </script>
 {% endblock %}
