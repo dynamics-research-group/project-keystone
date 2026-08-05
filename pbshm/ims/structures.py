@@ -235,6 +235,21 @@ def segment_element_remove(id, index, value_index):
 
 
 
+def _file_update(structure, index, form):
+    file = _resource_at(structure, "files", index)
+    file["filename"] = form.get("file_editor_name", "").strip()
+    file["description"] = form.get("file_editor_description", "").strip()
+
+@structure_bp.route("/<id>/files/<int:index>", methods=["POST"])
+@authenticate_request("ims-structures-edit")
+def file_update(id, index):
+    return _mutate_and_redirect(
+        id,
+        "files",
+        "files",
+        lambda doc: _file_update(doc, index, request.form),
+    )
+
 @structure_bp.route("/<id>/files/<int:index>/remove", methods=["POST"])
 @authenticate_request("ims-structures-edit")
 def file_remove(id, index):
