@@ -1,10 +1,7 @@
 from datetime import datetime, timezone
 
-# Now use it like this:
-uploaded_at = datetime.now(timezone.utc)
-
 from bson import ObjectId
-from flask import Blueprint, request, redirect, render_template, url_for, abort, current_app, jsonify
+from flask import Blueprint, request, redirect, render_template, url_for, abort, current_app, jsonify, send_from_directory
 from werkzeug.utils import secure_filename
 import uuid
 import os
@@ -233,8 +230,9 @@ def segment_element_remove(id, index, value_index):
     )
 
 # ---------------------------------------------------------------------------
-# File uploads
+# Files
 # ---------------------------------------------------------------------------
+
 
 @structure_bp.route("/check-file/<id>", methods=["POST"])
 @authenticate_request("ims-structures-edit")
@@ -260,6 +258,32 @@ def check_file(id):
     
     exists = existing is not None
     return jsonify({'exists': exists})
+
+@structure_bp.route("/download/<id>/<stored_name>", methods=["GET"])
+@authenticate_request("ims-structures-edit")
+def download(id, stored_name):
+    """
+    Handles file download for a structure. Returns the file as an attachment.
+    """
+    
+    # Build the folder path: instance/uploads/<id>/
+    folder_path = os.path.join(current_app.config['UPLOAD_FOLDER'], id)
+    
+    # Full path to the stored file
+    file_path = os.path.join(folder_path, stored_name)
+
+    # Verify that this stored_name exists in the document's files array
+    doc = structure_asset_collection().find_one(
+        {'_id': ObjectId(id), 'files.stored_name': stored_name}
+    )
+    if not doc:
+        abort(404, description="File not found for this document.")
+    
+    if not os.path.exists(file_path):
+        abort(404, description="File not found.")
+    
+    return send_from_directory(folder_path, stored_name, as_attachment=True)
+
 
 
 @structure_bp.route("/upload/<id>", methods=["POST"])

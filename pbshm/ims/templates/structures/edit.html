@@ -177,12 +177,24 @@
 				</tr>
 			</thead>
 			<tbody>
-				FILES LIST
+				{% for file in structure["files"] %}
+				<tr>
+					<td>
+						edit?
+					</td>
+					<td >
+						<a href="{{ url_for('ims.structures.download', id=id, stored_name=file['stored_name']) }}">
+							{{ file["filename"] | title }}
+						</a>
+					</td>
+					<td>{{ file["description"] | title }}</td>
+					<td>
+						delete...
+					</td>
+				</tr>
+				{% endfor %}
 			</tbody>
 		</table>
-
-
-
 	</form>
 
 	<!-- dynamic metadata content -->
