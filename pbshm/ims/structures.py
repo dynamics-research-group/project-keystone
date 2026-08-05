@@ -234,6 +234,33 @@ def segment_element_remove(id, index, value_index):
 # ---------------------------------------------------------------------------
 
 
+
+@structure_bp.route("/<id>/files/<int:index>/remove", methods=["POST"])
+@authenticate_request("ims-structures-edit")
+def file_remove(id, index):
+    """
+    Removes a file from the structure's files array and deletes the physical file from disk.
+    """
+    structure_data = _load_structure_or_404(id)
+    stored_name = _resource_at(structure_data, "files", index)["stored_name"]
+    folder_path = os.path.join(current_app.config['UPLOAD_FOLDER'], str(id))
+    file_path = os.path.join(folder_path, stored_name)
+    try:
+        if os.path.exists(file_path):
+            os.remove(file_path)
+        else:
+            # Log warning but continue (might already be deleted manually)
+            current_app.logger.warning(f"File not found on disk: {file_path}")
+    except Exception as e:
+        current_app.logger.error(f"Error deleting file {file_path}: {e}")
+
+    return _mutate_and_redirect(
+        id, "files", "files", lambda doc: _remove_at(doc["files"], index)
+    )
+
+
+
+
 @structure_bp.route("/check-file/<id>", methods=["POST"])
 @authenticate_request("ims-structures-edit")
 def check_file(id):
