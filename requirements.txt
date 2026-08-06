@@ -1,2 +1,2 @@
-pbshm-core==1.2.1
+pbshm-core==1.2.2
 python-dateutil==2.9.0
