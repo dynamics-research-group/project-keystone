@@ -489,7 +489,13 @@ def view(id):
                 "type": "custom",
                 "template": "structures/widgets/overview.html",
                 "order": 0,
-            }
+            },
+            {
+                "name": "Files",
+                "type": "custom",
+                "template": "structures/widgets/files.html",
+                "order": 1,
+            },
         ],
         structure_type_data["tabs"],
     ]
