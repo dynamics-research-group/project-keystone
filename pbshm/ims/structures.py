@@ -323,8 +323,10 @@ def download(id, stored_name):
     
     if not os.path.exists(file_path):
         abort(404, description="File not found.")
+
+    file_name = next((f['filename'] for f in doc['files'] if f['stored_name'] == stored_name), None)
     
-    return send_from_directory(folder_path, stored_name, as_attachment=True)
+    return send_from_directory(folder_path, stored_name, as_attachment=True,download_name=file_name)
 
 
 
