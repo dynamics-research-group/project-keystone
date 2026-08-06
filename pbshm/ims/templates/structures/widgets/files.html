@@ -1,0 +1,22 @@
+<table class="table table-stripped align-middle">
+    <thead>
+        <tr class="table-light">
+            <td>File Name</td>
+            <td>Uploaded Date/Time</td>
+            <td>Description</td>
+        </tr>
+    </thead>
+    <tbody>
+        {% for file in structure["files"] %}
+        <tr>
+            <td >
+                <a href="{{ url_for('ims.structures.download', id=id, stored_name=file['stored_name']) }}">
+                    {{ file["filename"] | title }}
+                </a>
+            </td>
+            <td>{{ file.uploaded_at.strftime('%d/%m/%Y %H:%M:%S') }}</td>
+            <td>{{ file["description"] | title }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
