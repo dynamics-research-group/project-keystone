@@ -1,5 +1,5 @@
 <!-- Load the Google Maps API with your key from Flask config -->
-<script src="https://maps.googleapis.com/maps/api/js?key={{ config.GOOGLEMAPS_KEY }}&callback=initMap" async defer></script>
+<script src="https://maps.googleapis.com/maps/api/js?key={{ config.GOOGLEMAPS_KEY }}&callback=initMap&loading=async&libraries=marker" async defer></script>
 
 <div>
     <div id="map" style="height: 500px; width: 100%;"></div>
@@ -27,40 +27,61 @@
     // --- END DEBUG ---
 
     function initMap() {
-        var center = structures.length > 0 
-            ? {lat: structures[0].metadata.Latitude, lng: structures[0].metadata.Longitude} 
-            : {lat: 0, lng: 0};
+        // 1. Validate and collect valid coordinates
+        var validPositions = [];
+        for (var i = 0; i < structures.length; i++) {
+            var s = structures[i];
+            // Try to get lat/lng from various possible field names
+            var lat = parseFloat(s.metadata.latitude ?? s.metadata.lat ?? s.metadata.Latitude);
+            var lng = parseFloat(s.metadata.longitude ?? s.metadata.lng ?? s.metadata.Longitude ?? s.metadata.lon);
+            if (!isNaN(lat) && !isNaN(lng)) {
+                validPositions.push({lat: lat, lng: lng});
+            } else {
+                console.warn("Skipping invalid coordinates for structure:", s);
+            }
+        }
 
+        // 2. Default center (fallback if no valid positions)
+        var defaultCenter = {lat: 0, lng: 0};
+        var mapOptions = {
+            // No zoom/center here – we'll let fitBounds decide
+        };
+
+        // 3. Create the map
         var map = new google.maps.Map(document.getElementById('map'), {
-            zoom: structures.length === 1 ? 15 : 13,
-            center: center
+            mapId: 'Structure Map',
         });
 
-        // Loop through structures and add markers...
-        for (var i = 0; i < structures.length; i++) {
-            var structure = structures[i];
-            var position = {lat: structure.metadata.Latitude, lng: structure.metadata.Longitude};
-
-            var marker = new google.maps.Marker({
-                position: position,
+        // 4. Add markers for all valid positions
+        for (var i = 0; i < validPositions.length; i++) {
+            var pos = validPositions[i];
+            // Use AdvancedMarkerElement (recommended) or classic Marker
+            var marker = new google.maps.marker.AdvancedMarkerElement({
+                position: pos,
                 map: map,
-                title: structure.asset.name
+                title: structures[i].asset.name || "Structure"
             });
+            // Optionally add info windows here
+        }
 
-            // Optional: Add an info window
-            var infowindow = new google.maps.InfoWindow({
-                content: '<h3>' + structure.asset.name + '</h3>' +
-                         '<p>Tag: ' + structure.asset.tag + '</p>' +
-                         '<p>Owner: ' + structure.asset.owner + '</p>' +
-                         '<p>Manager: ' + structure.asset.Manager + '</p>' +
-                         '<p>Zone: ' + structure.asset.zone + '</p>' +
-                         '<p>Type: ' + structure.type.name + ' -> ' + structure.type.type.name + '</p>' +
-                         '<p>Status: ' + structure.status + '</p>'
+        // 5. Fit the map to show all markers WITH padding
+        if (validPositions.length > 0) {
+            var bounds = new google.maps.LatLngBounds();
+            for (var i = 0; i < validPositions.length; i++) {
+                bounds.extend(validPositions[i]);
+            }
+            // Apply padding (in pixels) – adjust these values as needed
+            map.fitBounds(bounds, {
+                top: 50,    // top padding
+                right: 50,
+                bottom: 50,
+                left: 50
             });
-
-            marker.addListener('click', function() {
-                infowindow.open(map, marker);
-            });
+        } else {
+            // No valid coordinates – show a default view
+            map.setCenter(defaultCenter);
+            map.setZoom(2);
+            console.warn("No valid coordinates found - showing default world view");
         }
     }
 </script>
