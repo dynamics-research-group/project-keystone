@@ -55,7 +55,9 @@ def _load_structure_or_404(id):
     )
     if structure is None:
         abort(404)
-    structure["id"] = structure["_id"]
+    #ensure structure can be serialsed
+    structure["id"] = str(structure["_id"])
+    structure["_id"] = str(structure["_id"])
     return structure
 
 
@@ -253,11 +255,14 @@ def catalogue(structure_type_id=None):
                     "asset": 1,
                     "segments_count": {"$size": "$segments"},
                     "status": 1,
+                    "metadata.Longitude": 1,
+                    "metadata.Latitude": 1,
                 }
             },
             {"$sort": {"name": 1}},
         ]
     ):
+        structure["id"] = str(structure["id"]) #ensure serializable
         data.append(structure)
 
     available_structure_types = None
@@ -310,9 +315,7 @@ def view(id):
         ],
         structure_type_data["tabs"],
     ]
-    #ensure structure can be serialsed
-    structure_data["_id"] = str(structure_data["_id"])
-    structure_data["id"] = str(structure_data["id"])
+    
 
     #print(structure_data)
 
