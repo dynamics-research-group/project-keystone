@@ -1,0 +1,66 @@
+<!-- Load the Google Maps API with your key from Flask config -->
+<script src="https://maps.googleapis.com/maps/api/js?key={{ config.GOOGLEMAPS_KEY }}&callback=initMap" async defer></script>
+
+<div>
+    <div id="map" style="height: 500px; width: 100%;"></div>
+</div>
+
+<script>
+    var structures = 
+    {% if data %}
+        {{ data | tojson | safe }}
+    {% else %}
+        [{{ structure | tojson | safe }}]
+    {% endif %};
+
+    // --- DEBUGGING: Inspect the data ---
+    {% if config.DEBUG %}
+        console.log("FULL structures data:", structures);
+        console.log("Length:", structures.length);
+        if (structures.length > 0) {
+            console.log("First structure:", structures[0]);
+            console.log("Latitude type:", typeof structures[0].metadata.Latitude);
+            console.log("Latitude value:", structures[0].metadata.Latitude);
+            console.log("Longitude value:", structures[0].metadata.Longitude);
+        }
+    {% endif %}
+    // --- END DEBUG ---
+
+    function initMap() {
+        var center = structures.length > 0 
+            ? {lat: structures[0].metadata.Latitude, lng: structures[0].metadata.Longitude} 
+            : {lat: 0, lng: 0};
+
+        var map = new google.maps.Map(document.getElementById('map'), {
+            zoom: structures.length === 1 ? 15 : 13,
+            center: center
+        });
+
+        // Loop through structures and add markers...
+        for (var i = 0; i < structures.length; i++) {
+            var structure = structures[i];
+            var position = {lat: structure.metadata.Latitude, lng: structure.metadata.Longitude};
+
+            var marker = new google.maps.Marker({
+                position: position,
+                map: map,
+                title: structure.asset.name
+            });
+
+            // Optional: Add an info window
+            var infowindow = new google.maps.InfoWindow({
+                content: '<h3>' + structure.asset.name + '</h3>' +
+                         '<p>Tag: ' + structure.asset.tag + '</p>' +
+                         '<p>Owner: ' + structure.asset.owner + '</p>' +
+                         '<p>Manager: ' + structure.asset.Manager + '</p>' +
+                         '<p>Zone: ' + structure.asset.zone + '</p>' +
+                         '<p>Type: ' + structure.type.name + ' -> ' + structure.type.type.name + '</p>' +
+                         '<p>Status: ' + structure.status + '</p>'
+            });
+
+            marker.addListener('click', function() {
+                infowindow.open(map, marker);
+            });
+        }
+    }
+</script>

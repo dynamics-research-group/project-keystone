@@ -300,10 +300,22 @@ def view(id):
                 "type": "custom",
                 "template": "structures/widgets/overview.html",
                 "order": 0,
+            },
+            {
+                "name": "Map",
+                "type": "custom",
+                "template": "structures/widgets/map.html",
+                "order": 2,
             }
         ],
         structure_type_data["tabs"],
     ]
+    #ensure structure can be serialsed
+    structure_data["_id"] = str(structure_data["_id"])
+    structure_data["id"] = str(structure_data["id"])
+
+    #print(structure_data)
+
     return render_template(
         f"{structure_bp.name}/view.html",
         id=id,
@@ -335,6 +347,7 @@ def edit(id):
         # map data in other sections
         structure_data["asset"]["subtype"] = structure_data["type"]["type"]["name"] if "name" in structure_data["type"]["type"] else ""
         structure_data["asset"]["status"] = structure_data["status"] if "status" in structure_data else None
+
 
     if request.method == "POST":
 
