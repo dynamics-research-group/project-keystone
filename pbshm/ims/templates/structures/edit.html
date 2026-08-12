@@ -18,8 +18,7 @@
 
 <!-- tabs navigation -->
 <ul class="nav nav-tabs" id="sectionNaviation" role="tablist">
-	{% for tab in [{"name":"overview","type":"asset"},{"name":"files","type":"asset"}] + 
-		(structure_type["tabs"] if id else []) if tab["type"].lower() != "custom" %}
+	{% for tab in [{"name":"overview","type":"asset"}] + (structure_type["tabs"] if id else []) if tab["type"].lower() != "custom" %}
 	{% set key = tab["name"].lower().replace(" ", "-") %}
 	<li class="nav-item" role="presentation">
 		<button class="nav-link {{ 'active' if loop.first }}" data-bs-toggle="tab" type="button" role="tab"
@@ -137,79 +136,7 @@
 		</div>
 	</div>
 
-	<!-- Files content -->
-	<div class="tab-pane fade border border-top-0 rounded-bottom px-3 pt-3" role="tabpanel"
-		id="files" aria-labelledby="files-tab">
-		<form method="POST" 
-			id="files-form" enctype="multipart/form-data" 
-			action="{{ url_for('ims.structures.upload', id=id) }}">
-
-			<!-- pass the id to the form -->
-			<input type="hidden" name="id" value="{{ id }}">
-
-			<div class="row mb-3">
-				<div class="col-8">
-					<div class="input-group">
-						<span class="input-group-text">File Description</span>
-						<input type="text" class="form-control" name="file_description" placeholder="File description">
-					</div>
-				</div>
-				<div class="col-3">
-					<div class="input-group">
-						<span class="input-group-text">File</span>
-						<input type="file" class="form-control" name="file" id="file" placeholder="File" required>
-					</div>
-				</div>
-				<div class="col-1">
-					<button type="submit" class="btn btn-success" form="files-form">
-						<i class="bi bi-file-earmark-plus-fill"></i>
-						Add File
-					</button>
-				</div>
-			</div>
-
-
-			<table class="table table-stripped align-middle">
-				<thead>
-					<tr class="table-light">
-						<td class="icon-column-1"></td>
-						<td>File Name</td>
-						<td>Uploaded Date/Time</td>
-						<td>Description</td>
-						<td class="icon-column-1"></td>
-					</tr>
-				</thead>
-				<tbody>
-					{% for file in structure["files"] %}
-					<tr>
-						<td>
-							<button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#file-editor-modal"
-								data-bs-entity-name="{{ file['filename'] | title }}"
-								data-bs-entity-data='{{ file | tojson }}'
-								data-bs-update-url="{{ url_for('ims.structures.file_update', id=id, index=loop.index0) }}">
-								<i class="bi bi-file-earmark-check-fill"></i>
-							</button>
-						</td>
-						<td >
-							<a href="{{ url_for('ims.structures.download', id=id, stored_name=file['stored_name']) }}">
-								{{ file["filename"] | title }}
-							</a>
-						</td>
-						<td>{{ file.uploaded_at.strftime('%d/%m/%Y %H:%M:%S') }}</td>
-						<td>{{ file["description"] | title }}</td>
-						<td>
-							<button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#delete-entity-modal"
-								data-bs-entity-name="{{ file['filename'] | title }}"
-								data-bs-entity-url="{{ url_for('ims.structures.file_remove', id=id, index=loop.index0) }}">
-								<i class="bi bi-file-earmark-x-fill"></i>
-							</button>
-						</td>
-					</tr>
-					{% endfor %}
-				</tbody>
-			</table>
-		</form>
-	</div>
+	
 
 	<!-- dynamic metadata content -->
 	{% for tab in (structure_type["tabs"] if id else []) if tab["type"].lower() == "metadata" %}
@@ -366,45 +293,7 @@
 	</div>
 </div>
 
-<!-- file modal editor -->
-<div class="modal modal-lg fade" id="file-editor-modal" tabindex="-1" aria-labelledby="file-modal-label" aria-hidden="true">
-	<div class="modal-dialog">
-		<div class="modal-content">
-			<div class="modal-header">
-				<h1 class="modal-title fs-5" id="file-modal-label">Edit file: <span id="file-entity-name"></span></h1>
-			</div>
-			<div class="modal-body">
-				<!-- file data -->
-				<form class="row" method="POST" id="file-editor">
-					<div class="col">
-						<div class="form-floating mb-3">
-							<input type="text" class="form-control" id="file-editor-name" name="file_editor_name">
-							<label for="file-editor-name">Name</label>
-						</div>
-					</div>
-					<div class="w-100"></div>
-					<div class="col">
-						<div class="form-floating mb-3">
-							<input type="text" class="form-control" id="file-editor-description" name="file_editor_description">
-							<label for="file-editor-description">Description</label>
-						</div>
-					</div>
-				</form>
-				
-			</div>
-			<div class="modal-footer d-flex justify-content-between">
-				<button type="button" class="btn btn-dark" data-bs-dismiss="modal">
-					<i class="bi bi-file-earmark-fill"></i>
-					Cancel
-				</button>
-				<button type="submit" class="btn btn-success" form="file-editor">
-					<i class="bi bi-file-earmark-break-fill"></i>
-					Save File
-				</button>
-			</div>
-		</div>
-	</div>
-</div>
+
 {% endblock %}
 {% block javascript %}
 <!-- Edit modals scripts -->
@@ -483,63 +372,7 @@
 			}
 		});
 
-		// file editor modal listener
-		const fileEditorModal = document.getElementById("file-editor-modal");
-		fileEditorModal.addEventListener("show.bs.modal", function (event) {
-			// update actions
-			const sender = event.relatedTarget;
-			fileEditorModal.querySelector("#file-entity-name").textContent = sender.getAttribute("data-bs-entity-name");
-			fileEditorModal.querySelector("#file-editor").action = sender.getAttribute("data-bs-update-url");
-			
-			// update data
-			const fileData = JSON.parse(sender.getAttribute("data-bs-entity-data"));
-			console.log(fileData);
-			fileEditorModal.querySelector("#file-editor-name").value = fileData["filename"];
-			fileEditorModal.querySelector("#file-editor-description").value = fileData["description"];
-			
-		});
-
-		const checkFileUrl = "{{ url_for('ims.structures.check_file', id=id) }}";
-
-		document.getElementById('files-form').addEventListener('submit', function(event) {
-			event.preventDefault();
-
-			const formData = new FormData(this);
-			const id = formData.get('id');               // Get the id from hidden input
-			const file = formData.get('file');
-			const filename = file.name;
-
-			// Construct the check-file URL with the id
-			const checkUrl = checkFileUrl;
-
-			fetch(checkUrl, {
-				method: 'POST',
-				headers: {
-					'Content-Type': 'application/x-www-form-urlencoded',
-				},
-				body: new URLSearchParams({
-					'filename': filename
-				})
-			})
-			.then(response => response.json())
-			.then(data => {
-				if (data.exists) {
-					const userConfirmed = confirm(
-						`File "${filename}" already exists.\nDo you want to overwrite it?`
-					);
-					if (!userConfirmed) {
-						return; // Stop submission
-					}
-				}
-				// Submit the form normally
-				document.getElementById('files-form').submit();
-			})
-			.catch(error => {
-				console.error('Error checking file:', error);
-				// Fallback: submit anyway
-				document.getElementById('files-form').submit();
-			});
-		});
+		
 
 
 	});
