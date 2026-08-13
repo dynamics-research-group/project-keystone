@@ -1,75 +1,133 @@
 <!-- Files content -->
 <div class=" border border-top-0 rounded-bottom px-3 pt-3"
     id="files" aria-labelledby="files-div">
-    <form method="POST" 
-        id="files-form" enctype="multipart/form-data" 
-        action="{{ url_for('ims.files.upload', id=id) }}">
-
-        <!-- pass the id to the form -->
-        <input type="hidden" name="id" value="{{ id }}">
-
-        <div class="row mb-3">
-            <div class="col-8">
-                <div class="input-group">
-                    <span class="input-group-text">File Description</span>
-                    <input type="text" class="form-control" name="file_description" placeholder="File description">
-                </div>
-            </div>
-            <div class="col-3">
-                <div class="input-group">
-                    <span class="input-group-text">File</span>
-                    <input type="file" class="form-control" name="file" id="file" placeholder="File" required>
-                </div>
-            </div>
-            <div class="col-1">
-                <button type="submit" class="btn btn-success" form="files-form">
-                    <i class="bi bi-file-earmark-plus-fill"></i>
-                    Add File
-                </button>
-            </div>
-        </div>
 
 
-        <table class="table table-stripped align-middle">
-            <thead>
-                <tr class="table-light">
-                    <td class="icon-column-1"></td>
-                    <td>File Name</td>
-                    <td>Uploaded Date/Time</td>
-                    <td>Description</td>
-                    <td class="icon-column-1"></td>
-                </tr>
-            </thead>
-            <tbody>
-                {% for file in files_catalogue(structure_id=id) %}
-                <tr>
-                    <td>
-                        <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#file-editor-modal"
-                            data-bs-entity-name="{{ file['filename'] | title }}"
-                            data-bs-entity-data='{{ file | tojson }}'
-                            data-bs-update-url="{{ url_for('ims.files.file_update', id=id, index=loop.index0) }}">
-                            <i class="bi bi-file-earmark-check-fill"></i>
-                        </button>
-                    </td>
-                    <td >
-                        <a href="{{ url_for('ims.files.download', id=id, stored_name=file['stored_name']) }}">
-                            {{ file["filename"] | title }}
-                        </a>
-                    </td>
-                    <td>{{ file['uploaded_at'].strftime('%d/%m/%Y %H:%M:%S') }}</td>
-                    <td>{{ file["description"] | title }}</td>
-                    <td>
-                        <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#delete-entity-modal"
-                            data-bs-entity-name="{{ file['filename'] | title }}"
-                            data-bs-entity-url="{{ url_for('ims.files.file_remove', id=id, index=loop.index0) }}">
-                            <i class="bi bi-file-earmark-x-fill"></i>
-                        </button>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </form>
+
+	<div class="row mb-3">
+		
+		<div class="d-grid gap-2 d-md-flex justify-content-md-end">
+			<button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#new-file-editor-modal"
+						>
+				<i class="bi bi-file-earmark-plus-fill"></i>
+				Add File
+			</button>
+		</div>
+	</div>
+
+
+	<table class="table table-stripped align-middle">
+		<thead>
+			<tr class="table-light">
+				<td class="icon-column-1"></td>
+				<td>File Name</td>
+				<td>Uploaded Date/Time</td>
+				<td>Description</td>
+				<td>Extension</td>
+				<td class="icon-column-1"></td>
+			</tr>
+		</thead>
+		<tbody>
+			{% for file in files_catalogue(structure_id=id) %}
+			<tr>
+				<td>
+					<button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#file-editor-modal"
+						data-bs-entity-name="{{ file['filename'] | title }}"
+						data-bs-entity-data='{{ file | tojson }}'
+						data-bs-update-url="{{ url_for('ims.files.file_update', id=id, index=loop.index0) }}">
+						<i class="bi bi-file-earmark-check-fill"></i>
+					</button>
+				</td>
+				<td >
+					<a href="{{ url_for('ims.files.download', id=id, stored_name=file['stored_name']) }}">
+						{{ file["filename"] | title }}
+					</a>
+				</td>
+				<td>{{ file['uploaded_at'].strftime('%d/%m/%Y %H:%M:%S') }}</td>
+				<td>{{ file["description"] | title }}</td>
+				<td>{{ file["original_extension"] | lower }}</td>
+				<td>
+					<button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#delete-entity-modal"
+						data-bs-entity-name="{{ file['filename'] | title }}"
+						data-bs-entity-url="{{ url_for('ims.files.file_remove', id=id, index=loop.index0) }}">
+						<i class="bi bi-file-earmark-x-fill"></i>
+					</button>
+				</td>
+			</tr>
+			{% endfor %}
+		</tbody>
+	</table>
+
+</div>
+
+<!-- New file modal -->
+<div class="modal modal-lg fade" id="new-file-editor-modal" tabindex="-1" aria-labelledby="file-modal-label" aria-hidden="true">
+	<div class="modal-dialog">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h1 class="modal-title fs-5" id="new-file-modal-label">Upload New File:</h1>
+			</div>
+			<div class="modal-body">
+				<!-- file data -->
+				<form class="row" method="POST" id="new-file-editor" enctype="multipart/form-data" 
+        			action="{{ url_for('ims.files.upload', id=id) }}">
+
+					<!-- pass the id to the form -->
+					<input type="hidden" name="id" value="{{ id }}">
+
+					<div class="col">
+						<div class="form-floating mb-3">
+							<input type="text" class="form-control" id="new-file-name" name="new_file_name" required>
+							<label for="new-file-editor-name">Name</label>
+						</div>
+					</div>
+					<div class="w-100"></div>
+					<div class="col">
+						<div class="form-floating mb-3">
+							<input type="text" class="form-control" id="new-file-description" name="new_file_description">
+							<label for="new-file-editor-description">Description</label>
+						</div>
+					</div>
+					<div class="w-100"></div>
+					<!-- file type dropdown -->
+					<div class="col">
+						<div class="form-floating mb-3">
+							<select class="form-control" id="new-file-type" name="new_file_type" required placeholder="Select File Type">
+								{% set default_file_type = "image" %}
+								{% for file_type, extensions in files_file_types().items() %}
+								<option {% if file_type==default_file_type %}selected{% endif %}
+									value="{{ file_type  }}">{{ file_type | title }}[{{ extensions | join(', ') }}]</option>
+								{% endfor %}
+							</select>
+							<label for="new-file-type">File Type</label>
+						</div>
+					</div>
+
+					<div class="w-100"></div>
+					<div class="col">
+						<div class="input-group">
+							<span class="input-group-text">File</span>
+							<input type="file" class="form-control" name="file" id="file" placeholder="File" required
+								accept=".{{ files_file_types()[default_file_type] | join(',.') }}"
+								>
+						</div>
+					</div>
+
+				</form>
+				
+			</div>
+			<div class="modal-footer d-flex justify-content-between">
+				<button type="button" class="btn btn-dark" data-bs-dismiss="modal">
+					<i class="bi bi-file-earmark-fill"></i>
+					Cancel
+				</button>
+				<button type="submit" class="btn btn-success" form="new-file-editor">
+					<i class="bi bi-file-earmark-break-fill"></i>
+					Save File
+				</button>
+			</div>
+		</div>
+	</div>
 </div>
 
 <!-- file modal editor -->
@@ -81,7 +139,7 @@
 			</div>
 			<div class="modal-body">
 				<!-- file data -->
-				<form class="row" method="POST" id="file-editor">
+				<form class="row" method="POST" id="file-editor" >
 					<div class="col">
 						<div class="form-floating mb-3">
 							<input type="text" class="form-control" id="file-editor-name" name="file_editor_name">
@@ -112,10 +170,61 @@
 	</div>
 </div>
 
+<!-- delete modal confirmation -->
+<div class="modal fade" id="delete-entity-modal" tabindex="-1" aria-labelledby="delete-modal-label" aria-hidden="true">
+	<div class="modal-dialog">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h1 class="modal-title fs-5" id="delete-modal-label">Confirm deletion</h1>
+			</div>
+			<div class="modal-body">
+				Are you sure you want to delete <span id="delete-modal-name" class="fw-bold">[name]</span>?
+			</div>
+			<div class="modal-footer d-flex justify-content-between">
+				<button type="button" class="btn btn-dark" data-bs-dismiss="modal">
+					<i class="bi bi-file-earmark-fill"></i>
+					Cancel
+				</button>
+				<form id="delete-modal-confirm" method="POST">
+					<button type="submit" class="btn btn-danger">
+						<i class="bi bi-file-earmark-x-fill"></i>
+						Delete
+					</button>
+				</form>
+			</div>
+		</div>
+	</div>
+</div>
+
 <script>
 
     // Wait for the DOM to be fully loaded
 	document.addEventListener('DOMContentLoaded', function () {
+
+		// dynamically update file input accept attribute
+		const fileTypes = {{ files_file_types() | tojson }};
+
+		document.getElementById('new-file-type').addEventListener('change', function() {
+			const type = this.value;
+			const extensions = fileTypes[type];
+
+			document.getElementById('file').setAttribute(
+				'accept',
+				extensions.map(ext => '.' + ext).join(',')
+			);
+		});
+
+		// delete entity modal listener
+		const deleteEntityModal = document.getElementById("delete-entity-modal");
+		deleteEntityModal.addEventListener("show.bs.modal", function (event) {
+			// update actions
+			const sender = event.relatedTarget;
+			deleteEntityModal.querySelector("#delete-modal-name").textContent = sender.getAttribute("data-bs-entity-name");
+			deleteEntityModal.querySelector("#delete-modal-confirm").action = sender.getAttribute("data-bs-entity-url");
+		});
+
+
+
 
         // file editor modal listener
 		const fileEditorModal = document.getElementById("file-editor-modal");
@@ -135,7 +244,7 @@
 
 		const checkFileUrl = "{{ url_for('ims.files.check_file', id=id) }}";
 
-		document.getElementById('files-form').addEventListener('submit', function(event) {
+		document.getElementById('new-file-editor').addEventListener('submit', function(event) {
 			event.preventDefault();
 
 			const formData = new FormData(this);
@@ -166,12 +275,12 @@
 					}
 				}
 				// Submit the form normally
-				document.getElementById('files-form').submit();
+				document.getElementById('new-file-editor').submit();
 			})
 			.catch(error => {
 				console.error('Error checking file:', error);
 				// Fallback: submit anyway
-				document.getElementById('files-form').submit();
+				document.getElementById('new-file-editor').submit();
 			});
 		});
 

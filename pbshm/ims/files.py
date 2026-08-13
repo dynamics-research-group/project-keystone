@@ -30,6 +30,7 @@ files_bp = Blueprint(
 @files_bp.record_once
 def register_functions(state):
     state.app.jinja_env.globals["files_catalogue"] = _catalogue_data
+    state.app.jinja_env.globals["files_file_types"] = _file_type_list
 
 def _catalogue_data(structure_id: str = None) -> list[dict]:
     structure = None
@@ -54,6 +55,17 @@ def _catalogue_data(structure_id: str = None) -> list[dict]:
             data.append(file)
     return data
 
+
+def _file_type_list() -> list[dict]:
+    file_types = {
+        "image": ["jpg", "jpeg", "png", "gif", "bmp", "tiff"],
+        "document": ["pdf", "doc", "docx"],
+        "diagram": ["drawio", "vsdx"],
+        "drawing": ["svg", "ai"],
+        "report": ["pdf", "ppt", "pptx"]
+    }
+    return file_types
+
 # ---------------------------------------------------------------------------
 # Helpers functions
 # ---------------------------------------------------------------------------
@@ -71,6 +83,11 @@ def _mutate_and_redirect(id, field_name, anchor, mutate):
         url_for(f"ims.{structure_bp.name}.view", id=id, _anchor=anchor)
     )
 
+def _allowed_file(filename, allowed_extensions):
+    return '.' in filename and \
+           filename.rsplit('.', 1)[1].lower() in allowed_extensions
+
+
 
 # ---------------------------------------------------------------------------
 # Files
@@ -81,7 +98,7 @@ def _file_update(structure, index, form):
     file["filename"] = form.get("file_editor_name", "").strip()
     file["description"] = form.get("file_editor_description", "").strip()
 
-@files_bp.route("/<id>/files/<int:index>", methods=["POST"])
+@files_bp.route("/<id>/<int:index>", methods=["POST"])
 @authenticate_request("ims-files")
 def file_update(id, index):
     return _mutate_and_redirect(
@@ -153,7 +170,9 @@ def download(id, stored_name):
     if not os.path.exists(file_path):
         abort(404, description="File not found.")
     file_name = next((f['filename'] for f in doc['files'] if f['stored_name'] == stored_name), None)
-    return send_from_directory(folder_path, stored_name, as_attachment=True,download_name=file_name)
+    file_extension = next((f['original_extension'] for f in doc['files'] if f['stored_name'] == stored_name), None)
+    return send_from_directory(folder_path, stored_name, as_attachment=True,
+                               download_name=file_name+"."+file_extension)
 
 @files_bp.route("/<id>/upload", methods=["POST"])
 @authenticate_request("ims-files")
@@ -164,21 +183,42 @@ def upload(id):
     """
     structure_data = _load_structure_or_404(id)
     file = request.files.get("file")
-    description = request.form.get("description", "")
+    file_name = request.form.get("new_file_name", "").strip()
+    original_file_name = secure_filename(file.filename) if file else ""
+    root, ext = os.path.splitext(original_file_name)
+    description = request.form.get("new_file_description", "")
+    file_type = request.form.get("new_file_type", "")
+    anchor = request.form.get("redirect_anchor", "files")
+    # lookup file extension from type
+    extensions = _file_type_list().get(file_type, [])
+    # server validate file type from extension
+    if not _allowed_file(file.filename, extensions):
+        print(f"File type not allowed: {file.filename} with type {file_type}")
+        return redirect(
+                url_for(f"ims.{structure_bp.name}.view", id=id, _anchor=anchor)
+            )   
     # Secure and generate unique filename
     original_filename = secure_filename(file.filename)
     # Optionally add a UUID to avoid overwriting
     unique_id = uuid.uuid4().hex
-    stored_filename = f"{unique_id}_{original_filename}"
+    stored_filename = f"{unique_id}"
     # Build the folder path: instance/uploads/<id>/
     folder_path = os.path.join(current_app.config['UPLOAD_FOLDER'], id)
     os.makedirs(folder_path, exist_ok=True)
     # Full path to save the file
     new_file_path = os.path.join(folder_path, stored_filename)
+    # check file exists in file system
+    counter = 1
+    # in the unlikely event of a collision, append a counter to the stored filename
+    while os.path.exists(new_file_path):
+        new_file_path = os.path.join(folder_path, stored_filename+f"_{counter}")
+        counter += 1
+    # ensure updated file name is stored
+    stored_filename = os.path.basename(new_file_path)
     file.save(new_file_path)
     # Check if this document already has a file with this original name
     existing_doc = structure_asset_collection().find_one(
-        {"_id": ObjectId(id), 'files.filename': original_filename},
+        {"_id": ObjectId(id), 'files.filename': file_name},
         {'files.$': 1}  # Project only the matching array element
     )
     # --- If it exists, delete the old file and its metadata ---
@@ -192,13 +232,15 @@ def upload(id):
         # Remove the old metadata from MongoDB
         structure_asset_collection().update_one(
             {"_id": ObjectId(id)},
-            {"$pull": {"files": {"filename": original_filename}}}
+            {"$pull": {"files": {"filename": file_name}}}
         )
     # --- Prepare new metadata ---
     new_meta = {
-        'filename': original_filename,
+        'filename': file_name,
         'stored_name': stored_filename,
+        'original_extension': ext.lstrip('.').lower(),
         'description': description,
+        'type': file_type,
         'uploaded_at': datetime.now(timezone.utc),
         'size': os.path.getsize(new_file_path)
     }
@@ -210,7 +252,7 @@ def upload(id):
         structure_asset_collection().update_one(
             {"_id": ObjectId(id)}, {"$push": {"files": new_meta}}
         )
-    anchor = request.form.get("redirect_anchor", "files")
+
     return redirect(
         url_for(f"ims.{structure_bp.name}.view", id=id, _anchor=anchor)
     )
