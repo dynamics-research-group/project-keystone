@@ -59,10 +59,10 @@ def _catalogue_data(structure_id: str = None) -> list[dict]:
 def _file_type_list() -> list[dict]:
     file_types = {
         "image": ["jpg", "jpeg", "png", "gif", "bmp", "tiff"],
-        "document": ["pdf", "doc", "docx"],
-        "diagram": ["drawio", "vsdx"],
-        "drawing": ["svg", "ai"],
-        "report": ["pdf", "ppt", "pptx"]
+        "document": ["pdf", "doc", "docx", "pages", "txt", "rtf"],
+        "diagram": ["drawio", "vsdx", "graffle", "key"],
+        "drawing": ["svg", "ai", "dwg"],
+        "report": ["pdf", "ppt", "pptx", "keynote"]
     }
     return file_types
 
