@@ -39,6 +39,7 @@
 					{% include "structures/widgets/metadata.html" %}
 				{% endwith %}
 			{% elif "template" in tab %}
+				{% set mode = "view" %}
 				{% include tab.template with context %}
 			{% endif %}
 		</div>

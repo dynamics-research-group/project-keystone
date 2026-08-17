@@ -18,7 +18,7 @@
 
 <!-- tabs navigation -->
 <ul class="nav nav-tabs" id="sectionNaviation" role="tablist">
-	{% for tab in [{"name":"overview","type":"asset"}] + (structure_type["tabs"] if id else []) if tab["type"].lower() != "custom" %}
+	{% for tab in [{"name":"overview","type":"asset"}] + (structure_type["tabs"] if id else []) %}
 	{% set key = tab["name"].lower().replace(" ", "-") %}
 	<li class="nav-item" role="presentation">
 		<button class="nav-link {{ 'active' if loop.first }}" data-bs-toggle="tab" type="button" role="tab"
@@ -197,6 +197,19 @@
 		</div>
 	</form>
 	{% endfor %}
+	<!-- dynamic custom content - edit mode -->
+	{% for tab in (structure_type["tabs"] if id else []) if tab["type"].lower() == "custom" %}
+	{% if "template" in tab %}
+		{% set key = tab["name"].lower().replace(" ", "-") %}
+		<div class="tab-pane fade border border-top-0 rounded-bottom px-3 pt-3" role="tabpanel"
+			id="{{ key }}" aria-labelledby="{{ key }}-tab">
+			{% set mode = "edit" %}
+			{% include tab.template with context %}
+		</div>
+	{% endif %}
+	{% endfor %}
+
+
 </div>
 
 <!-- delete modal confirmation -->
