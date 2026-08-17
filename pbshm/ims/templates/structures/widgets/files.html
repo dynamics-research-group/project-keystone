@@ -3,33 +3,33 @@
     id="files" aria-labelledby="files-div">
 
 
-
+	{% if mode == "edit" %}
 	<div class="row mb-3">
-		
 		<div class="d-grid gap-2 d-md-flex justify-content-md-end">
-			<button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#new-file-editor-modal"
-						>
+			<button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#new-file-editor-modal">
 				<i class="bi bi-file-earmark-plus-fill"></i>
 				Add File
 			</button>
 		</div>
 	</div>
+	{% endif %}
 
 
 	<table class="table table-stripped align-middle">
 		<thead>
 			<tr class="table-light">
-				<td class="icon-column-1"></td>
+				{% if mode == "edit" %}<td class="icon-column-1"></td>{% endif %}
 				<td>File Name</td>
 				<td>Uploaded Date/Time</td>
 				<td>Description</td>
 				<td>Extension</td>
-				<td class="icon-column-1"></td>
+				{% if mode == "edit" %}<td class="icon-column-1"></td>{% endif %}
 			</tr>
 		</thead>
 		<tbody>
 			{% for file in files_catalogue(structure_id=id) %}
 			<tr>
+				{% if mode == "edit" %}
 				<td>
 					<button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#file-editor-modal"
 						data-bs-entity-name="{{ file['filename'] | title }}"
@@ -38,6 +38,7 @@
 						<i class="bi bi-file-earmark-check-fill"></i>
 					</button>
 				</td>
+				{% endif %}
 				<td >
 					<a href="{{ url_for('ims.files.download', id=id, stored_name=file['stored_name']) }}">
 						{{ file["filename"] | title }}
@@ -46,6 +47,7 @@
 				<td>{{ file['uploaded_at'].strftime('%d/%m/%Y %H:%M:%S') }}</td>
 				<td>{{ file["description"] | title }}</td>
 				<td>{{ file["original_extension"] | lower }}</td>
+				{% if mode == "edit" %}
 				<td>
 					<button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#delete-entity-modal"
 						data-bs-entity-name="{{ file['filename'] | title }}"
@@ -53,6 +55,7 @@
 						<i class="bi bi-file-earmark-x-fill"></i>
 					</button>
 				</td>
+				{% endif %}
 			</tr>
 			{% endfor %}
 		</tbody>
