@@ -99,7 +99,7 @@
 								{% set default_file_type = "image" %}
 								{% for file_type, extensions in files_file_types().items() %}
 								<option {% if file_type==default_file_type %}selected{% endif %}
-									value="{{ file_type  }}">{{ file_type | title }}[{{ extensions | join(', ') }}]</option>
+									value="{{ file_type  }}">{{ file_type | title }} ({{ extensions | join(', ') }})</option>
 								{% endfor %}
 							</select>
 							<label for="new-file-type">File Type</label>
