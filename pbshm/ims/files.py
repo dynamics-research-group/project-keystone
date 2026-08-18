@@ -31,6 +31,7 @@ files_bp = Blueprint(
 def register_functions(state):
     state.app.jinja_env.globals["files_catalogue"] = _catalogue_data
     state.app.jinja_env.globals["files_file_types"] = _file_type_list
+    state.app.jinja_env.globals["primary_image"] = _get_primary_image
 
 def _catalogue_data(structure_id: str = None) -> list[dict]:
     structure = None
@@ -66,6 +67,12 @@ def _file_type_list() -> list[dict]:
     }
     return file_types
 
+def _get_primary_image(structure_id: str = None) -> str:
+    structure = None
+    if structure_id is not None:
+        structure = _load_structure_or_404(id=structure_id)
+    return structure['asset'].get("primary_image", "")
+
 # ---------------------------------------------------------------------------
 # Helpers functions
 # ---------------------------------------------------------------------------
@@ -80,13 +87,54 @@ def _mutate_and_redirect(id, field_name, anchor, mutate):
         {"_id": ObjectId(id)}, {"$set": {field_name: structure[field_name]}}
     )
     return redirect(
-        url_for(f"ims.{structure_bp.name}.view", id=id, _anchor=anchor)
+        url_for(f"ims.{structure_bp.name}.edit", id=id, _anchor=anchor)
     )
 
 def _allowed_file(filename, allowed_extensions):
     return '.' in filename and \
            filename.rsplit('.', 1)[1].lower() in allowed_extensions
 
+
+# ---------------------------------------------------------------------------
+# Primary Image
+# ---------------------------------------------------------------------------
+
+def _set_primary_image(structure, form):
+    asset_data = structure['asset']
+    asset_data["primary_image"] = form.get("primary_image", "").strip()
+
+@files_bp.route("/<id>/set-primary-image", methods=["POST"])
+@authenticate_request("ims-files")
+def set_primary_image(id):
+    anchor = request.form.get("active_tab", "files")
+    return _mutate_and_redirect(
+        id,
+        "asset",
+        anchor, 
+        lambda doc: _set_primary_image(doc, request.form),
+    )
+
+@files_bp.route("/<id>/<stored_name>/view", methods=["GET"])
+@authenticate_request("ims-files")
+def view(id, stored_name):
+    """
+    Handles file viewing for a structure. Returns the file as an viewable image.
+    """
+    # Build the folder path: instance/uploads/<id>/
+    folder_path = os.path.join(current_app.config['UPLOAD_FOLDER'], id)
+    # Full path to the stored file
+    file_path = os.path.join(folder_path, stored_name)
+    # Verify that this stored_name exists in the document's files array
+    doc = structure_asset_collection().find_one(
+        {'_id': ObjectId(id), 'files.stored_name': stored_name}
+    )
+    if not doc:
+        abort(404, description="File not found for this document.")
+    if not os.path.exists(file_path):
+        abort(404, description="File not found.")
+    file_name = next((f['filename'] for f in doc['files'] if f['stored_name'] == stored_name), None)
+    file_extension = next((f['original_extension'] for f in doc['files'] if f['stored_name'] == stored_name), None)
+    return send_from_directory(folder_path, stored_name)
 
 
 # ---------------------------------------------------------------------------
