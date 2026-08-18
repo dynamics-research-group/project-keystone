@@ -317,8 +317,12 @@
 	// Helper to set the hidden input value
 	function setActiveTabHidden(paneId) {
 		const hiddenInput = document.getElementById('activeTabInput');
+		const hiddenInput2 = document.getElementById('activeTabInput2');
 		if (hiddenInput) {
 			hiddenInput.value = paneId;
+		}
+		if (hiddenInput2) {
+			hiddenInput2.value = paneId;
 		}
 	}
 
