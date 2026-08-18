@@ -314,25 +314,43 @@
 	// Wait for the DOM to be fully loaded
 	document.addEventListener('DOMContentLoaded', function () {
 
-		// Restore the active pill-tab from the URL fragment (e.g. after a save redirects
-		// back to #segment_tab-pane). Bootstrap's pill-tabs don't do this on their own.
-		if (location.hash) {
-			const targetPane = document.querySelector(location.hash);
-			if (targetPane && targetPane.classList.contains('tab-pane')) {
-				const targetTabButton = document.getElementById(targetPane.id + '-tab');
-				if (targetTabButton) {
-					bootstrap.Tab.getOrCreateInstance(targetTabButton).show();
-				}
+	// Helper to set the hidden input value
+	function setActiveTabHidden(paneId) {
+		const hiddenInput = document.getElementById('activeTabInput');
+		if (hiddenInput) {
+			hiddenInput.value = paneId;
+		}
+	}
+
+	// Restore active tab from URL fragment on page load
+	if (location.hash) {
+		const targetPane = document.querySelector(location.hash);
+		if (targetPane && targetPane.classList.contains('tab-pane')) {
+			const targetTabButton = document.getElementById(targetPane.id + '-tab');
+			if (targetTabButton) {
+				bootstrap.Tab.getOrCreateInstance(targetTabButton).show();
+				// Also update the hidden input with the restored pane ID
+				setActiveTabHidden(targetPane.id);
 			}
 		}
+	} else {
+		// No hash: set hidden input to the currently visible tab pane
+		const activePane = document.querySelector('.tab-pane.active');
+		if (activePane) {
+			setActiveTabHidden(activePane.id);
+		}
+	}
 
-		// keep location hash updated when switching tabs, so that a save redirect can return to the same tab
-		document.querySelectorAll('[data-bs-toggle="tab"]').forEach(button => {
-			button.addEventListener('shown.bs.tab', function (e) {
-				const paneId = this.getAttribute('data-bs-target').substring(1);
-				history.replaceState(null, null, '#' + paneId);
-			});
+	// Update both URL hash and hidden input when a tab is switched
+	document.querySelectorAll('[data-bs-toggle="tab"]').forEach(button => {
+		button.addEventListener('shown.bs.tab', function (e) {
+			const paneId = this.getAttribute('data-bs-target').substring(1); // remove '#'
+			// Update URL fragment
+			history.replaceState(null, null, '#' + paneId);
+			// Update hidden field
+			setActiveTabHidden(paneId);
 		});
+	});
 
 		// delete entity modal listener
 		const deleteEntityModal = document.getElementById("delete-entity-modal");
