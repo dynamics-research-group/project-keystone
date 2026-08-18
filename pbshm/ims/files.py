@@ -32,6 +32,7 @@ def register_functions(state):
     state.app.jinja_env.globals["files_catalogue"] = _catalogue_data
     state.app.jinja_env.globals["files_file_types"] = _file_type_list
     state.app.jinja_env.globals["primary_image"] = _get_primary_image
+    state.app.jinja_env.globals["primary_diagram"] = _get_primary_diagram
 
 def _catalogue_data(structure_id: str = None) -> list[dict]:
     structure = None
@@ -61,7 +62,7 @@ def _file_type_list() -> list[dict]:
     file_types = {
         "image": ["jpg", "jpeg", "png", "gif", "bmp", "tiff"],
         "document": ["pdf", "doc", "docx", "pages", "txt", "rtf"],
-        "diagram": ["drawio", "vsdx", "graffle", "key"],
+        "diagram": ["drawio", "vsdx", "graffle", "key", "pdf"],
         "drawing": ["svg", "ai", "dwg"],
         "report": ["pdf", "ppt", "pptx", "keynote"]
     }
@@ -72,6 +73,12 @@ def _get_primary_image(structure_id: str = None) -> str:
     if structure_id is not None:
         structure = _load_structure_or_404(id=structure_id)
     return structure['asset'].get("primary_image", "")
+
+def _get_primary_diagram(structure_id: str = None) -> str:
+    structure = None
+    if structure_id is not None:
+        structure = _load_structure_or_404(id=structure_id)
+    return structure['asset'].get("primary_diagram", "")
 
 # ---------------------------------------------------------------------------
 # Helpers functions
@@ -96,12 +103,40 @@ def _allowed_file(filename, allowed_extensions):
 
 
 # ---------------------------------------------------------------------------
-# Primary Image
+# Primary Image/diagram
 # ---------------------------------------------------------------------------
 
 def _set_primary_image(structure, form):
+    new_primary_image = form.get("primary_image", "").strip()
+    # Find the first file matching the stored_name
+    file_obj = next(
+        (f for f in structure['files'] if f['stored_name'] == new_primary_image), 
+        None
+    )
+
+    # Safely check if it exists and its type is NOT 'image'
+    if file_obj is not None and file_obj.get('type') != 'image':
+        # Your logic here
+        print("Not an image")
+        abort(404, description="Not an image.")
     asset_data = structure['asset']
-    asset_data["primary_image"] = form.get("primary_image", "").strip()
+    asset_data["primary_image"] = new_primary_image
+
+def _set_primary_diagram(structure, form):
+    new_primary_diagram = form.get("primary_diagram", "").strip()
+    # Find the first file matching the stored_name
+    file_obj = next(
+        (f for f in structure['files'] if f['stored_name'] == new_primary_diagram), 
+        None
+    )
+
+    # Safely check if it exists and its type is NOT 'diagram'
+    if file_obj is not None and file_obj.get('type') != 'diagram':
+        # Your logic here
+        print("Not a diagram")
+        abort(404, description="Not a diagram.")
+    asset_data = structure['asset']
+    asset_data["primary_diagram"] = new_primary_diagram
 
 @files_bp.route("/<id>/set-primary-image", methods=["POST"])
 @authenticate_request("ims-files")
@@ -112,6 +147,17 @@ def set_primary_image(id):
         "asset",
         anchor, 
         lambda doc: _set_primary_image(doc, request.form),
+    )
+
+@files_bp.route("/<id>/set-primary-diagram", methods=["POST"])
+@authenticate_request("ims-files")
+def set_primary_diagram(id):
+    anchor = request.form.get("active_tab", "files")
+    return _mutate_and_redirect(
+        id,
+        "asset",
+        anchor, 
+        lambda doc: _set_primary_diagram(doc, request.form),
     )
 
 @files_bp.route("/<id>/<stored_name>/view", methods=["GET"])
@@ -134,7 +180,8 @@ def view(id, stored_name):
         abort(404, description="File not found.")
     file_name = next((f['filename'] for f in doc['files'] if f['stored_name'] == stored_name), None)
     file_extension = next((f['original_extension'] for f in doc['files'] if f['stored_name'] == stored_name), None)
-    return send_from_directory(folder_path, stored_name)
+    return send_from_directory(folder_path, stored_name,
+                               download_name=file_name+"."+file_extension)
 
 
 # ---------------------------------------------------------------------------
@@ -243,7 +290,7 @@ def upload(id):
     if not _allowed_file(file.filename, extensions):
         print(f"File type not allowed: {file.filename} with type {file_type}")
         return redirect(
-                url_for(f"ims.{structure_bp.name}.view", id=id, _anchor=anchor)
+                url_for(f"ims.{structure_bp.name}.edit", id=id, _anchor=anchor)
             )   
     # Secure and generate unique filename
     original_filename = secure_filename(file.filename)
@@ -302,5 +349,5 @@ def upload(id):
         )
 
     return redirect(
-        url_for(f"ims.{structure_bp.name}.view", id=id, _anchor=anchor)
+        url_for(f"ims.{structure_bp.name}.edit", id=id, _anchor=anchor)
     )

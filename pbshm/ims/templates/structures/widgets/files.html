@@ -15,10 +15,12 @@
 				<option value="" {% if not structure['asset'].get('primary_image') %}selected{% endif %}>No Primary Image
 				</option>
 				{% for file in files_catalogue(structure_id=id) %}
-				<option value="{{ file['stored_name'] }}" 
-					{% if structure['asset'].get('primary_image')==file['stored_name'] %} selected {% endif %}>
-					{{ file['filename'] | title }}
-				</option>
+				{% if file['type'] == 'image' %}
+					<option value="{{ file['stored_name'] }}" 
+						{% if structure['asset'].get('primary_image')==file['stored_name'] %} selected {% endif %}>
+						{{ file['filename'] | title }}
+					</option>
+				{% endif %}
 				{% endfor %}
 			</select>
 
@@ -26,8 +28,31 @@
 				<i class="bi bi-file-earmark-break-fill"></i>
 				Save Primary Image
 			</button>
+		</form>
 
+		<form method="POST" class="input-group mb-3"
+			id="primary_diagram" aria-labelledby="primary_diagram"
+			action="{{ url_for('ims.files.set_primary_diagram', id=id ) }}">
+			<input type="hidden" name="active_tab" id="activeTabInput2" value="">
+			<!-- primary diagram selection -->
+			<select class="form-control" id="primary-diagram-select" name="primary_diagram"
+				aria-label="Select Primary Diagram">
+				<option value="" {% if not structure['asset'].get('primary_diagram') %}selected{% endif %}>No Primary Diagram
+				</option>
+				{% for file in files_catalogue(structure_id=id) %}
+				{% if file['type'] == 'diagram' %}
+					<option value="{{ file['stored_name'] }}" 
+						{% if structure['asset'].get('primary_diagram')==file['stored_name'] %} selected {% endif %}>
+						{{ file['filename'] | title }}
+					</option>
+				{% endif %}
+				{% endfor %}
+			</select>
 
+			<button class="btn btn-success" type="submit" form="primary_diagram">
+				<i class="bi bi-file-earmark-break-fill"></i>
+				Save Primary Diagram
+			</button>
 		</form>
 
 		<div class="d-grid gap-2 d-md-flex justify-content-md-end">
@@ -48,6 +73,7 @@
 				<td>File Name</td>
 				<td>Uploaded Date/Time</td>
 				<td>Description</td>
+				<td>Type</td>
 				<td>Extension</td>
 				{% if mode == "edit" %}<td class="icon-column-1"></td>{% endif %}
 			</tr>
@@ -72,6 +98,7 @@
 				</td>
 				<td>{{ file['uploaded_at'].strftime('%d/%m/%Y %H:%M:%S') }}</td>
 				<td>{{ file["description"] | title }}</td>
+				<td>{{ file["type"] | title }}</td>
 				<td>{{ file["original_extension"] | lower }}</td>
 				{% if mode == "edit" %}
 				<td>

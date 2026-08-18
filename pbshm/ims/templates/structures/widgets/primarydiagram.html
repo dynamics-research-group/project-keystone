@@ -1,0 +1,18 @@
+<div class="row">
+
+
+    {% set diagram_stored_name = primary_diagram(structure_id=id) %}
+
+    {% if diagram_stored_name %}
+        <a href="{{ url_for('ims.files.view', id=id, stored_name=primary_diagram(structure_id=id) )}}"
+            target="_blank"
+            rel="noopener noreferrer">
+            View Primary Diagram
+        </a>
+    {% else %}
+        <p>No primary diagram selected</p>
+    {% endif %}
+
+    
+
+</div>
