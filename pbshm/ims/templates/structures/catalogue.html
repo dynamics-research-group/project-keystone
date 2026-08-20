@@ -35,39 +35,69 @@
 {% endblock %}
 {% block content %}
 
-{% include "structures/widgets/search.html" %}
+<!-- tabs navigation -->
+<ul class="nav nav-tabs" role="tablist">
 
-<!-- list structures -->
-<table class="table table-hover table-sm">
-	<thead class="table-dark">
-		<tr>
-			<td>Name</td>
-			<td>Owner</td>
-			<td>Manager</td>
-			<td>Segments</td>
-			<td>Type</td>
-			<td>Sub-Type</td>
-			<td>Zone</td>
-			<td>Status</td>
-		</tr>
-	</thead>
-	<tbody>
-		{% for entity in data %}
-		<tr>
-			<td>
-				<a class="text-reset" href="{{ url_for('ims.structures.view', id=entity['id']) }}">
-					{{ entity["asset"]["name"] | title }}
-				</a>
-			</td>
-			<td>{{ entity["asset"]["owner"] | title }}</td>
-			<td>{{ entity["asset"]["manager"] | title }}</td>
-			<td>{{ entity["segments_count"] }}</td>
-			<td>{{ entity["type"]["name"] | title }}</td>
-			<td>{{ entity["type"]["type"]["name"] | title }}</td>
-			<td>{{ entity["asset"]["zone"] | title }}</td>
-			<td>{{ entity["status"] | title }}</td>
-		</tr>
-		{% endfor %}
-	</tbody>
-</table>
+	{% set tabs = [{'name':'List'}, {'name':'Search'}] %}
+
+	{% for tab in tabs %}
+	{% set key = tab["name"].lower().replace(" ", "-") %}
+	<li class="nav-item" role="presentation">
+		<button class="nav-link {{ 'active' if loop.first }}" data-bs-toggle="tab" type="button" role="tab"
+			id="{{ loop.index0 }}-{{ key }}-tab" aria-controls="{{ loop.index0 }}-{{ key }}" data-bs-target="#{{ loop.index0 }}-{{ key }}"
+			aria-selected="{{ 'true' if loop.first else 'false' }}">
+			{{ tab['name'] | title }}
+		</button>
+	</li>
+	{% endfor %}
+</ul>
+<!-- tabs content -->
+<div class="tab-content mb-3">
+	{% for tab in tabs %}
+	{% set key = tab["name"].lower().replace(" ", "-") %}
+	<div class="tab-pane fade show {{ 'active' if loop.first }} border border-top-0 rounded-bottom px-3 p-3"
+		role="tabpanel" id="{{ loop.index0 }}-{{ key }}" aria-labelledby="{{ loop.index0 }}-{{ key }}-tab">
+		{% if tab['name'] == 'Search' %}
+		{% include "structures/widgets/search.html" %}
+		{% elif tab['name'] == 'List' %}
+
+		<!-- list structures -->
+		<table class="table table-hover table-sm">
+			<thead class="table-dark">
+				<tr>
+					<td>Name</td>
+					<td>Owner</td>
+					<td>Manager</td>
+					<td>Segments</td>
+					<td>Type</td>
+					<td>Sub-Type</td>
+					<td>Zone</td>
+					<td>Status</td>
+				</tr>
+			</thead>
+			<tbody>
+				{% for entity in data %}
+				<tr>
+					<td>
+						<a class="text-reset" href="{{ url_for('ims.structures.view', id=entity['id']) }}">
+							{{ entity["asset"]["name"] | title }}
+						</a>
+					</td>
+					<td>{{ entity["asset"]["owner"] | title }}</td>
+					<td>{{ entity["asset"]["manager"] | title }}</td>
+					<td>{{ entity["segments_count"] }}</td>
+					<td>{{ entity["type"]["name"] | title }}</td>
+					<td>{{ entity["type"]["type"]["name"] | title }}</td>
+					<td>{{ entity["asset"]["zone"] | title }}</td>
+					<td>{{ entity["status"] | title }}</td>
+				</tr>
+				{% endfor %}
+			</tbody>
+		</table>
+		
+		{% endif %}
+	</div>
+	{% endfor %}
+</div>
+
 {% endblock %}
