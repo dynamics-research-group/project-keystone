@@ -214,8 +214,8 @@ def _get_metadata_list(structure_type):
 # Catalogue, structure add/remove, view & edit (overview)
 # ---------------------------------------------------------------------------
 
-@search_bp.route("/<structure_type_id>/search")
-@search_bp.route("/search")
+@search_bp.route("/<structure_type_id>/")
+@search_bp.route("/")
 @authenticate_request("ims-structures-catalog")
 def search(structure_type_id=None):
     """Returns a searched catalogue/list page for structures, optionally scoped to a structure type."""
@@ -374,7 +374,6 @@ def search(structure_type_id=None):
             )
         )
 
-    lookup_data = _structure_type_lookup_data(structure_type)
 
     return render_template(
         f"{structure_bp.name}/catalogue.html",
@@ -382,7 +381,6 @@ def search(structure_type_id=None):
         structure_type=structure_type,
         struct_type_id=structure_type_id,
         available_structure_types=available_structure_types,
-        lookup_data=lookup_data,
         search_params=search_params,
     )
 
