@@ -1,0 +1,88 @@
+<!-- Load Leaflet CSS and JS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<div>
+    <div id="leaflet_map" style="height: 500px; width: 100%;"></div>
+</div>
+
+<script>
+    var structures = 
+    {% if data %}
+        {{ data | tojson | safe }}
+    {% else %}
+        [{{ structure | tojson | safe }}]
+    {% endif %};
+
+    // --- DEBUGGING (identical) ---
+    {% if config.DEBUG %}
+        console.log("FULL structures data:", structures);
+        console.log("Length:", structures.length);
+        if (structures.length > 0) {
+            console.log("First structure:", structures[0]);
+            console.log("Latitude type:", typeof structures[0].metadata.Latitude);
+            console.log("Latitude value:", structures[0].metadata.Latitude);
+            console.log("Longitude value:", structures[0].metadata.Longitude);
+        }
+    {% endif %}
+    // --- END DEBUG ---
+
+    document.addEventListener('DOMContentLoaded', function() {
+        // 1. Validate and collect valid coordinates
+        var validPositions = [];
+        for (var i = 0; i < structures.length; i++) {
+            var s = structures[i];
+            var lat = parseFloat(s.metadata.latitude ?? s.metadata.lat ?? s.metadata.Latitude);
+            var lng = parseFloat(s.metadata.longitude ?? s.metadata.lng ?? s.metadata.Longitude ?? s.metadata.lon);
+            if (!isNaN(lat) && !isNaN(lng)) {
+                validPositions.push({lat: lat, lng: lng});
+            } else {
+                console.warn("Skipping invalid coordinates for structure:", s);
+            }
+        }
+
+        // 2. Default center (used if no markers)
+        var defaultCenter = [0, 0];
+
+        // 3. Create the map
+        var map = L.map('leaflet_map');
+
+        // 4. Define available base tile layers
+        var baseLayers = {
+            "OpenStreetMap": L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }),
+            "CartoDB Light": L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, &copy; CartoDB'
+            }),
+            "OpenTopoMap": L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://opentopomap.org">OpenTopoMap</a>'
+            })
+        };
+
+        // 5. Add the default layer (OpenTopoMap) and the layer control
+        var defaultLayer = baseLayers["OpenTopoMap"];
+        defaultLayer.addTo(map);
+        L.control.layers(baseLayers).addTo(map);
+
+        // 6. Add markers for all valid positions
+        for (var i = 0; i < validPositions.length; i++) {
+            var pos = validPositions[i];
+            var marker = L.marker([pos.lat, pos.lng])
+                .addTo(map)
+                .bindPopup(structures[i].asset.name || "Structure");
+        }
+
+        // 7. Fit map to show all markers WITH padding
+        if (validPositions.length > 0) {
+            var bounds = L.latLngBounds(validPositions);
+            map.fitBounds(bounds, {
+                paddingTopLeft: [50, 50],
+                paddingBottomRight: [50, 50]
+            });
+        } else {
+            map.setView(defaultCenter, 2);
+            console.warn("No valid coordinates found - showing default world view");
+        }
+    });
+</script>

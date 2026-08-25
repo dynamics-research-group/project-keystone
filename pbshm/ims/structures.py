@@ -305,12 +305,6 @@ def view(id):
                 "type": "custom",
                 "template": "structures/widgets/overview.html",
                 "order": 0,
-            },
-            {
-                "name": "Map",
-                "type": "custom",
-                "template": "structures/widgets/map.html",
-                "order": 2,
             }
         ],
         structure_type_data["tabs"],
