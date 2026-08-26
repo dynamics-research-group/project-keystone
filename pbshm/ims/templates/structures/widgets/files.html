@@ -116,9 +116,18 @@
 				</td>
 				{% endif %}
 				<td>
+					{% if file['type'] == 'image' or file['type'] == 'diagram' and file['original_extension'] == 'pdf' %}
+
+					<a href="{{ url_for('ims.files.view', id=id, stored_name=file['stored_name']) }}"
+						target="_blank"
+						rel="noopener noreferrer">
+						{{ file["filename"] | title }}
+					</a>
+					{% else %}
 					<a href="{{ url_for('ims.files.download', id=id, stored_name=file['stored_name']) }}">
 						{{ file["filename"] | title }}
 					</a>
+					{% endif %}
 				</td>
 				<td>{{ file['uploaded_at'].strftime('%d/%m/%Y %H:%M:%S') }}</td>
 				<td>{{ file["description"] | title }}</td>
