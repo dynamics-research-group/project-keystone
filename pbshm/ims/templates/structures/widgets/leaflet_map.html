@@ -13,6 +13,7 @@
     {% else %}
         [{{ structure | tojson | safe }}]
     {% endif %};
+    var structureDetailUrlTemplate = {{ url_for('ims.structures.view', id='__STRUCTURE_ID__') | tojson }};
 
     // --- DEBUGGING (identical) ---
     {% if config.DEBUG %}
@@ -29,13 +30,16 @@
 
     document.addEventListener('DOMContentLoaded', function() {
         // 1. Validate and collect valid coordinates
-        var validPositions = [];
+        var markerData = [];
         for (var i = 0; i < structures.length; i++) {
             var s = structures[i];
             var lat = parseFloat(s.metadata.latitude ?? s.metadata.lat ?? s.metadata.Latitude);
             var lng = parseFloat(s.metadata.longitude ?? s.metadata.lng ?? s.metadata.Longitude ?? s.metadata.lon);
             if (!isNaN(lat) && !isNaN(lng)) {
-                validPositions.push({lat: lat, lng: lng});
+                markerData.push({
+                    position: {lat: lat, lng: lng},
+                    structure: s
+                });
             } else {
                 console.warn("Skipping invalid coordinates for structure:", s);
             }
@@ -66,16 +70,31 @@
         L.control.layers(baseLayers).addTo(map);
 
         // 6. Add markers for all valid positions
-        for (var i = 0; i < validPositions.length; i++) {
-            var pos = validPositions[i];
-            var marker = L.marker([pos.lat, pos.lng])
+        for (var i = 0; i < markerData.length; i++) {
+            var markerEntry = markerData[i];
+            var structure = markerEntry.structure;
+            var popupContent = document.createElement("div");
+            var name = document.createElement("div");
+            var link = document.createElement("a");
+
+            name.textContent = structure.asset.name || "Structure";
+            link.href = structureDetailUrlTemplate.replace("__STRUCTURE_ID__", structure.id);
+            link.textContent = "View structure details";
+
+            popupContent.appendChild(name);
+            popupContent.appendChild(link);
+
+            var marker = L.marker([markerEntry.position.lat, markerEntry.position.lng])
                 .addTo(map)
-                .bindPopup(structures[i].asset.name || "Structure");
+                .bindPopup(popupContent);
         }
 
         // 7. Fit map to show all markers WITH padding
-        if (validPositions.length > 0) {
-            var bounds = L.latLngBounds(validPositions);
+        if (markerData.length > 0) {
+            var bounds = L.latLngBounds();
+            for (var i = 0; i < markerData.length; i++) {
+                bounds.extend(markerData[i].position);
+            }
             map.fitBounds(bounds, {
                 paddingTopLeft: [50, 50],
                 paddingBottomRight: [50, 50]
