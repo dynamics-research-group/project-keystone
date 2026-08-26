@@ -12,6 +12,7 @@
     {% else %}
         [{{ structure | tojson | safe }}]
     {% endif %};
+    var structureDetailUrlTemplate = {{ url_for('ims.structures.view', id='__STRUCTURE_ID__') | tojson }};
 
     // --- DEBUGGING: Inspect the data ---
     {% if config.DEBUG %}
@@ -28,14 +29,17 @@
 
     function initMap() {
         // 1. Validate and collect valid coordinates
-        var validPositions = [];
+        var markerData = [];
         for (var i = 0; i < structures.length; i++) {
             var s = structures[i];
             // Try to get lat/lng from various possible field names
             var lat = parseFloat(s.metadata.latitude ?? s.metadata.lat ?? s.metadata.Latitude);
             var lng = parseFloat(s.metadata.longitude ?? s.metadata.lng ?? s.metadata.Longitude ?? s.metadata.lon);
             if (!isNaN(lat) && !isNaN(lng)) {
-                validPositions.push({lat: lat, lng: lng});
+                markerData.push({
+                    position: {lat: lat, lng: lng},
+                    structure: s
+                });
             } else {
                 console.warn("Skipping invalid coordinates for structure:", s);
             }
@@ -51,24 +55,46 @@
         var map = new google.maps.Map(document.getElementById('map'), {
             mapId: 'Structure Map',
         });
+        var infoWindow = new google.maps.InfoWindow();
 
         // 4. Add markers for all valid positions
-        for (var i = 0; i < validPositions.length; i++) {
-            var pos = validPositions[i];
+        for (var i = 0; i < markerData.length; i++) {
+            var markerEntry = markerData[i];
+            var structure = markerEntry.structure;
             // Use AdvancedMarkerElement (recommended) or classic Marker
             var marker = new google.maps.marker.AdvancedMarkerElement({
-                position: pos,
+                position: markerEntry.position,
                 map: map,
-                title: structures[i].asset.name || "Structure"
+                title: structure.asset.name || "Structure"
             });
-            // Optionally add info windows here
+
+            marker.addListener("click", (function(currentMarker, currentStructure) {
+                return function() {
+                    var content = document.createElement("div");
+                    var name = document.createElement("div");
+                    var link = document.createElement("a");
+
+                    name.textContent = currentStructure.asset.name || "Structure";
+                    link.href = structureDetailUrlTemplate.replace("__STRUCTURE_ID__", currentStructure.id);
+                    link.textContent = "View structure details";
+
+                    content.appendChild(name);
+                    content.appendChild(link);
+
+                    infoWindow.setContent(content);
+                    infoWindow.open({
+                        anchor: currentMarker,
+                        map: map,
+                    });
+                };
+            })(marker, structure));
         }
 
         // 5. Fit the map to show all markers WITH padding
-        if (validPositions.length > 0) {
+        if (markerData.length > 0) {
             var bounds = new google.maps.LatLngBounds();
-            for (var i = 0; i < validPositions.length; i++) {
-                bounds.extend(validPositions[i]);
+            for (var i = 0; i < markerData.length; i++) {
+                bounds.extend(markerData[i].position);
             }
             // Apply padding (in pixels) – adjust these values as needed
             map.fitBounds(bounds, {
