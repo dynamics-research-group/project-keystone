@@ -92,6 +92,18 @@
 				</td>
 				{% endif %}
 				<td >
+					{% if file['type'] == 'image' %}
+					<img src="{{ url_for('ims.files.view', id=id, stored_name=file['stored_name']) }}"
+						class="img-thumbnail d-block mb-1"
+						style="max-height:80px; max-width:120px; object-fit:contain;"
+						alt="{{ file['filename'] | title }}">
+					{% elif file['type'] == 'diagram' and file['original_extension'] == 'pdf' %}
+					<iframe src="{{ url_for('ims.files.view', id=id, stored_name=file['stored_name']) }}"
+						class="d-block mb-1"
+						style="width:120px; height:80px; border:1px solid #dee2e6; border-radius:4px;"
+						scrolling="no">
+					</iframe>
+					{% endif %}
 					<a href="{{ url_for('ims.files.download', id=id, stored_name=file['stored_name']) }}">
 						{{ file["filename"] | title }}
 					</a>

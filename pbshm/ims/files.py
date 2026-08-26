@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import mimetypes
 
 from bson import ObjectId
 from flask import Blueprint, request, redirect, render_template, url_for, abort, current_app, jsonify, send_from_directory
@@ -180,8 +181,10 @@ def view(id, stored_name):
         abort(404, description="File not found.")
     file_name = next((f['filename'] for f in doc['files'] if f['stored_name'] == stored_name), None)
     file_extension = next((f['original_extension'] for f in doc['files'] if f['stored_name'] == stored_name), None)
+    mime_type, _ = mimetypes.guess_type(f"dummy.{file_extension}") if file_extension else (None, None)
     return send_from_directory(folder_path, stored_name,
-                               download_name=file_name+"."+file_extension)
+                               download_name=file_name+"."+file_extension,
+                               mimetype=mime_type)
 
 
 # ---------------------------------------------------------------------------
