@@ -66,10 +66,19 @@
 	{% endif %}
 
 
+	{% set all_files = files_catalogue(structure_id=id) %}
+	{% set ns = namespace(has_preview=false) %}
+	{% for file in all_files %}
+		{% if file['type'] == 'image' or (file['type'] == 'diagram' and file['original_extension'] == 'pdf') %}
+			{% set ns.has_preview = true %}
+		{% endif %}
+	{% endfor %}
+
 	<table class="table table-stripped align-middle">
 		<thead>
 			<tr class="table-light">
 				{% if mode == "edit" %}<td class="icon-column-1"></td>{% endif %}
+				{% if ns.has_preview %}<td>Preview</td>{% endif %}
 				<td>File Name</td>
 				<td>Uploaded Date/Time</td>
 				<td>Description</td>
@@ -79,7 +88,7 @@
 			</tr>
 		</thead>
 		<tbody>
-			{% for file in files_catalogue(structure_id=id) %}
+			{% for file in all_files %}
 			<tr>
 				{% if mode == "edit" %}
 				<td>
@@ -91,19 +100,22 @@
 					</button>
 				</td>
 				{% endif %}
-				<td >
+				{% if ns.has_preview %}
+				<td>
 					{% if file['type'] == 'image' %}
 					<img src="{{ url_for('ims.files.view', id=id, stored_name=file['stored_name']) }}"
-						class="img-thumbnail d-block mb-1"
-						style="max-height:80px; max-width:120px; object-fit:contain;"
+						class="img-thumbnail"
+						style="max-height:150px; max-width:200px; object-fit:contain;"
 						alt="{{ file['filename'] | title }}">
 					{% elif file['type'] == 'diagram' and file['original_extension'] == 'pdf' %}
 					<iframe src="{{ url_for('ims.files.view', id=id, stored_name=file['stored_name']) }}"
-						class="d-block mb-1"
-						style="width:120px; height:80px; border:1px solid #dee2e6; border-radius:4px;"
+						style="width:200px; height:150px; border:1px solid #dee2e6; border-radius:4px;"
 						scrolling="no">
 					</iframe>
 					{% endif %}
+				</td>
+				{% endif %}
+				<td>
 					<a href="{{ url_for('ims.files.download', id=id, stored_name=file['stored_name']) }}">
 						{{ file["filename"] | title }}
 					</a>
