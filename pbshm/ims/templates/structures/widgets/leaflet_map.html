@@ -14,6 +14,89 @@
         [{{ structure | tojson | safe }}]
     {% endif %};
     var structureDetailUrlTemplate = {{ url_for('ims.structures.view', id='__STRUCTURE_ID__') | tojson }};
+    var fileViewUrlTemplate = null;
+
+    function escapeHtml(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/\"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function buildFileViewUrl(structureId, storedName) {
+        if (!structureId || !storedName) return null;
+        if (typeof storedName === 'string' && /^(https?:)?\/\//.test(storedName)) return storedName;
+        if (!fileViewUrlTemplate) return null;
+        return fileViewUrlTemplate
+            .replace('__STRUCTURE_ID__', String(structureId))
+            .replace('__STORED_NAME__', encodeURIComponent(String(storedName)));
+    }
+
+    function resolvePrimaryImageUrl(structure) {
+        if (!structure) return null;
+
+        var asset = structure.asset || {};
+
+        if (asset.primary_image) {
+            if (typeof asset.primary_image === 'string') {
+                return buildFileViewUrl(structure.id, asset.primary_image);
+            }
+            if (typeof asset.primary_image === 'object') {
+                if (typeof asset.primary_image.stored_name === 'string') {
+                    return buildFileViewUrl(structure.id, asset.primary_image.stored_name);
+                }
+                if (typeof asset.primary_image.url === 'string') return asset.primary_image.url;
+                if (typeof asset.primary_image.src === 'string') return asset.primary_image.src;
+            }
+        }
+
+        var fileList = Array.isArray(structure.files) ? structure.files : [];
+        for (var i = 0; i < fileList.length; i++) {
+            var file = fileList[i];
+            if (file && file.type === 'image') {
+                if (file.stored_name) return buildFileViewUrl(structure.id, file.stored_name);
+                if (file.url) return file.url;
+            }
+        }
+
+        return null;
+    }
+
+    function buildPopupHtml(structure) {
+        var asset = structure && structure.asset ? structure.asset : {};
+        var type = structure && structure.type ? structure.type : {};
+        var subtype = (type.type && type.type.name) || '';
+        var imageUrl = resolvePrimaryImageUrl(structure);
+        var fields = [
+            ['Tag', asset.tag],
+            ['Owner', asset.owner],
+            ['Manager', asset.manager || asset.Manager],
+            ['Zone', asset.zone],
+            ['Type', type.name],
+            ['Sub-type', subtype],
+            ['Status', structure && structure.status],
+        ];
+
+        var html = '<div style="max-width: 280px; font-size: 13px;">';
+        if (imageUrl) {
+            html += '<img src="' + escapeHtml(imageUrl) + '" alt="Structure image" style="max-width: 220px; max-height: 120px; object-fit: cover; border-radius: 4px; display: block; margin-bottom: 8px;">';
+        }
+        html += '<div style="font-weight: 600; margin-bottom: 6px;">' + escapeHtml(asset.name || structure.name || 'Structure') + '</div>';
+
+        for (var i = 0; i < fields.length; i++) {
+            var label = fields[i][0];
+            var value = fields[i][1];
+            if (value === null || value === undefined || value === '') continue;
+            html += '<div><strong>' + escapeHtml(label) + ':</strong> ' + escapeHtml(value) + '</div>';
+        }
+
+        var detailUrl = structureDetailUrlTemplate.replace('__STRUCTURE_ID__', structure.id);
+        html += '<div style="margin-top: 8px;"><a href="' + escapeHtml(detailUrl) + '" target="_blank" rel="noopener noreferrer">View structure details</a></div>';
+        html += '</div>';
+        return html;
+    }
 
     // --- DEBUGGING (identical) ---
     {% if config.DEBUG %}
@@ -30,15 +113,15 @@
 
     document.addEventListener('DOMContentLoaded', function() {
         // 1. Validate and collect valid coordinates
-        var markerData = [];
+        var validEntries = [];
         for (var i = 0; i < structures.length; i++) {
             var s = structures[i];
             var lat = parseFloat(s.metadata.latitude ?? s.metadata.lat ?? s.metadata.Latitude);
             var lng = parseFloat(s.metadata.longitude ?? s.metadata.lng ?? s.metadata.Longitude ?? s.metadata.lon);
             if (!isNaN(lat) && !isNaN(lng)) {
-                markerData.push({
+                validEntries.push({
                     position: {lat: lat, lng: lng},
-                    structure: s
+                    structure: s,
                 });
             } else {
                 console.warn("Skipping invalid coordinates for structure:", s);
@@ -70,30 +153,20 @@
         L.control.layers(baseLayers).addTo(map);
 
         // 6. Add markers for all valid positions
-        for (var i = 0; i < markerData.length; i++) {
-            var markerEntry = markerData[i];
-            var structure = markerEntry.structure;
-            var popupContent = document.createElement("div");
-            var name = document.createElement("div");
-            var link = document.createElement("a");
-
-            name.textContent = structure.asset.name || "Structure";
-            link.href = structureDetailUrlTemplate.replace("__STRUCTURE_ID__", structure.id);
-            link.textContent = "View structure details";
-
-            popupContent.appendChild(name);
-            popupContent.appendChild(link);
-
-            var marker = L.marker([markerEntry.position.lat, markerEntry.position.lng])
+        for (var i = 0; i < validEntries.length; i++) {
+            var entry = validEntries[i];
+            var pos = entry.position;
+            var structure = entry.structure;
+            var marker = L.marker([pos.lat, pos.lng])
                 .addTo(map)
-                .bindPopup(popupContent);
+                .bindPopup(buildPopupHtml(structure));
         }
 
         // 7. Fit map to show all markers WITH padding
-        if (markerData.length > 0) {
+        if (validEntries.length > 0) {
             var bounds = L.latLngBounds();
-            for (var i = 0; i < markerData.length; i++) {
-                bounds.extend(markerData[i].position);
+            for (var i = 0; i < validEntries.length; i++) {
+                bounds.extend(validEntries[i].position);
             }
             map.fitBounds(bounds, {
                 paddingTopLeft: [50, 50],
