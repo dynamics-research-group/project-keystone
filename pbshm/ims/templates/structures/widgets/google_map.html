@@ -221,7 +221,7 @@
             var pos = entry.position;
             var structure = entry.structure;
             var marker = new google.maps.marker.AdvancedMarkerElement({
-                position: pos,
+                position: markerEntry.position,
                 map: map,
                 title: structure.asset.name || "Structure"
             });
