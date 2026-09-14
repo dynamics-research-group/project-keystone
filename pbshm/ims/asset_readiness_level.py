@@ -143,11 +143,13 @@ def _assess():
 # Asset Readiness Level (ARL) Assessment
 # --------------------------------------------------------------------------
 
-@asset_readiness_level_bp.route("/assess", methods=["GET"])
+
+@asset_readiness_level_bp.route("/assess", defaults={"id": None}, methods=["GET"])
+@asset_readiness_level_bp.route("/<id>/assess", methods=["GET"])
 @authenticate_request("ims-asset_readiness-level")
-def assess():
+def assess(id):
 
     _assess()
 
     # redirect to the structures catalogue page after assessment
-    return redirect(url_for(f"ims.{structure_bp.name}.catalogue"))
+    return redirect(url_for(f"ims.{structure_bp.name}.catalogue", structure_type_id=id))
