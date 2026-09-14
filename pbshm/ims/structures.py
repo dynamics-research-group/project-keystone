@@ -253,6 +253,7 @@ def catalogue(structure_type_id=None):
                     "asset": 1,
                     "segments_count": {"$size": "$segments"},
                     "status": 1,
+                    "asset_readiness_level": 1,
                 }
             },
             {"$sort": {"name": 1}},

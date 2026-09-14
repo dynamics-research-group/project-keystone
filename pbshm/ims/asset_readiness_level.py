@@ -89,7 +89,7 @@ def _assess():
                                     "case": {
                                         "$and": [
                                             {"$ne": [{"$type": "$features"}, "missing"]},
-                                            {"$eq": ["$health", 1]}
+                                            {"$eq": ["$health.state", 1]}
                                         ]
                                     },
                                     "then": 4
