@@ -183,7 +183,7 @@
 
 <!-- asset readiness level assessment action -->
 <div class="d-flex justify-content-end">
-	<form method="GET" action="{{ url_for('ims.asset_readiness_level.assess') }}">
+	<form method="GET" action="{{ url_for('ims.asset_readiness_level.assess', id=struct_type_id) }}">
         <button class="btn btn-outline-secondary" type="submit">
             <i class="bi bi-plus-lg"></i>
             Assess Asset Readiness Levels
