@@ -27,6 +27,26 @@ asset_readiness_level_bp = Blueprint(
 # Widget functions
 # --------------------------------------------------------------------------
 
+@asset_readiness_level_bp.record_once
+def register_functions(state):
+    state.app.jinja_env.globals["arl_counts_data"] = _arl_counts
+
+def _arl_counts(data: list) -> dict:
+    # This function will be used in the Jinja2 template to get the ARL counts
+    arl_counts = [0, 0, 0, 0, 0]
+    arl_unassessed = 0
+    for structure in data:
+        level = structure.get("asset_readiness_level")
+        if level in (0, 1, 2, 3, 4):
+            arl_counts[level] += 1
+        else:
+            arl_unassessed += 1
+    
+    return {
+        "arl_counts": arl_counts,
+        "arl_unassessed": arl_unassessed,
+    }
+
 def get_pbshm_schema(version="latest"):
     #Retrieve Asset List
         print("Retrieving list of assets for {version}".format(version=version))
@@ -123,11 +143,13 @@ def _assess():
 # Asset Readiness Level (ARL) Assessment
 # --------------------------------------------------------------------------
 
-@asset_readiness_level_bp.route("/assess", methods=["GET"])
+
+@asset_readiness_level_bp.route("/assess", defaults={"id": None}, methods=["GET"])
+@asset_readiness_level_bp.route("/<id>/assess", methods=["GET"])
 @authenticate_request("ims-asset_readiness-level")
-def assess():
+def assess(id):
 
     _assess()
 
     # redirect to the structures catalogue page after assessment
-    return redirect(url_for(f"ims.{structure_bp.name}.catalogue"))
+    return redirect(url_for(f"ims.{structure_bp.name}.catalogue", structure_type_id=id))
