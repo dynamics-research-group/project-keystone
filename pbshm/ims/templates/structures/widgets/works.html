@@ -1,0 +1,36 @@
+<div class="d-flex justify-content-end mb-3">
+    <a href="{{ url_for('ims.works.edit', structure_id=id) }}" class="btn btn-outline-secondary">
+        <i class="bi bi-plus-lg"></i>
+        Add
+    </a>
+</div>
+
+<!-- table of works -->
+<table class="table table-hover table-sm">
+    <thead class="table-dark">
+        <tr>
+            <td>Date</td>
+            <td>Inspection Report Date</td>
+            <td>Planner</td>
+            <td>Segments</td>
+            <td class="text-end">Cost</td>
+            <td>Status</td>
+        </tr>
+    </thead>
+    <tbody>
+        {% for entity in work_catalogue(structure_id=id) %}
+        <tr>
+            <td>
+                <a class="text-reset" href="{{ url_for('ims.works.view', id=entity['id'])}}">
+                    {{ entity["date"] }}
+                </a>
+            </td>
+            <td>{{ entity["inspection"]["date"] }}</td>
+            <td>{{ entity["planner"] }}</td>
+            <td>{{ entity["segment_count"] }}</td>
+            <td class="text-end">{{ "£{:,.2f}".format(entity["current_cost"] if "current_cost" in entity else 0)}}</td>
+            <td>{{ entity["status"] | title }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
