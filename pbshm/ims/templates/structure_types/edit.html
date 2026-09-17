@@ -551,9 +551,9 @@
 </div>
 {% endif %}
 
-<!-- Inspections: Types, Conditions and Scales -->
+<!-- Inspections & Works: Types, Statuses, Conditions and Scales -->
 {% if id %}
-<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 mb-4 g-4">
+<div class="row row-cols-1 row-cols-md-2 mb-4 g-4">
 	<div class="col">
 		<div class="card h-100" id="types_section">
 			<div class="card-header">
@@ -654,6 +654,92 @@
 						<i class="bi bi-bar-chart"></i>
 						Total: <strong>{{ current_structure_type_json["inspections"]["types"]|length }}</strong>
 						Inspection Type{% if current_structure_type_json["inspections"]["types"]|length != 1 %}s{% endif %}
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="col">
+		<div class="card h-100" id="work_statuses_section">
+			<div class="card-header">
+				<!-- Add new work status form -->
+				<form method="POST" action="{{ url_for('ims.structure_types.work_status_add',id=id, _anchor='work_statuses_section') }}">
+					<div class="input-group">
+						<input type="text" name="work_status_name" required autocomplete="off" class="form-control"
+							placeholder="Work status name...">
+						<button type="submit" class="btn btn-success">
+							<i class="bi bi-plus-lg"></i>
+							Add Status
+						</button>
+					</div>
+				</form>
+			</div>
+			<!-- Display Statuses table -->
+			<table class="table table-hover mb-0">
+				<thead class="table-light">
+					<tr>
+						<th class="table-edit-column"></th>
+						<th>Name</th>
+						<th class="table-remove-column"></th>
+					</tr>
+				</thead>
+				<tbody>
+					{% for status in current_structure_type_json["works"]["statuses"] %}
+					<tr>
+						<td class="table-edit-column">
+							<button type="button" class="btn btn-outline-dark btn-sm" data-bs-toggle="modal"
+								data-bs-target="#edit-work-status-modal" data-bs-work-status='{{ status | tojson }}'
+								data-bs-index='{{ loop.index0 }}'
+								data-bs-update-url="{{ url_for('ims.structure_types.work_status_update', id=id, index=loop.index0) }}">
+								<i class="bi bi-pencil-square"></i>
+							</button>
+						</td>
+						<td>
+							{{ status["name"] }}
+						</td>
+						<td class="table-remove-column text-end">
+							<form method="POST"
+								action="{{ url_for('ims.structure_types.work_status_remove',id=id, index=loop.index0, _anchor='work_statuses_section') }}"
+								class="d-inline">
+								<button type="submit" class="btn btn-outline-danger btn-sm"
+									onclick="return confirm('Remove this Work Status?')">
+									<i class="bi bi-x-lg"></i>
+									Remove
+								</button>
+							</form>
+						</td>
+					</tr>
+					{% endfor %}
+					{% if current_structure_type_json["works"]["statuses"]|length == 0 %}
+					<tr>
+						<td colspan="3" class="text-center text-secondary">
+							No Work Statuses
+						</td>
+					</tr>
+					{% endif %}
+				</tbody>
+			</table>
+
+			<div class="card-footer mt-auto">
+				<div class="row">
+					<div class="col">
+						{% if current_structure_type_json["works"]["statuses"] %}
+						<form method="POST"
+							action="{{ url_for('ims.structure_types.work_status_clear',id=id, _anchor='work_statuses_section') }}">
+							<button type="submit" class="btn btn-outline-danger btn-sm"
+								onclick="return confirm('Are you sure you want to clear all Work Statuses?')">
+								<i class="bi bi-trash"></i>
+								Clear All
+							</button>
+						</form>
+						{% endif %}
+					</div>
+
+					<div class="col text-end {{ 'pt-1' if current_structure_type_json['works']['statuses']|length > 0 else 'pt-0'}}">
+						<i class="bi bi-bar-chart"></i>
+						Total: <strong>{{ current_structure_type_json["works"]["statuses"]|length }}</strong>
+						Work Status{% if current_structure_type_json["works"]["statuses"]|length != 1 %}es{% endif %}
 					</div>
 				</div>
 			</div>
@@ -1188,6 +1274,29 @@
 	</div>
 </div>
 
+<!-- Work Status edit modal popup -->
+<div class="modal fade" id="edit-work-status-modal" tabindex="-1" aria-labelledby="work-status-modal-label" aria-hidden="true">
+	<div class="modal-dialog modal-lg">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h5 class="modal-title" id="work-status-modal-label">Edit Work Status</h5>
+			</div>
+			<div class="modal-body">
+				<form id="editForm_work_status" method="post">
+					<div class="input-group">
+						<span class="input-group-text">Name</span>
+						<input type="text" class="form-control" id="work-status-name" name="work_status_name_update">
+					</div>
+				</form>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+				<button type="submit" form="editForm_work_status" class="btn btn-primary">Save changes</button>
+			</div>
+		</div>
+	</div>
+</div>
+
 <!-- Condition / Scale edit modal popup (shared: both are just a name + an ordered options list) -->
 <div class="modal fade" id="edit-inspection-option-group-modal" tabindex="-1" aria-labelledby="option-group-modal-label" aria-hidden="true">
 	<div class="modal-dialog modal-lg">
@@ -1485,6 +1594,15 @@
 			inspectionTypeModal.querySelector('#editForm_inspection_type').action = button.getAttribute('data-bs-update-url');
 			inspectionTypeModal.querySelector('#inspection-type-name').value = inspectionTypeData.name;
 			inspectionTypeModal.querySelector('#inspection-type-period').value = inspectionTypeData.period;
+		});
+
+		// work status edit modal
+		const workStatusModal = document.getElementById('edit-work-status-modal');
+		workStatusModal.addEventListener('show.bs.modal', function (event) {
+			const button = event.relatedTarget;
+			const statusData = JSON.parse(button.getAttribute('data-bs-work-status'));
+			workStatusModal.querySelector('#editForm_work_status').action = button.getAttribute('data-bs-update-url');
+			workStatusModal.querySelector('#work-status-name').value = statusData.name;
 		});
 
 		// condition / scale edit modal (shared: both are just a name + an ordered options list,

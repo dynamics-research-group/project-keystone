@@ -36,6 +36,7 @@ def _create_structure_type(name):
             "metadata": [],
             "tabs": [],
             "inspections": {"types": [], "conditions": [], "scales": [], "components": []},
+            "works": {"statuses": []}
         }
     )
     return result.inserted_id
@@ -781,6 +782,66 @@ def inspection_component_scale_remove(id, index, value_index):
         "inspections.components",
         lambda doc: _remove_at(_resource_at(doc, "components", index)["scales"], value_index),
         anchor="components_section",
+    )
+
+
+# ---------------------------------------------------------------------------
+# Works: Statuses
+# ---------------------------------------------------------------------------
+
+def _work_status_add(doc, form):
+    name = form.get("work_status_name", "").strip()
+    if name:
+        key = "".join([c for c in name.lower() if c.isalnum()])
+        doc["statuses"].append({"key": key, "name": name})
+
+
+def _work_status_update(doc, index, form):
+    status = _resource_at(doc, "statuses", index)
+    status["name"] = form.get("work_status_name_update", "").strip()
+
+
+@structure_type_bp.route("/<id>/works/statuses", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def work_status_add(id):
+    return _mutate_and_redirect(
+        id,
+        "works.statuses",
+        lambda doc: _work_status_add(doc, request.form),
+        anchor="work_statuses_section",
+    )
+
+
+@structure_type_bp.route("/<id>/works/statuses/<int:index>", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def work_status_update(id, index):
+    return _mutate_and_redirect(
+        id,
+        "works.statuses",
+        lambda doc: _work_status_update(doc, index, request.form),
+        anchor="work_statuses_section",
+    )
+
+
+@structure_type_bp.route("/<id>/works/statuses/<int:index>/remove", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def work_status_remove(id, index):
+    return _mutate_and_redirect(
+        id,
+        "works.statuses",
+        lambda doc: _remove_at(doc["statuses"], index),
+        anchor="work_statuses_section",
+    )
+
+
+@structure_type_bp.route("/<id>/works/statuses/clear", methods=["POST"])
+@authenticate_request("ims-structure-types-edit")
+def work_status_clear(id):
+    return _mutate_and_redirect(
+        id,
+        "works.statuses",
+        lambda doc: doc["statuses"].clear(),
+        anchor="work_statuses_section",
     )
 
 
