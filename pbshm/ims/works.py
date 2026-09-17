@@ -145,6 +145,52 @@ def _create_work(structure_name, inspection_date, planner, date, status, comment
     return result.inserted_id
 
 
+def _catalogue_data(structure_id: str = None) -> list[dict]:
+    structure = None
+    if structure_id is not None:
+        structure = _load_structure(id=structure_id)
+
+    data = []
+    for work in structure_works_collection().aggregate(
+        ([{"$match": {"asset.name": structure["asset"]["name"]}}] if structure else [])
+        + [
+            {
+                "$project": {
+                    "_id": 0,
+                    "id": "$_id",
+                    "asset.name": 1,
+                    "inspection.date": 1,
+                    "date": 1,
+                    "planner": 1,
+                    "segment_count": {"$size": "$segments"},
+                    "current_cost": {
+                        "$cond": [
+                            {"$gt": ["$stages.completed.cost", 0]},
+                            "$stages.completed.cost",
+                            {
+                                "$cond": [
+                                    {"$gt": ["$stages.quoted.cost", 0]},
+                                    "$stages.quoted.cost",
+                                    "$stages.estimated.cost",
+                                ]
+                            },
+                        ]
+                    },
+                    "status": 1,
+                }
+            }
+        ]
+    ):
+        data.append(work)
+    return data
+
+
+@work_bp.route("/catalogue")
+@authenticate_request("ims-works-catalogue")
+def catalogue():
+    return render_template(f"{work_bp.name}/catalogue.html", data=_catalogue_data())
+
+
 @work_bp.route("/<id>/remove", methods=["POST"])
 @authenticate_request("ims-works-remove")
 def remove(id):
@@ -209,7 +255,7 @@ def edit(id):
             stage_cost = request.form.get(f"stage_{key}_cost")
             stage_handler = request.form.get(f"stage_{key}_handler")
             work["stages"][key]["date"] = stage_date
-            work["stages"][key]["cost"] = stage_cost
+            work["stages"][key]["cost"] = round(float(stage_cost), 2)
             work["stages"][key]["handler"] = stage_handler
 
         # segments
