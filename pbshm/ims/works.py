@@ -196,6 +196,25 @@ def register_functions(state):
     state.app.jinja_env.globals["work_catalogue"] = _catalogue_data
 
 
+@work_bp.route("/<id>")
+@authenticate_request("ims-works-view")
+def view(id):
+    work = _load_work(id)
+    structure = _load_structure(name=work["asset"]["name"])
+    inspection = _load_inspection(
+        name=work["asset"]["name"], date=work["inspection"]["date"]
+    )
+    structure_type = _load_structure_type(structure["type"]["name"])
+    return render_template(
+        f"{work_bp.name}/view.html",
+        id=id,
+        work=work,
+        structure=structure,
+        inspection=inspection,
+        structure_type=structure_type,
+    )
+
+
 @work_bp.route("/<id>/remove", methods=["POST"])
 @authenticate_request("ims-works-remove")
 def remove(id):
