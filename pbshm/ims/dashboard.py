@@ -32,6 +32,17 @@ dashboard_bp = Blueprint(
 @authenticate_request("ims-dashboard")
 def dashboard():
     """Render the dashboard page."""
+
+    widgets = [
+        {
+            "name": "pending_inspections",
+            "template": "structures/widgets/pendinginspections.html",
+            "id": "pending_inspections",
+        }
+    ]
+
+
     return render_template(
-        "dashboard.html"
+        f"{dashboard_bp.name}/dashboard.html",
+        widgets=widgets,
     )
