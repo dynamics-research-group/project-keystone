@@ -5,7 +5,7 @@ from pbshm.authentication import authenticate_request
 
 from pbshm.ims.db import (
     config_collection,
-    structure_asset_collection,
+    structure_collection,
 )
 
 # Create the IMS Blueprint
@@ -19,7 +19,7 @@ structure_bp = Blueprint(
 # ---------------------------------------------------------------------------
 
 def _create_structure(structure_type_name, tag, name, owner, manager, zone, subtype, enabled, ):
-    result = structure_asset_collection().insert_one(
+    result = structure_collection().insert_one(
         {
             "asset": {"tag": tag, "name": name, "owner": owner, "manager": manager, "zone": zone},
             "type": {"name": structure_type_name, "type": {"name": subtype}},
@@ -48,7 +48,7 @@ def _load_structure_type_or_404(structure_type_id):
 def _load_structure_or_404(id):
     """Loads a structure document by id, aborting with 404 if it doesn't exist."""
     structure = next(
-        structure_asset_collection().aggregate(
+        structure_collection().aggregate(
             [{"$match": {"_id": ObjectId(id)}}, {"$limit": 1}]
         ),
         None,
@@ -91,7 +91,7 @@ def _mutate_and_redirect(id, field_name, anchor, mutate):
     redirects back to the given pane anchor on the edit page."""
     structure = _load_structure_or_404(id)
     mutate(structure)
-    structure_asset_collection().update_one(
+    structure_collection().update_one(
         {"_id": ObjectId(id)}, {"$set": {field_name: structure[field_name]}}
     )
     return redirect(
@@ -138,7 +138,7 @@ def metadata_update(id, index):
     structure = _load_structure_or_404(id)
     structure_type = _load_structure_type_for(structure)
     _metadata_update(structure, structure_type, index, request.form)
-    structure_asset_collection().update_one(
+    structure_collection().update_one(
         {"_id": ObjectId(id)}, {"$set": {"metadata": structure["metadata"]}}
     )
     anchor = request.form.get("redirect_anchor", "overview")
@@ -240,7 +240,7 @@ def catalogue(structure_type_id=None):
     match_dict = {"type.name": structure_type["name"]} if structure_type else {}
 
     data = []
-    for structure in structure_asset_collection().aggregate(
+    for structure in structure_collection().aggregate(
         [
             {"$match": match_dict},
             {
@@ -284,7 +284,7 @@ def catalogue(structure_type_id=None):
 @structure_bp.route("/<id>/remove", methods=["POST"])
 @authenticate_request("ims-structures-edit")
 def remove(id):
-    structure_asset_collection().delete_one({"_id": ObjectId(id)})
+    structure_collection().delete_one({"_id": ObjectId(id)})
     return redirect(url_for(f"ims.{structure_bp.name}.catalogue"))
 
 
@@ -357,7 +357,7 @@ def edit(id):
             )
         
         # update
-        structure_asset_collection().update_one(
+        structure_collection().update_one(
             {"_id": ObjectId(id)},
             {
                 "$set": {

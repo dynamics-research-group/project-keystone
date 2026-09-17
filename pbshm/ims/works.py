@@ -7,9 +7,9 @@ from pbshm.db import user_collection
 
 from pbshm.ims.db import (
     config_collection,
-    structure_asset_collection,
-    structure_inspection_collection,
-    structure_works_collection,
+    structure_collection,
+    inspection_collection,
+    work_collection,
 )
 
 # Create Work Blueprint
@@ -43,7 +43,7 @@ def _load_work(id: str) -> dict:
         dict: work order document
     """
     return _document_or_404(
-        structure_works_collection().aggregate(
+        work_collection().aggregate(
             [{"$match": {"_id": ObjectId(id)}}, {"$limit": 1}]
         )
     )
@@ -61,7 +61,7 @@ def _load_inspection(name: str, date: str = "") -> dict:
     if len(name) == 0:
         abort(404)
     return _document_or_404(
-        structure_inspection_collection().aggregate(
+        inspection_collection().aggregate(
             [
                 {
                     "$match": {"asset.name": name}
@@ -101,7 +101,7 @@ def _load_structure(id: str = "", name: str = "") -> dict:
     if len(id) == len(name) == 0:
         abort(404)
     return _document_or_404(
-        structure_asset_collection().aggregate(
+        structure_collection().aggregate(
             [
                 {
                     "$match": (
@@ -129,7 +129,7 @@ def _load_structure_type(name: str) -> dict:
 
 
 def _create_work(structure_name, inspection_date, planner, date, status, comments):
-    result = structure_works_collection().insert_one(
+    result = work_collection().insert_one(
         {
             "asset": {"name": structure_name},
             "inspection": {"date": inspection_date},
@@ -151,7 +151,7 @@ def _catalogue_data(structure_id: str = None) -> list[dict]:
         structure = _load_structure(id=structure_id)
 
     data = []
-    for work in structure_works_collection().aggregate(
+    for work in work_collection().aggregate(
         ([{"$match": {"asset.name": structure["asset"]["name"]}}] if structure else [])
         + [
             {
@@ -218,7 +218,7 @@ def view(id):
 @work_bp.route("/<id>/remove", methods=["POST"])
 @authenticate_request("ims-works-remove")
 def remove(id):
-    structure_works_collection().delete_one({"_id": ObjectId(id)})
+    work_collection().delete_one({"_id": ObjectId(id)})
     return redirect(url_for(f"ims.{work_bp.name}.catalogue"))
 
 
@@ -338,7 +338,7 @@ def edit(id):
                         }
                     )
         # update
-        structure_works_collection().update_one(
+        work_collection().update_one(
             {"_id": ObjectId(id)},
             {
                 "$set": {
