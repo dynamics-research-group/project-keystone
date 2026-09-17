@@ -172,7 +172,7 @@ def remove(id):
     return redirect(url_for(f"ims.{inspection_bp.name}.catalogue"))
 
 
-@inspection_bp.route("/edit/", defaults={"id": None}, methods=["GET", "POST"])
+@inspection_bp.route("/edit", defaults={"id": None}, methods=["GET", "POST"])
 @inspection_bp.route("/<id>/edit", methods=["GET", "POST"])
 @authenticate_request("ims-inspections-edit")
 def edit(id):

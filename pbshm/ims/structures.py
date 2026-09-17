@@ -331,7 +331,7 @@ def view(id):
     )
 
 
-@structure_bp.route("/edit/", defaults={"id": None}, methods=["GET", "POST"])
+@structure_bp.route("/edit", defaults={"id": None}, methods=["GET", "POST"])
 @structure_bp.route("/<id>/edit", methods=["GET", "POST"])
 @authenticate_request("ims-structures-edit")
 def edit(id):

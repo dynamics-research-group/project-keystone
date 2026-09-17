@@ -981,7 +981,7 @@ def catalogue():
     return render_template(f"{structure_type_bp.name}/catalogue.html", data=data)
 
 
-@structure_type_bp.route("/edit/", defaults={"id": None}, methods=["GET", "POST"])
+@structure_type_bp.route("/edit", defaults={"id": None}, methods=["GET", "POST"])
 @structure_type_bp.route("/<id>/edit", methods=["GET", "POST"])
 @authenticate_request("ims-structure-types-edit")
 def edit(id):
