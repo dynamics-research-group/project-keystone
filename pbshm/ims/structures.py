@@ -342,13 +342,13 @@ def edit(id):
     save creates the structure and redirects to its real edit URL.
     """
 
-    # ensure valid paramters
+    # ensure valid parameters
     if id is None:
         if not request.args.get("structure_type_id"):
             return redirect(url_for(f"ims.{structure_bp.name}.catalogue"))
         structure_data = {}
         structure_type_data = _load_structure_type_or_404(
-            request.values.get("structure_type_id")
+            request.args.get("structure_type_id")
         )
     else:
         structure_data = _load_structure_or_404(id)
