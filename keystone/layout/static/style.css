@@ -49,6 +49,18 @@ img.app-logo {
     width:4rem;
 }
 
+/* border utilities */
+.border.border-dashed{border-style: dashed!important;}
+.border-top.border-dashed{border-top-style: dashed!important;}
+.border-bottom.border-dashed{border-bottom-style: dashed!important;}
+.border-start.border-dashed{border-left-style: dashed!important;}
+.border-end.border-dashed{border-right-style: dashed!important;}
+.border.border-dotted{border-style: dotted!important;}
+.border-top.border-dotted{border-top-style: dotted!important;}
+.border-bottom.border-dotted{border-bottom-style: dotted!important;}
+.border-start.border-dotted{border-left-style: dotted!important;}
+.border-end.border-dotted{border-right-style: dotted!important;}
+
 /* Project Keystone — Bootstrap 5 theme (drop-in). Load AFTER bootstrap.css */
 
 :root{
@@ -261,3 +273,93 @@ img.app-logo {
 .was-validated .form-control:invalid:focus,.form-control.is-invalid:focus{border-color:#a9544b;box-shadow:0 0 0 .25rem rgba(169, 84, 75,.25)}
 .invalid-feedback{color:#a9544b}
 a{color:#3d5a6b}a:hover{color:#324a58}
+
+/*--- accent colours ---*/
+.bg-keystone-rust{background-color:#9f6441!important}
+.bg-keystone-rust-subtle{background-color:#f2e9e4!important}
+.text-keystone-rust{color:#9f6441!important}
+.border-keystone-rust{border-color:#9f6441!important}
+.border-keystone-rust-subtle{border-color:#d4b9aa!important}
+.text-bg-keystone-rust{color:#ffffff!important;background-color:#9f6441!important}
+.btn-keystone-rust{color:#ffffff;background-color:#9f6441;border-color:#9f6441}
+.btn-keystone-rust:hover{color:#ffffff;background-color:#a97454;border-color:#a97454}
+.btn-keystone-rust:active,.btn-keystone-rust.active{color:#ffffff;background-color:#8f5a3a;border-color:#8f5a3a}
+.btn-outline-keystone-rust{color:#9f6441;border-color:#9f6441;background-color:transparent}
+.btn-outline-keystone-rust:hover{color:#ffffff;background-color:#9f6441;border-color:#9f6441}
+.bg-keystone-olive{background-color:#7a8542!important}
+.bg-keystone-olive-subtle{background-color:#eceee5!important}
+.text-keystone-olive{color:#6f793c!important}
+.border-keystone-olive{border-color:#7a8542!important}
+.border-keystone-olive-subtle{border-color:#c3c8aa!important}
+.text-bg-keystone-olive{color:#ffffff!important;background-color:#7a8542!important}
+.btn-keystone-olive{color:#ffffff;background-color:#7a8542;border-color:#7a8542}
+.btn-keystone-olive:hover{color:#ffffff;background-color:#879155;border-color:#879155}
+.btn-keystone-olive:active,.btn-keystone-olive.active{color:#ffffff;background-color:#6e783b;border-color:#6e783b}
+.btn-outline-keystone-olive{color:#6f793c;border-color:#7a8542;background-color:transparent}
+.btn-outline-keystone-olive:hover{color:#ffffff;background-color:#7a8542;border-color:#7a8542}
+.bg-keystone-fern{background-color:#427b4d!important}
+.bg-keystone-fern-subtle{background-color:#e5ede6!important}
+.text-keystone-fern{color:#427b4d!important}
+.border-keystone-fern{border-color:#427b4d!important}
+.border-keystone-fern-subtle{border-color:#aac4af!important}
+.text-bg-keystone-fern{color:#ffffff!important;background-color:#427b4d!important}
+.btn-keystone-fern{color:#ffffff;background-color:#427b4d;border-color:#427b4d}
+.btn-keystone-fern:hover{color:#ffffff;background-color:#55885f;border-color:#55885f}
+.btn-keystone-fern:active,.btn-keystone-fern.active{color:#ffffff;background-color:#3b6f45;border-color:#3b6f45}
+.btn-outline-keystone-fern{color:#427b4d;border-color:#427b4d;background-color:transparent}
+.btn-outline-keystone-fern:hover{color:#ffffff;background-color:#427b4d;border-color:#427b4d}
+.bg-keystone-jade{background-color:#428571!important}
+.bg-keystone-jade-subtle{background-color:#e5eeeb!important}
+.text-keystone-jade{color:#40816e!important}
+.border-keystone-jade{border-color:#428571!important}
+.border-keystone-jade-subtle{border-color:#aac8bf!important}
+.text-bg-keystone-jade{color:#ffffff!important;background-color:#428571!important}
+.btn-keystone-jade{color:#ffffff;background-color:#428571;border-color:#428571}
+.btn-keystone-jade:hover{color:#ffffff;background-color:#55917f;border-color:#55917f}
+.btn-keystone-jade:active,.btn-keystone-jade.active{color:#ffffff;background-color:#3b7866;border-color:#3b7866}
+.btn-outline-keystone-jade{color:#40816e;border-color:#428571;background-color:transparent}
+.btn-outline-keystone-jade:hover{color:#ffffff;background-color:#428571;border-color:#428571}
+.bg-keystone-indigo{background-color:#545d9c!important}
+.bg-keystone-indigo-subtle{background-color:#e7e8f1!important}
+.text-keystone-indigo{color:#545d9c!important}
+.border-keystone-indigo{border-color:#545d9c!important}
+.border-keystone-indigo-subtle{border-color:#b2b6d2!important}
+.text-bg-keystone-indigo{color:#ffffff!important;background-color:#545d9c!important}
+.btn-keystone-indigo{color:#ffffff;background-color:#545d9c;border-color:#545d9c}
+.btn-keystone-indigo:hover{color:#ffffff;background-color:#656da6;border-color:#656da6}
+.btn-keystone-indigo:active,.btn-keystone-indigo.active{color:#ffffff;background-color:#4c548c;border-color:#4c548c}
+.btn-outline-keystone-indigo{color:#545d9c;border-color:#545d9c;background-color:transparent}
+.btn-outline-keystone-indigo:hover{color:#ffffff;background-color:#545d9c;border-color:#545d9c}
+.bg-keystone-plum{background-color:#845997!important}
+.bg-keystone-plum-subtle{background-color:#eee8f0!important}
+.text-keystone-plum{color:#845997!important}
+.border-keystone-plum{border-color:#845997!important}
+.border-keystone-plum-subtle{border-color:#c8b4d0!important}
+.text-bg-keystone-plum{color:#ffffff!important;background-color:#845997!important}
+.btn-keystone-plum{color:#ffffff;background-color:#845997;border-color:#845997}
+.btn-keystone-plum:hover{color:#ffffff;background-color:#906aa1;border-color:#906aa1}
+.btn-keystone-plum:active,.btn-keystone-plum.active{color:#ffffff;background-color:#775088;border-color:#775088}
+.btn-outline-keystone-plum{color:#845997;border-color:#845997;background-color:transparent}
+.btn-outline-keystone-plum:hover{color:#ffffff;background-color:#845997;border-color:#845997}
+.bg-keystone-mauve{background-color:#9b5f8f!important}
+.bg-keystone-mauve-subtle{background-color:#f1e9ef!important}
+.text-keystone-mauve{color:#9b5f8f!important}
+.border-keystone-mauve{border-color:#9b5f8f!important}
+.border-keystone-mauve-subtle{border-color:#d2b7cd!important}
+.text-bg-keystone-mauve{color:#ffffff!important;background-color:#9b5f8f!important}
+.btn-keystone-mauve{color:#ffffff;background-color:#9b5f8f;border-color:#9b5f8f}
+.btn-keystone-mauve:hover{color:#ffffff;background-color:#a56f9a;border-color:#a56f9a}
+.btn-keystone-mauve:active,.btn-keystone-mauve.active{color:#ffffff;background-color:#8c5681;border-color:#8c5681}
+.btn-outline-keystone-mauve{color:#9b5f8f;border-color:#9b5f8f;background-color:transparent}
+.btn-outline-keystone-mauve:hover{color:#ffffff;background-color:#9b5f8f;border-color:#9b5f8f}
+.bg-keystone-rose{background-color:#ab546b!important}
+.bg-keystone-rose-subtle{background-color:#f3e7ea!important}
+.text-keystone-rose{color:#ab546b!important}
+.border-keystone-rose{border-color:#ab546b!important}
+.border-keystone-rose-subtle{border-color:#d9b2bc!important}
+.text-bg-keystone-rose{color:#ffffff!important;background-color:#ab546b!important}
+.btn-keystone-rose{color:#ffffff;background-color:#ab546b;border-color:#ab546b}
+.btn-keystone-rose:hover{color:#ffffff;background-color:#b3657a;border-color:#b3657a}
+.btn-keystone-rose:active,.btn-keystone-rose.active{color:#ffffff;background-color:#9a4c60;border-color:#9a4c60}
+.btn-outline-keystone-rose{color:#ab546b;border-color:#ab546b;background-color:transparent}
+.btn-outline-keystone-rose:hover{color:#ffffff;background-color:#ab546b;border-color:#ab546b}
