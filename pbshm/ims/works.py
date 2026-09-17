@@ -43,9 +43,7 @@ def _load_work(id: str) -> dict:
         dict: work order document
     """
     return _document_or_404(
-        work_collection().aggregate(
-            [{"$match": {"_id": ObjectId(id)}}, {"$limit": 1}]
-        )
+        work_collection().aggregate([{"$match": {"_id": ObjectId(id)}}, {"$limit": 1}])
     )
 
 
@@ -313,8 +311,10 @@ def edit(id):
             elif len(comments) > 0 or len(conditions) > 0:
                 if existing_index >= 0:
                     # update existing entry
-                    work["segments"][index]["proposed"]["conditions"] = conditions
-                    work["segments"][index]["proposed"]["comments"] = comments
+                    work["segments"][existing_index]["proposed"][
+                        "conditions"
+                    ] = conditions
+                    work["segments"][existing_index]["proposed"]["comments"] = comments
                 else:
                     # create new entry
                     ref_scales, ref_conditions, ref_comments = [], [], ""
