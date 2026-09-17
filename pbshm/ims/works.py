@@ -191,6 +191,11 @@ def catalogue():
     return render_template(f"{work_bp.name}/catalogue.html", data=_catalogue_data())
 
 
+@work_bp.record_once
+def register_functions(state):
+    state.app.jinja_env.globals["work_catalogue"] = _catalogue_data
+
+
 @work_bp.route("/<id>/remove", methods=["POST"])
 @authenticate_request("ims-works-remove")
 def remove(id):
