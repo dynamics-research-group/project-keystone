@@ -1,20 +1,28 @@
-<!-- table of pending inspections -->
-<table class="table table-hover table-sm">
-    <thead class="table-dark">
-        <tr>
-            <td>Due Date</td>
-            <td>Days until due</td>
-            <td>Type</td>
-        </tr>
-    </thead>
-    <tbody>
-        <!-- loop through the pending inspections dictionary -->
-        {% for key, entity in pending_inspections_catalogue(structure_id=id).items() %}
-        <tr>
-            <td>{{ entity["due_date"] }}</td>
-            <td>{{ entity["days_until_due"] }}</td>
-            <td>{{ entity["type"] | title }}</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+{% if id is defined %}
+    <!-- table of pending inspections for individual structure -->
+    <table class="table table-hover table-sm">
+        <thead class="table-dark">
+            <tr>
+                <td>Due Date</td>
+                <td>Days until due</td>
+                <td>Type</td>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- loop through the pending inspections dictionary -->
+            {% for key, entity in pending_inspections_catalogue(structure_id=id).items() %}
+            <tr>
+                <td>{{ entity["due_date"] }}</td>
+                <td>{{ entity["days_until_due"] }}</td>
+                <td>{{ entity["type"] | title }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% else %}
+<!-- Dashboard view of pending inspections for all structures. -->
+
+
+blahhhhhhhhh
+
+{% endif %}

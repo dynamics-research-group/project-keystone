@@ -14,9 +14,11 @@ Dashboard
   {% for widget in widgets %}
   <div class="col-12 col-md-6 mb-4 widget-item" data-widget-id="{{ widget.id }}">
     <div class="card">
+      <div class="card-header">
+        <h5 class="card-title">{{ widget.name }}</h5>
+      </div>
       <div class="card-body">
-        <h5 class="card-title">{{ widget.title }}</h5>
-        <p class="card-text">{{ widget.content }}</p>
+        {% include widget.template %}
       </div>
     </div>
   </div>
