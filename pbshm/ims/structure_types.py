@@ -851,8 +851,8 @@ def work_status_clear(id):
 # Catalogue & top-level edit (descriptor/name + page render)
 # ---------------------------------------------------------------------------
 
-@structure_type_bp.route("/catalog")
-@authenticate_request("ims-structure-types-catalog")
+@structure_type_bp.route("/catalogue")
+@authenticate_request("ims-structure-types-catalogue")
 def catalogue():
     """Return a Flask template to a List page for Structure types in the database.
 

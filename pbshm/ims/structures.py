@@ -229,9 +229,9 @@ def segment_element_remove(id, index, value_index):
 # Catalogue, structure add/remove, view & edit (overview)
 # ---------------------------------------------------------------------------
 
-@structure_bp.route("/catalog/<structure_type_id>")
-@structure_bp.route("/catalog/")
-@authenticate_request("ims-structures-catalog")
+@structure_bp.route("/catalogue/<structure_type_id>")
+@structure_bp.route("/catalogue/")
+@authenticate_request("ims-structures-catalogue")
 def catalogue(structure_type_id=None):
     """Returns the catalogue/list page for structures, optionally scoped to a structure type."""
     structure_type = (
