@@ -282,13 +282,15 @@ def _tab_add(doc, form):
     if tab_type == "metadata":
         new_tab["metadata"] = []
     elif tab_type == "custom":
-        new_tab["widget"] = ""
+        new_tab["template"] = ""
     doc["tabs"].append(new_tab)
 
 
 def _tab_update(doc, index, form):
     tab = _resource_at(doc, "tabs", index)
     tab["name"] = form.get("tab_name_update", "").strip()
+    if tab.get("type") == "custom":
+        tab["template"] = form.get("tab_template_update", "").strip()
 
 
 def _tab_metadata_add(doc, index, form):
