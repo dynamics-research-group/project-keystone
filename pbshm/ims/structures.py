@@ -282,7 +282,7 @@ def catalogue(structure_type_id=None):
 
 
 @structure_bp.route("/<id>/remove", methods=["POST"])
-@authenticate_request("ims-structures-edit")
+@authenticate_request("ims-structures-remove")
 def remove(id):
     structure_collection().delete_one({"_id": ObjectId(id)})
     return redirect(url_for(f"ims.{structure_bp.name}.catalogue"))

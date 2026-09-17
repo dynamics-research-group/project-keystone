@@ -939,7 +939,7 @@ def edit(id):
     )
 
 @structure_type_bp.route("/<id>/remove", methods=["POST"])
-@authenticate_request("ims-structure-types-edit")
+@authenticate_request("ims-structure-types-remove")
 def remove(id):
     if id and len(id) > 0:
         config_collection().delete_one({"_id": ObjectId(id)})
