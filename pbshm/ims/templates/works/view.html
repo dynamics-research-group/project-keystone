@@ -52,7 +52,7 @@
     {% set ref_segment = structure["segments"] | selectattr("key", "==", segment["key"]) | first %}
     <div class="col d-lg-flex">
         <div class="card flex-lg-grow-1">
-            <div class="card-header bg-keystone-plum-subtle text-keystone-plum">{{ ref_segment["name"] if ref_segment else segment["key"] | title }} <span class="text-light fw-light">[{{ ref_segment["component"] | lower if ref_segment else "-comments" }}]</span></div>
+            <div class="card-header bg-keystone-plum-subtle text-keystone-plum">{{ (ref_segment["name"] if ref_segment else segment["key"]) | title }} <span class="text-light fw-light">[{{ ref_segment["component"] | lower if ref_segment else "-" }}]</span></div>
             <div class="card-body">
                 <div class="bg-light small border rounded-2 p-2 mb-3">
                     <span class="text-light">Inspection Report:</span>
