@@ -4,7 +4,7 @@
 {% block content %}
 
 <!-- table of inspections -->
-<table class="table table-hover table-sm">
+<table class="table table-striped-even table-bordered table-last-column-status mb-0">
     <thead class="table-dark">
         <tr>
             <td>Structure</td>
@@ -12,14 +12,14 @@
             <td>Inspector</td>
             <td>Segments</td>
             <td>Score</td>
-            <td>Type</td>
+            <td class="text-end">Type</td>
         </tr>
     </thead>
     <tbody>
         {% for entity in data %}
-        <tr>
-            <td>
-                <a class="text-reset" href="{{ url_for('ims.inspections.view', id=entity['id'])}}">
+        <tr class="align-middle">
+            <td class="fw-medium">
+                <a class="text-reset link-underline-dark" href="{{ url_for('ims.inspections.view', id=entity['id'])}}">
                     {{ entity["asset"]["name"] }}
                 </a>
             </td>
@@ -27,7 +27,11 @@
             <td>{{ entity["inspector"] }}</td>
             <td>{{ entity["segment_count"] }}</td>
             <td> - </td>
-            <td>{{ entity["type"] | title }}</td>
+            <td class="text-end">
+                <span class="badge rounded-pill p-2 text-bg-keystone-{{ 'rust' if (entity['type'] | lower) == 'principle' else 'olive' }}">
+                    {{ entity["type"] | title }}
+                </span>
+            </td>
         </tr>
         {% endfor %}
     </tbody>

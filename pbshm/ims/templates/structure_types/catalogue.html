@@ -13,7 +13,7 @@
 {% block content %}
 
 <!-- Table/list of links to structure types -->
-<table class="table table-hover table-sm">
+<table class="table table-striped-even table-bordered mb-0">
     <thead class="table-dark">
         <tr>
 			<td></td>
@@ -28,25 +28,25 @@
     </thead>
     <tbody>
 		{% for entity in data %}
-        <tr>
-			<td>
+        <tr class="align-middle">
+			<td class="fw-medium">
 				<a href="{{ url_for('ims.structures.catalogue',structure_type_id=entity['id']) }}" class="btn btn-secondary btn-sm">
 					<i class="bi bi-view-list"></i>
 				</a>
 			</td>
 			<td>
-				<a href="{{ url_for('ims.structure_types.edit',id=entity['id']) }}" class="text-reset">
+				<a class="text-reset link-underline-dark" href="{{ url_for('ims.structure_types.edit',id=entity['id']) }}">
 					{{ entity["name"] }}
 				</a>
 			</td>
 			<td>
 				{% for sub_type in entity["sub_types"] %}
-					<span class="badge bg-light text-dark">{{ sub_type["name"] }}</span>{% if not loop.last %}, {% endif %}
+					{{ sub_type["name"] }}{% if not loop.last %}, {% endif %}
 				{% endfor %}
 			</td>
 			<td>
 				{% for tab in entity["tabs"] %}
-					<span class="badge bg-light text-dark">{{ tab.name }}</span>{% if not loop.last %}, {% endif %}
+					{{ tab.name }}{% if not loop.last %}, {% endif %}
 				{% endfor %}
 			</td>
 			<td>
@@ -54,12 +54,12 @@
 			</td>
 			<td>
 				{% for type in entity["inspections"]["types"] %}
-					<span class="badge bg-light text-dark">{{ type.name }}</span>{% if not loop.last %}, {% endif %}
+					{{ type.name }}{% if not loop.last %}, {% endif %}
 				{% endfor %}
 			</td>
 			<td>
 				{% for zone in entity["zones"] %}
-					<span class="badge bg-light text-dark">{{ zone }}</span>{% if not loop.last %}, {% endif %}
+					{{ zone }}{% if not loop.last %}, {% endif %}
 				{% endfor %}
 			</td>
 			<td>
