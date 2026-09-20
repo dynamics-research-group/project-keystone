@@ -48,9 +48,6 @@ img.app-logo {
 .sidebar-icon img.app-logo{
     width:4rem;
 }
-main>.overflow-hidden>.table{
-    margin-bottom: 0;
-}
 
 /* Display text utilities */
 .display-7{
@@ -287,6 +284,12 @@ main>.overflow-hidden>.table{
 .was-validated .form-control:invalid:focus,.form-control.is-invalid:focus{border-color:#a9544b;box-shadow:0 0 0 .25rem rgba(169, 84, 75,.25)}
 .invalid-feedback{color:#a9544b}
 a{color:#3d5a6b}a:hover{color:#324a58}
+
+/* Table Mods */
+.table>:not(caption)>*>*{padding-left:.75rem!important;padding-right:.75rem!important;}
+.table-last-column-status>:not(caption)>*>*:last-child{width:80px;}
+.table-dark{--bs-table-bg:var(--keystone-pine);--bs-table-color:var(--keystone-ivory);--bs-table-border-color:var(--keystone-pine)}
+.table-striped-even>tbody>tr:nth-of-type(even)>*{--bs-table-bg-type:var(--keystone-ivory-dark,#f1eee5)}
 
 /* Keystone Pallete Variables */
 :root{
