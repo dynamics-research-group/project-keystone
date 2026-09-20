@@ -127,6 +127,13 @@ def _catalogue_data(structure_id: str = None) -> list[dict]:
     return data
 
 
+# Flask Variables
+@inspection_bp.context_processor
+def register_theme_variables():
+    return dict(section_colour="olive", section_icon="inspections")
+
+
+# Routes
 @inspection_bp.route("/catalogue")
 @authenticate_request("ims-inspections-catalogue")
 def catalogue():

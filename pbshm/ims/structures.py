@@ -242,6 +242,11 @@ def segment_element_remove(id, index, value_index):
         ),
     )
 
+# Flask Variables
+@structure_bp.context_processor
+def register_theme_variables():
+    return dict(section_colour="gold", section_icon="structures")
+
 
 # ---------------------------------------------------------------------------
 # Catalogue, structure add/remove, view & edit (overview)
