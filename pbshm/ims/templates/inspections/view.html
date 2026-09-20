@@ -9,7 +9,7 @@
 {% endblock %}
 {% block content %}
 <div class="card border-keystone-pine mb-3">
-    <div class="card-header bg-keystone-pine text-ivory">{{ inspection["asset"]["name"] }}</div>
+    <div class="card-header bg-keystone-pine text-ivory fw-medium">{{ inspection["asset"]["name"] }}</div>
     <div class="card-body">
         <div class="row">
             <div class="col-12 col-md-4 mb-3"><span class="fw-medium pe-2">Date:</span>{{ inspection["date"] }}</div>
@@ -41,7 +41,7 @@
 {% for segment in inspection["segments"] %}
 {% set segment_reference = structure["segments"] | selectattr("key", "==", segment["key"]) | first %}
 <div class="row border rounded border-lg-0 rounded-lg-0 mx-0 mb-3 mb-lg-0 {{ config_option('portal.content_inside', 'bg-white') }}">
-    <div class="{{ title_column_class }} bg-light text-keystone-pine border-bottom rounded-top border-lg-0 rounded-lg-0 py-2 py-lg-1">
+    <div class="{{ title_column_class }} bg-keystone-indigo-subtle text-keystone-indigo fw-medium border-bottom rounded-top border-lg-0 rounded-lg-0 py-2 py-lg-1">
         {{ segment_reference["name"] if segment_reference else segment["key"] }}
     </div>
     <div class="{{ label_column_class }} bg-lg-light text-lg-keystone-pine py-2 py-lg-1">
