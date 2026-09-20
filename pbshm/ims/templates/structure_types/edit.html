@@ -16,7 +16,8 @@
 	}
 </style>
 {% endblock %}
-{% block title %}Structure Type Editor{% endblock %}
+{% block subtitle %}{{ current_structure_type_json['name'] if current_structure_type_json else 'New Structure Type' }}{% endblock %}
+{% block title %}Editor{% endblock %}
 {% block content %}
 
 <!-- Overview -->

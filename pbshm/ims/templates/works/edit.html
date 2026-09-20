@@ -9,6 +9,7 @@
     }
 </style>
 {% endblock %}
+{% block subtitle %}{{ structure["asset"]["name"] }}{% endblock %}
 {% block title %}Work Order Editor{% endblock %}
 {% block content %}
 <form id="overview-form" method="POST" action="{{ url_for('ims.works.edit', id=id, structure_id=request.args.get('structure_id')) }}">

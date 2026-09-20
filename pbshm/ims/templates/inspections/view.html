@@ -1,5 +1,6 @@
 {% extends 'portal.html' %}
-{% block title %}Inspection Report for {{ inspection["asset"]["name"] }} on {{ inspection["date"] }}{% endblock %}
+{% block subtitle %}{{ inspection["asset"]["name"] }}{% endblock %}
+{% block title %}{{ inspection["date"] }} Inspection Report{% endblock %}
 {% block title_call_to_action %}
 <a class="btn btn-success ms-auto" href="{{ url_for('ims.inspections.edit', id=id) }}">
     <i class="bi bi-file-earmark-break-fill"></i>
@@ -22,7 +23,7 @@
 {% set title_column_class = "col-12 col-lg-2 col-xl-3 px-3" %}
 {% set label_column_class = "col-12 col-lg-10 col-xl-9 px-3" %}
 {% set label_class = "d-lg-none fw-medium pe-1" %}
-<div class="d-none d-lg-block">
+<div class="d-none d-lg-block rounded-top rounded-3 {{ config_option('portal.content_inside', 'bg-white') }}">
     <div class="row border-bottom mx-0">
         <div class="{{ title_column_class }} fw-medium"></div>
         <div class="{{ label_column_class }} fw-medium">
@@ -39,7 +40,7 @@
 </div>
 {% for segment in inspection["segments"] %}
 {% set segment_reference = structure["segments"] | selectattr("key", "==", segment["key"]) | first %}
-<div class="row border rounded border-lg-0 rounded-lg-0 mx-0 mb-3 mb-lg-0">
+<div class="row border rounded border-lg-0 rounded-lg-0 mx-0 mb-3 mb-lg-0 {{ config_option('portal.content_inside', 'bg-white') }}">
     <div class="{{ title_column_class }} bg-light text-keystone-pine border-bottom rounded-top border-lg-0 rounded-lg-0 py-2 py-lg-1">
         {{ segment_reference["name"] if segment_reference else segment["key"] }}
     </div>

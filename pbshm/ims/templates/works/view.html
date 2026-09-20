@@ -1,5 +1,6 @@
 {% extends 'portal.html' %}
-{% block title %}Work Order for {{ inspection["asset"]["name"] }} on {{ work["date"] }}{% endblock %}
+{% block subtitle %}{{ inspection["asset"]["name"] }}{% endblock %}
+{% block title %}{{ work["date"] }} Work Order{% endblock %}
 {% block title_call_to_action %}
 <a class="btn btn-success ms-auto" href="{{ url_for('ims.works.edit', id=id) }}">
     <i class="bi bi-file-earmark-break-fill"></i>
