@@ -3,11 +3,12 @@
 <!-- icons for up and down arrows and other elements -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
 {% endblock %}
+{% block subtitle %}Asset Register{% endblock %}
 {% block title %}
 {% if struct_type_id %}
-	{{ structure_type["name"] | title }} structures
+	{{ structure_type["name"] | title }}s Catalogue
 {% else %}
-	All Structures
+	Structures Catalogue
 {% endif %}
 {% endblock %}
 {% block title_call_to_action %}
@@ -36,7 +37,7 @@
 {% block content %}
 
 <!-- list structures -->
-<table class="table table-hover table-sm">
+<table class="table table-striped-even table-bordered table-last-column-status mb-0">
 	<thead class="table-dark">
 		<tr>
 			<td>Name</td>
@@ -46,14 +47,14 @@
 			<td>Type</td>
 			<td>Sub-Type</td>
 			<td>Zone</td>
-			<td>Status</td>
+			<td class="text-end">Status</td>
 		</tr>
 	</thead>
 	<tbody>
 		{% for entity in data %}
-		<tr>
-			<td>
-				<a class="text-reset" href="{{ url_for('ims.structures.view', id=entity['id']) }}">
+		<tr class="align-middle">
+			<td class="fw-medium">
+				<a class="text-reset link-underline-dark" href="{{ url_for('ims.structures.view', id=entity['id']) }}">
 					{{ entity["asset"]["name"] | title }}
 				</a>
 			</td>
@@ -63,7 +64,11 @@
 			<td>{{ entity["type"]["name"] | title }}</td>
 			<td>{{ entity["type"]["type"]["name"] | title }}</td>
 			<td>{{ entity["asset"]["zone"] | title }}</td>
-			<td>{{ entity["status"] | title }}</td>
+			<td class="text-end">
+				<span class="badge rounded-pill p-2 text-bg-keystone-{{ 'olive' if (entity['status'] | lower) == 'active' else 'slate' }}">
+					{{ entity["status"] | title }}
+				</span>
+			</td>
 		</tr>
 		{% endfor %}
 	</tbody>

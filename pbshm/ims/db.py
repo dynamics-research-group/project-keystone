@@ -1,56 +1,48 @@
-from flask import current_app, g
+from flask import current_app as app, g
+from pymongo.collection import Collection
+
 from pbshm.db import db_connect
 
 
-def config_collection():
-    """
-    Returns the config collection from the database
+def config_collection() -> Collection:
+    """Configs Collection
 
-    Return:
-        mongoDB collection: The config collection
+    Returns:
+        Collection: config collection
     """
     if "config_collection" not in g:
-        g.config_collection = db_connect()[current_app.config["CONFIG_COLLECTION"]]
+        g.config_collection = db_connect()[app.config["IMS_CONFIG_COLLECTION"]]
     return g.config_collection
 
 
-def structure_asset_collection():
+def structure_collection() -> Collection:
+    """Structures Collection
+
+    Returns:
+        Collection: structure collection
     """
-    Returns the assets collection from the database
+    if "structure_collection" not in g:
+        g.structure_collection = db_connect()[app.config["IMS_STRUCTURE_COLLECTION"]]
+    return g.structure_collection
 
-    Return:
-        mongoDB collection: The assets collection
+
+def inspection_collection() -> Collection:
+    """Inspection Reports Collection
+
+    Returns:
+        Collection: inspection collection
     """
-    if "structure_asset_collection" not in g:
-        g.structure_asset_collection = db_connect()[
-            current_app.config["STRUCTURE_ASSET_COLLECTION"]
-        ]
-    return g.structure_asset_collection
+    if "inspection_collection" not in g:
+        g.inspection_collection = db_connect()[app.config["IMS_INSPECTION_COLLECTION"]]
+    return g.inspection_collection
 
 
-def structure_inspection_collection():
+def work_collection() -> Collection:
+    """Work Orders Collection
+
+    Returns:
+        Collection: work collection
     """
-    Returns the inspections collection from the database
-
-    Return:
-        mongoDB collection: The inspections collection
-    """
-    if "structure_inspection_collection" not in g:
-        g.structure_inspection_collection = db_connect()[
-            current_app.config["STRUCTURE_INSPECTION_COLLECTION"]
-        ]
-    return g.structure_inspection_collection
-
-
-def structure_works_collection():
-    """
-    Returns the inspections collection from the database
-
-    Return:
-        mongoDB collection: The inspections collection
-    """
-    if "structure_works_collection" not in g:
-        g.structure_works_collection = db_connect()[
-            current_app.config["STRUCTURE_WORKS_COLLECTION"]
-        ]
-    return g.structure_works_collection
+    if "work_collection" not in g:
+        g.work_collection = db_connect()[app.config["IMS_WORK_COLLECTION"]]
+    return g.work_collection

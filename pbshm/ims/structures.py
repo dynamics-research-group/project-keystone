@@ -5,7 +5,7 @@ from pbshm.authentication import authenticate_request
 
 from pbshm.ims.db import (
     config_collection,
-    structure_asset_collection,
+    structure_collection,
 )
 
 # Create the IMS Blueprint
@@ -18,10 +18,26 @@ structure_bp = Blueprint(
 # Helpers shared across every sub-resource (segments, elements, metadata)
 # ---------------------------------------------------------------------------
 
-def _create_structure(structure_type_name, tag, name, owner, manager, zone, subtype, enabled, ):
-    result = structure_asset_collection().insert_one(
+
+def _create_structure(
+    structure_type_name,
+    tag,
+    name,
+    owner,
+    manager,
+    zone,
+    subtype,
+    enabled,
+):
+    result = structure_collection().insert_one(
         {
-            "asset": {"tag": tag, "name": name, "owner": owner, "manager": manager, "zone": zone},
+            "asset": {
+                "tag": tag,
+                "name": name,
+                "owner": owner,
+                "manager": manager,
+                "zone": zone,
+            },
             "type": {"name": structure_type_name, "type": {"name": subtype}},
             "metadata": {},
             "segments": [],
@@ -48,7 +64,7 @@ def _load_structure_type_or_404(structure_type_id):
 def _load_structure_or_404(id):
     """Loads a structure document by id, aborting with 404 if it doesn't exist."""
     structure = next(
-        structure_asset_collection().aggregate(
+        structure_collection().aggregate(
             [{"$match": {"_id": ObjectId(id)}}, {"$limit": 1}]
         ),
         None,
@@ -91,17 +107,16 @@ def _mutate_and_redirect(id, field_name, anchor, mutate):
     redirects back to the given pane anchor on the edit page."""
     structure = _load_structure_or_404(id)
     mutate(structure)
-    structure_asset_collection().update_one(
+    structure_collection().update_one(
         {"_id": ObjectId(id)}, {"$set": {field_name: structure[field_name]}}
     )
-    return redirect(
-        url_for(f"ims.{structure_bp.name}.edit", id=id, _anchor=anchor)
-    )
+    return redirect(url_for(f"ims.{structure_bp.name}.edit", id=id, _anchor=anchor))
 
 
 # ---------------------------------------------------------------------------
 # Metadata
 # ---------------------------------------------------------------------------
+
 
 def _update_metadata_field(structure, field, form):
     """Updates structure["metadata"][field["key"]] from form, if that field's tab was submitted."""
@@ -138,18 +153,17 @@ def metadata_update(id, index):
     structure = _load_structure_or_404(id)
     structure_type = _load_structure_type_for(structure)
     _metadata_update(structure, structure_type, index, request.form)
-    structure_asset_collection().update_one(
+    structure_collection().update_one(
         {"_id": ObjectId(id)}, {"$set": {"metadata": structure["metadata"]}}
     )
     anchor = request.form.get("redirect_anchor", "overview")
-    return redirect(
-        url_for(f"ims.{structure_bp.name}.edit", id=id, _anchor=anchor)
-    )
+    return redirect(url_for(f"ims.{structure_bp.name}.edit", id=id, _anchor=anchor))
 
 
 # ---------------------------------------------------------------------------
 # Segments
 # ---------------------------------------------------------------------------
+
 
 def _segment_add(structure, form):
     name = form.get("segment_name", "").strip()
@@ -164,7 +178,9 @@ def _segment_update(structure, index, form):
     segment = _resource_at(structure, "segments", index)
     segment["name"] = form.get("segment_editor_name", "").strip()
     segment["component"] = form.get("segment_editor_component").strip()
-    segment["critical"] = True if form.get("segment_editor_critical") == "true" else False
+    segment["critical"] = (
+        True if form.get("segment_editor_critical") == "true" else False
+    )
 
 
 def _segment_element_add(structure, index, form):
@@ -221,17 +237,25 @@ def segment_element_remove(id, index, value_index):
         id,
         "segments",
         "overview",
-        lambda doc: _remove_at(_resource_at(doc, "segments", index)["elements"], value_index),
+        lambda doc: _remove_at(
+            _resource_at(doc, "segments", index)["elements"], value_index
+        ),
     )
+
+# Flask Variables
+@structure_bp.context_processor
+def register_theme_variables():
+    return dict(section_colour="gold", section_icon="structures")
 
 
 # ---------------------------------------------------------------------------
 # Catalogue, structure add/remove, view & edit (overview)
 # ---------------------------------------------------------------------------
 
-@structure_bp.route("/catalog/<structure_type_id>")
-@structure_bp.route("/catalog/")
-@authenticate_request("ims-structures-catalog")
+
+@structure_bp.route("/catalogue/<structure_type_id>")
+@structure_bp.route("/catalogue/")
+@authenticate_request("ims-structures-catalogue")
 def catalogue(structure_type_id=None):
     """Returns the catalogue/list page for structures, optionally scoped to a structure type."""
     structure_type = (
@@ -240,7 +264,7 @@ def catalogue(structure_type_id=None):
     match_dict = {"type.name": structure_type["name"]} if structure_type else {}
 
     data = []
-    for structure in structure_asset_collection().aggregate(
+    for structure in structure_collection().aggregate(
         [
             {"$match": match_dict},
             {
@@ -282,9 +306,9 @@ def catalogue(structure_type_id=None):
 
 
 @structure_bp.route("/<id>/remove", methods=["POST"])
-@authenticate_request("ims-structures-edit")
+@authenticate_request("ims-structures-remove")
 def remove(id):
-    structure_asset_collection().delete_one({"_id": ObjectId(id)})
+    structure_collection().delete_one({"_id": ObjectId(id)})
     return redirect(url_for(f"ims.{structure_bp.name}.catalogue"))
 
 
@@ -307,12 +331,12 @@ def view(id):
     return render_template(
         f"{structure_bp.name}/view.html",
         id=id,
-        structure = structure_data,
-        structure_type = structure_type_data,
+        structure=structure_data,
+        structure_type=structure_type_data,
     )
 
 
-@structure_bp.route("/edit/", defaults={"id": None}, methods=["GET", "POST"])
+@structure_bp.route("/edit", defaults={"id": None}, methods=["GET", "POST"])
 @structure_bp.route("/<id>/edit", methods=["GET", "POST"])
 @authenticate_request("ims-structures-edit")
 def edit(id):
@@ -323,18 +347,26 @@ def edit(id):
     save creates the structure and redirects to its real edit URL.
     """
 
-    # ensure valid paramters
+    # ensure valid parameters
     if id is None:
         if not request.args.get("structure_type_id"):
             return redirect(url_for(f"ims.{structure_bp.name}.catalogue"))
         structure_data = {}
-        structure_type_data = _load_structure_type_or_404(request.values.get("structure_type_id"))
+        structure_type_data = _load_structure_type_or_404(
+            request.args.get("structure_type_id")
+        )
     else:
         structure_data = _load_structure_or_404(id)
         structure_type_data = _load_structure_type_for(structure_data)
         # map data in other sections
-        structure_data["asset"]["subtype"] = structure_data["type"]["type"]["name"] if "name" in structure_data["type"]["type"] else ""
-        structure_data["asset"]["status"] = structure_data["status"] if "status" in structure_data else None
+        structure_data["asset"]["subtype"] = (
+            structure_data["type"]["type"]["name"]
+            if "name" in structure_data["type"]["type"]
+            else ""
+        )
+        structure_data["asset"]["status"] = (
+            structure_data["status"] if "status" in structure_data else None
+        )
 
     if request.method == "POST":
 
@@ -350,20 +382,35 @@ def edit(id):
         # create
         if id is None:
             new_id = _create_structure(
-                structure_type_data["name"], tag, name, owner, manager, zone, subtype, status
+                structure_type_data["name"],
+                tag,
+                name,
+                owner,
+                manager,
+                zone,
+                subtype,
+                status,
             )
             return redirect(
                 url_for(f"ims.{structure_bp.name}.edit", id=new_id, _anchor="overview")
             )
-        
+
         # update
-        structure_asset_collection().update_one(
+        structure_collection().update_one(
             {"_id": ObjectId(id)},
             {
                 "$set": {
-                    "asset": {"tag": tag, "name": name, "owner": owner, "manager": manager, "zone": zone},
-                    "type.type": {"name": None if subtype in (None, "None") else subtype},
-                    "status": status
+                    "asset": {
+                        "tag": tag,
+                        "name": name,
+                        "owner": owner,
+                        "manager": manager,
+                        "zone": zone,
+                    },
+                    "type.type": {
+                        "name": None if subtype in (None, "None") else subtype
+                    },
+                    "status": status,
                 }
             },
         )

@@ -1,9 +1,10 @@
 {% extends 'portal.html' %}
-{% block title %}Work Orders Catalogue{% endblock %}
+{% block subtitle %}Work Orders{% endblock %}
+{% block title %}Catalogue{% endblock %}
 {% block content %}
 
 <!-- table of works -->
-<table class="table table-hover table-sm">
+<table class="table table-striped-even table-bordered table-last-column-status mb-0">
     <thead class="table-dark">
         <tr>
             <td>Structure</td>
@@ -12,14 +13,14 @@
             <td>Planner</td>
             <td>Segments</td>
             <td class="text-end">Cost</td>
-            <td>Status</td>
+            <td class="text-end">Status</td>
         </tr>
     </thead>
     <tbody>
         {% for entity in data %}
-        <tr>
-            <td>
-                <a class="text-reset" href="{{ url_for('ims.works.view', id=entity['id'])}}">
+        <tr class="align-middle">
+            <td class="fw-medium">
+                <a class="text-reset link-underline-dark" href="{{ url_for('ims.works.view', id=entity['id'])}}">
                     {{ entity["asset"]["name"] }}
                 </a>
             </td>
@@ -28,7 +29,11 @@
             <td>{{ entity["planner"] }}</td>
             <td>{{ entity["segment_count"] }}</td>
             <td class="text-end">{{ "£{:,.2f}".format(entity["current_cost"] if "current_cost" in entity else 0)}}</td>
-            <td>{{ entity["status"] | title }}</td>
+            <td class="text-end">
+                <span class="badge rounded-pill p-2 text-bg-keystone-{{ 'rust' if (entity['status'] | lower) == 'in-progress' else ('plum' if (entity['status'] | lower) == 'planned' else 'slate') }}">
+                    {{ entity["status"] | title }}
+                </span>
+            </td>
         </tr>
         {% endfor %}
     </tbody>

@@ -1,5 +1,10 @@
 {% extends 'portal.html' %}
-{% block title %}Work Order for {{ inspection["asset"]["name"] }} on {{ work["date"] }}{% endblock %}
+{% block header %}
+<!-- bootstrap icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+{% endblock %}
+{% block subtitle %}{{ inspection["asset"]["name"] }}{% endblock %}
+{% block title %}{{ work["date"] }} Work Order{% endblock %}
 {% block title_call_to_action %}
 <a class="btn btn-success ms-auto" href="{{ url_for('ims.works.edit', id=id) }}">
     <i class="bi bi-file-earmark-break-fill"></i>
@@ -8,7 +13,7 @@
 {% endblock %}
 {% block content %}
 <div class="card border-keystone-pine mb-3">
-    <div class="d-flex align-items-center justify-content-between card-header bg-keystone-pine text-ivory">
+    <div class="d-flex align-items-center justify-content-between card-header bg-keystone-pine text-ivory fw-medium">
         {{ inspection["asset"]["name"] }}
         <a class="btn btn-sm btn-keystone-olive ms-auto" href="{{ url_for('ims.inspections.view', id=inspection['id']) }}">
             <i class="bi bi-file-earmark-break-fill"></i>
@@ -52,7 +57,7 @@
     {% set ref_segment = structure["segments"] | selectattr("key", "==", segment["key"]) | first %}
     <div class="col d-lg-flex">
         <div class="card flex-lg-grow-1">
-            <div class="card-header bg-keystone-plum-subtle text-keystone-plum">{{ ref_segment["name"] if ref_segment else segment["key"] | title }} <span class="text-light fw-light">[{{ ref_segment["component"] | lower if ref_segment else "-comments" }}]</span></div>
+            <div class="card-header bg-keystone-plum-subtle text-keystone-plum border-keystone-plum fw-medium border-top border-bottom-0 border-4">{{ (ref_segment["name"] if ref_segment else segment["key"]) | title }} <span class="text-light fw-light">[{{ ref_segment["component"] | lower if ref_segment else "-" }}]</span></div>
             <div class="card-body">
                 <div class="bg-light small border rounded-2 p-2 mb-3">
                     <span class="text-light">Inspection Report:</span>

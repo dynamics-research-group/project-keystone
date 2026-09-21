@@ -1,0 +1,43 @@
+{% extends 'base.html'%}
+{% block layout %}
+<!-- layout -->
+<div class="d-flex flex-column flex-md-row vh-100 {{ config_option('portal.background', 'bg-keystone-ivory') }}">
+    {% if config.get("NAVIGATION_MODE", "text") == "text" %}
+        {% include "sidebars/text.html" with context %}
+    {% elif config.get("NAVIGATION_MODE") == "icon" %}
+        {% include "sidebars/icon.html" with context %}
+    {% endif %}
+    <!-- content -->
+    <section class="flex-grow-1 d-flex flex-column overflow-auto">
+        <!-- header -->
+        <header class="d-flex flex-row align-items-center p-3 border-bottom border-4 border-keystone-{{ section_colour if section_colour else 'slate' }} {{ config_option('portal.header', 'bg-white') }}">
+            <div class="rounded rounded-3 p-2 bg-keystone-{{ section_colour if section_colour else 'slate' }}-subtle">
+                {% set icon_size = config_option("portal.title_icon_size", 42) %}
+                <svg class="text-keystone-{{ section_colour if section_colour else 'slate' }}"
+                    width="{{ icon_size }}" height="{{ icon_size }}" preserveAspectRatio="xMaxYMin">
+                    <use xlink:href="#{{ section_icon if section_icon else 'settings' }}"></use>
+                </svg>
+            </div>
+            <div class="ms-3 flex-grow-1 d-flex flex-column justify-content-between">
+                <div class="text-uppercase small fw-bold text-keystone-{{ section_colour if section_colour else 'slate' }}">{% block subtitle %}Page{% endblock %}</div>
+                <div class="display-8 fw-bolder text-keystone-ink">{% block title %}&nbsp;{% endblock %}</div>
+            </div>
+            <div class="">
+                {% block title_call_to_action %}
+                {% endblock %}
+            </div>
+        </header>
+        <!-- main -->
+        <main role="main" class="container-fluid flex-grow-1 p-4 {{ config_option('portal.content', 'bg-transparent') }}">
+            <div class="{{ config_option('portal.content_wrapper', 'border border-0 rounded rounded-3 overflow-hidden') }}">
+                {% block content %}
+                {% endblock %}
+            </div>
+        </main>
+        <!-- footer -->
+        <footer class="d-flex flex-row justify-content-center pb-2 {{ config_option('portal.footer', 'bg-transparent') }}">
+            <div>{{ config["FOOTER_MESSAGE"] }}</div>
+        </footer>
+    </section>
+</div>
+{% endblock %}

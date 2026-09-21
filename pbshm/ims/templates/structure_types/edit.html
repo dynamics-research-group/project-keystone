@@ -16,7 +16,8 @@
 	}
 </style>
 {% endblock %}
-{% block title %}Structure Type Editor{% endblock %}
+{% block subtitle %}{{ current_structure_type_json['name'] if current_structure_type_json else 'New Structure Type' }}{% endblock %}
+{% block title %}Editor{% endblock %}
 {% block content %}
 
 <!-- Overview -->
@@ -498,10 +499,10 @@
 					<span class="text-secondary">No metadata selected</span>
 					{% endif %}
 					{% elif tabs["type"] == "custom" %}
-					{% if tabs["widget"]|length > 0 %}
-					<span>{{ tabs["widget"] }}</span>
+					{% if tabs.get("template", "")|length > 0 %}
+					<span>{{ tabs["template"] }}</span>
 					{% else %}
-					<span class="text-secondary">No widget selected</span>
+					<span class="text-secondary">No template selected</span>
 					{% endif %}
 					{% endif %}
 				</td>
@@ -1099,33 +1100,40 @@
 							<input type="text" class="form-control" id="tab-name" name="tab_name_update">
 							<label class="input-group-text" id="tab-type" name="tab_type"></label>
 						</div>
+						<div class="input-group mt-3 d-none" id="tab-template-group">
+							<span class="input-group-text">Template</span>
+							<input type="text" class="form-control" id="tab-template" name="tab_template_update"
+								placeholder="e.g. structures/widgets/name.html" autocomplete="off">
+						</div>
 					</form>
 				</div>
-				<!-- Add Metadata -->
-				<div class="row mb-4">
-					<div class="col">
-						<form method="POST" id="tab-add-metadata">
-							<div class="input-group">
-								<span class="input-group-text">Add metadata</span>
-								<select class="form-select" id="option" name="tab_metadata_selected_option">
-									{% for metadatas in current_structure_type_json['metadata'] %}
-									<option value="{{ metadatas['key'] }}">[{{ metadatas['key'] }}]:{{
-										metadatas['label'] }}
-									</option>
-									{% endfor %}
-								</select>
-							</div>
-						</form>
+				<!-- Add Metadata (metadata tabs only) -->
+				<div id="tab-metadata-group">
+					<div class="row mb-4">
+						<div class="col">
+							<form method="POST" id="tab-add-metadata">
+								<div class="input-group">
+									<span class="input-group-text">Add metadata</span>
+									<select class="form-select" id="option" name="tab_metadata_selected_option">
+										{% for metadatas in current_structure_type_json['metadata'] %}
+										<option value="{{ metadatas['key'] }}">[{{ metadatas['key'] }}]:{{
+											metadatas['label'] }}
+										</option>
+										{% endfor %}
+									</select>
+								</div>
+							</form>
+						</div>
+						<div class="col-3">
+							<button type="submit" class="btn btn-outline-success w-100" form="tab-add-metadata">
+								<i class="bi bi-plus"></i> Add
+							</button>
+						</div>
 					</div>
-					<div class="col-3">
-						<button type="submit" class="btn btn-outline-success w-100" form="tab-add-metadata">
-							<i class="bi bi-plus"></i> Add
-						</button>
-					</div>
+					<!-- Section for repeater -->
+					<ul id="tab_metadata_list" class="list-group">
+					</ul>
 				</div>
-				<!-- Section for repeater -->
-				<ul id="tab_metadata_list" class="list-group">
-				</ul>
 			</div>
 			<div class="modal-footer">
 				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
@@ -1559,10 +1567,14 @@
 			// Find the input fields inside the modal and update their values
 			const modal_Label_name = tabModal.querySelector('#tab-name');
 			const modal_Label_Type = tabModal.querySelector('#tab-type');
+			const tabTemplateGroup = tabModal.querySelector('#tab-template-group');
+			const tabTemplateInput = tabModal.querySelector('#tab-template');
+			const tabMetadataGroup = tabModal.querySelector('#tab-metadata-group');
 			const tabList = document.getElementById('tab_metadata_list');
 			// clear of previous content
 			tabList.innerHTML = '';
 			if (tabsData.type === 'metadata') {
+				tabMetadataGroup.classList.remove('d-none');
 				if (tabsData.metadata && tabsData.metadata.length > 0) {
 					tabsData.metadata.forEach((metadataKey, idx) => {
 						const removeUrl = removeMetadataUrlTemplate.replace('/metadata/0/remove', `/metadata/${idx}/remove`);
@@ -1581,9 +1593,18 @@
 				} else {
 					tabList.innerHTML = '<li class="list-group-item text-secondary text-center">No options available</li>';
 				}
+			} else {
+				tabMetadataGroup.classList.add('d-none');
 			}
 			modal_Label_name.value = tabsData.name;
 			modal_Label_Type.textContent = tabsData.type;
+			if (tabsData.type === 'custom') {
+				tabTemplateGroup.classList.remove('d-none');
+				tabTemplateInput.value = tabsData.template || '';
+			} else {
+				tabTemplateGroup.classList.add('d-none');
+				tabTemplateInput.value = '';
+			}
 		});
 
 		// inspection type edit modal

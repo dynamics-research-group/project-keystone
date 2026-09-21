@@ -17,10 +17,10 @@ def create_app(test_config=None):
         LOGIN_MESSAGE="Project Keystone: Enter your authentication credentials.",
         FOOTER_MESSAGE="Project Keystone 2026 - a ROSEHIPS consortium project",
         NAVIGATION_MODE="icon",
-        CONFIG_COLLECTION="ims_config",
-        STRUCTURE_ASSET_COLLECTION="ims_asset",
-        STRUCTURE_INSPECTION_COLLECTION="ims_inspection",
-        STRUCTURE_WORKS_COLLECTION="ims_works",
+        IMS_CONFIG_COLLECTION="ims_configs",
+        IMS_STRUCTURE_COLLECTION="ims_structures",
+        IMS_INSPECTION_COLLECTION="ims_inspections",
+        IMS_WORK_COLLECTION="ims_works",
     )
 
     # Add IMS Blueprints

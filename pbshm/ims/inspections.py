@@ -7,8 +7,8 @@ from pbshm.db import user_collection
 
 from pbshm.ims.db import (
     config_collection,
-    structure_asset_collection,
-    structure_inspection_collection,
+    structure_collection,
+    inspection_collection,
 )
 
 # Create Inspection Blueprint
@@ -44,7 +44,7 @@ def _load_inspection(id: str) -> dict:
         dict: inspection report document
     """
     return _document_or_404(
-        structure_inspection_collection().aggregate(
+        inspection_collection().aggregate(
             [{"$match": {"_id": ObjectId(id)}}, {"$limit": 1}]
         )
     )
@@ -63,7 +63,7 @@ def _load_structure(id: str = "", name: str = "") -> dict:
     if len(id) == len(name) == 0:
         abort(404)
     return _document_or_404(
-        structure_asset_collection().aggregate(
+        structure_collection().aggregate(
             [
                 {"$match": {"_id": ObjectId(id)} if len(id) > 0 else {"asset.name": name}},
                 {"$limit": 1},
@@ -87,7 +87,7 @@ def _load_structure_type(name: str) -> dict:
 
 
 def _create_inspection(structure_name, inspector, date, type, comments):
-    result = structure_inspection_collection().insert_one(
+    result = inspection_collection().insert_one(
         {
             "asset": {"name": structure_name},
             "inspector": inspector,
@@ -106,7 +106,7 @@ def _catalogue_data(structure_id: str = None) -> list[dict]:
         structure = _load_structure(id=structure_id)
 
     data = []
-    for inspection in structure_inspection_collection().aggregate(
+    for inspection in inspection_collection().aggregate(
         ([{"$match": {"asset.name": structure["asset"]["name"]}}] if structure else [])
         + [
             {
@@ -127,6 +127,13 @@ def _catalogue_data(structure_id: str = None) -> list[dict]:
     return data
 
 
+# Flask Variables
+@inspection_bp.context_processor
+def register_theme_variables():
+    return dict(section_colour="olive", section_icon="inspections")
+
+
+# Routes
 @inspection_bp.route("/catalogue")
 @authenticate_request("ims-inspections-catalogue")
 def catalogue():
@@ -168,11 +175,11 @@ def view(id):
 @inspection_bp.route("/<id>/remove", methods=["POST"])
 @authenticate_request("ims-inspections-remove")
 def remove(id):
-    structure_inspection_collection().delete_one({"_id": ObjectId(id)})
+    inspection_collection().delete_one({"_id": ObjectId(id)})
     return redirect(url_for(f"ims.{inspection_bp.name}.catalogue"))
 
 
-@inspection_bp.route("/edit/", defaults={"id": None}, methods=["GET", "POST"])
+@inspection_bp.route("/edit", defaults={"id": None}, methods=["GET", "POST"])
 @inspection_bp.route("/<id>/edit", methods=["GET", "POST"])
 @authenticate_request("ims-inspections-edit")
 def edit(id):
@@ -254,7 +261,7 @@ def edit(id):
                     )
 
         # update
-        structure_inspection_collection().update_one(
+        inspection_collection().update_one(
             {"_id": ObjectId(id)},
             {
                 "$set": {

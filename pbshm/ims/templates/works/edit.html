@@ -9,7 +9,8 @@
     }
 </style>
 {% endblock %}
-{% block title %}Works Order Editor{% endblock %}
+{% block subtitle %}{{ structure["asset"]["name"] }}{% endblock %}
+{% block title %}Work Order Editor{% endblock %}
 {% block content %}
 <form id="overview-form" method="POST" action="{{ url_for('ims.works.edit', id=id, structure_id=request.args.get('structure_id')) }}">
 
@@ -66,8 +67,8 @@
     </div>
 
     <!-- contactor content -->
-    <div class="card mb-4 border-keystone-jade">
-        <div class="card-header bg-keystone-jade-subtle text-keystone-jade fw-medium">Contractor</div>
+    <div class="card mb-4">
+        <div class="card-header bg-keystone-jade-subtle text-keystone-jade border-keystone-jade fw-medium border-top border-bottom-0 border-4">Contractor</div>
         <div class="card-body pb-0">
             <div class="row">
                 {% for key in ["name", "contact"] %}
@@ -84,8 +85,8 @@
     </div>
 
     <!-- stages content -->
-    <div class="card mb-4 border-keystone-olive">
-        <div class="card-header bg-keystone-olive-subtle text-keystone-olive fw-medium">Stages</div>
+    <div class="card mb-4">
+        <div class="card-header bg-keystone-slate-subtle text-keystone-slate border-keystone-slate fw-medium border-top border-bottom-0 border-4">Stages</div>
         <div class="card-body pb-0">
             {% for key in ["estimated", "quoted", "completed"] %}
             {% set stage_values = work["stages"][key] if key in work["stages"] else {} %}
@@ -133,7 +134,7 @@
         {% set work_segment_value = work["segments"] | selectattr("key", "==", segment["key"]) | first %}
         <div class="col">
             <div class="card">
-                <div class="card-header bg-keystone-plum-subtle text-keystone-plum">{{ segment["name"] | title }} <span class="text-light fw-light">[{{ segment["component"] | lower }}]</span></div>
+                <div class="card-header bg-keystone-plum-subtle text-keystone-plum border-keystone-plum fw-medium border-top border-bottom-0 border-4">{{ segment["name"] | title }} <span class="text-light fw-light">[{{ segment["component"] | lower }}]</span></div>
                 <div class="card-body">
                     <div class="bg-light small border rounded-2 p-2 mb-3">
                         <span class="text-light">Inspection Report:</span>

@@ -1,5 +1,10 @@
 {% extends 'portal.html' %}
-{% block title %}Inspection Report for {{ inspection["asset"]["name"] }} on {{ inspection["date"] }}{% endblock %}
+{% block header %}
+<!-- bootstrap icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+{% endblock %}
+{% block subtitle %}{{ inspection["asset"]["name"] }}{% endblock %}
+{% block title %}{{ inspection["date"] }} Inspection Report{% endblock %}
 {% block title_call_to_action %}
 <a class="btn btn-success ms-auto" href="{{ url_for('ims.inspections.edit', id=id) }}">
     <i class="bi bi-file-earmark-break-fill"></i>
@@ -8,7 +13,7 @@
 {% endblock %}
 {% block content %}
 <div class="card border-keystone-pine mb-3">
-    <div class="card-header bg-keystone-pine text-ivory">{{ inspection["asset"]["name"] }}</div>
+    <div class="card-header bg-keystone-pine text-ivory fw-medium">{{ inspection["asset"]["name"] }}</div>
     <div class="card-body">
         <div class="row">
             <div class="col-12 col-md-4 mb-3"><span class="fw-medium pe-2">Date:</span>{{ inspection["date"] }}</div>
@@ -22,7 +27,7 @@
 {% set title_column_class = "col-12 col-lg-2 col-xl-3 px-3" %}
 {% set label_column_class = "col-12 col-lg-10 col-xl-9 px-3" %}
 {% set label_class = "d-lg-none fw-medium pe-1" %}
-<div class="d-none d-lg-block">
+<div class="d-none d-lg-block rounded-top rounded-3 {{ config_option('portal.content_inside', 'bg-white') }}">
     <div class="row border-bottom mx-0">
         <div class="{{ title_column_class }} fw-medium"></div>
         <div class="{{ label_column_class }} fw-medium">
@@ -39,8 +44,8 @@
 </div>
 {% for segment in inspection["segments"] %}
 {% set segment_reference = structure["segments"] | selectattr("key", "==", segment["key"]) | first %}
-<div class="row border rounded border-lg-0 rounded-lg-0 mx-0 mb-3 mb-lg-0">
-    <div class="{{ title_column_class }} bg-light text-keystone-pine border-bottom rounded-top border-lg-0 rounded-lg-0 py-2 py-lg-1">
+<div class="row border rounded border-lg-0 rounded-lg-0 mx-0 mb-3 mb-lg-0 {{ config_option('portal.content_inside', 'bg-white') }}">
+    <div class="{{ title_column_class }} bg-keystone-olive-subtle text-keystone-olive fw-medium border-bottom rounded-top border-lg-0 rounded-lg-0 py-2 py-lg-1">
         {{ segment_reference["name"] if segment_reference else segment["key"] }}
     </div>
     <div class="{{ label_column_class }} bg-lg-light text-lg-keystone-pine py-2 py-lg-1">

@@ -72,14 +72,14 @@
     <path d="M12 9 5.94 12.5"/>
   </symbol>
 
-  <symbol id="inspection-report" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <symbol id="inspections" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
     <rect x="5" y="4" width="14" height="17" rx="1.5"/>
     <rect x="8.5" y="2.3" width="7" height="3" rx="1"/>
     <path d="M8 11.5 10.3 14 16 8"/>
     <path d="M8 16.5h5"/>
   </symbol>
 
-  <symbol id="maintenance" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <symbol id="works" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
     <path d="M5 15.5A7 8 0 0 1 19 15.5"/>
     <path d="M2 15.8Q12 19.5 22 15.8"/>
     <path d="M12 7.5v2.5"/>
