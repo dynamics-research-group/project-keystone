@@ -45,7 +45,7 @@
 {% for segment in inspection["segments"] %}
 {% set segment_reference = structure["segments"] | selectattr("key", "==", segment["key"]) | first %}
 <div class="row border rounded border-lg-0 rounded-lg-0 mx-0 mb-3 mb-lg-0 {{ config_option('portal.content_inside', 'bg-white') }}">
-    <div class="{{ title_column_class }} bg-keystone-indigo-subtle text-keystone-indigo fw-medium border-bottom rounded-top border-lg-0 rounded-lg-0 py-2 py-lg-1">
+    <div class="{{ title_column_class }} bg-keystone-olive-subtle text-keystone-olive fw-medium border-bottom rounded-top border-lg-0 rounded-lg-0 py-2 py-lg-1">
         {{ segment_reference["name"] if segment_reference else segment["key"] }}
     </div>
     <div class="{{ label_column_class }} bg-lg-light text-lg-keystone-pine py-2 py-lg-1">

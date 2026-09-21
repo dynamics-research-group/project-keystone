@@ -86,7 +86,7 @@
 
     <!-- stages content -->
     <div class="card mb-4">
-        <div class="card-header bg-keystone-olive-subtle text-keystone-olive border-keystone-olive fw-medium border-top border-bottom-0 border-4">Stages</div>
+        <div class="card-header bg-keystone-slate-subtle text-keystone-slate border-keystone-slate fw-medium border-top border-bottom-0 border-4">Stages</div>
         <div class="card-body pb-0">
             {% for key in ["estimated", "quoted", "completed"] %}
             {% set stage_values = work["stages"][key] if key in work["stages"] else {} %}

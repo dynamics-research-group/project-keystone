@@ -72,7 +72,7 @@
         {% set segment_value = inspection["segments"] | selectattr("key", "==", segment["key"]) | first %}
         <div class="col">
             <div class="card">
-                <div class="card-header bg-keystone-indigo-subtle text-keystone-indigo border-keystone-indigo fw-medium border-top border-bottom-0 border-4">{{ segment["name"] | title }} <span class="text-light fw-light">[{{ segment["component"] | lower }}]</span></div>
+                <div class="card-header bg-keystone-olive-subtle text-keystone-olive border-keystone-olive fw-medium border-top border-bottom-0 border-4">{{ segment["name"] | title }} <span class="text-light fw-light">[{{ segment["component"] | lower }}]</span></div>
                 <div class="card-body">
                     <div class="row">
                         {% for condition in structure_type["inspections"]["conditions"] %}
