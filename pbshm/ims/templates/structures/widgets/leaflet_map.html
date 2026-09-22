@@ -128,6 +128,7 @@
         var map = L.map('map');
 
         // 4. Define available base tile layers
+        var maxZoom = parseInt({{ config["LEAFLETMAPS_MAXZOOM"] if "LEAFLETMAPS_MAXZOOM" in config else 15 }}); // OpenTopoMap has no real tile coverage beyond this locally
         var baseLayers = {
             "OpenStreetMap": L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -136,7 +137,8 @@
                 attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, &copy; CartoDB'
             }),
             "OpenTopoMap": L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; <a href="https://opentopomap.org">OpenTopoMap</a>'
+                attribution: '&copy; <a href="https://opentopomap.org">OpenTopoMap</a>',
+                maxZoom: maxZoom
             })
         };
 
@@ -163,7 +165,8 @@
             }
             map.fitBounds(bounds, {
                 paddingTopLeft: [50, 50],
-                paddingBottomRight: [50, 50]
+                paddingBottomRight: [50, 50],
+                maxZoom: maxZoom
             });
         } else {
             map.setView(defaultCenter, 2);
