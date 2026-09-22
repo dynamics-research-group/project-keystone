@@ -1,8 +1,6 @@
 <!-- Load the Google Maps API with your key from Flask config -->
 <script src="https://maps.googleapis.com/maps/api/js?key={{ config.GOOGLEMAPS_KEY }}&callback=initMap&loading=async&libraries=marker" defer></script>
-
-<style>
-
+<style type="text/css">
     #sv-marker {
         position: absolute;
         display: none;
@@ -16,20 +14,12 @@
         z-index: 5;
     }
 </style>
-
-
-<div>
-    <div id="map" style="height: 500px; width: 100%;"></div>
+<!-- google map -->
+<div id="map">
 </div>
-
-
 <script>
-    var structures = 
-    {% if data %}
-        {{ data | tojson | safe }}
-    {% else %}
-        [{{ structure | tojson | safe }}]
-    {% endif %};
+
+    var structures = {{ (data if data else [structure]) | bsontojson | safe }};
     var structureDetailUrlTemplate = {{ url_for('ims.structures.view', id='__STRUCTURE_ID__') | tojson }};
     var fileViewUrlTemplate = null;
 

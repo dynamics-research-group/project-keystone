@@ -1,18 +1,11 @@
 <!-- Load Leaflet CSS and JS -->
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-<div>
-    <div id="leaflet_map" style="height: 500px; width: 100%;"></div>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<!-- leaflet map -->
+<div id="map">
 </div>
-
 <script>
-    var structures = 
-    {% if data %}
-        {{ data | tojson | safe }}
-    {% else %}
-        [{{ structure | tojson | safe }}]
-    {% endif %};
+    var structures = {{ (data if data else [structure]) | bsontojson | safe }};
     var structureDetailUrlTemplate = {{ url_for('ims.structures.view', id='__STRUCTURE_ID__') | tojson }};
     var fileViewUrlTemplate = null;
 
@@ -132,7 +125,7 @@
         var defaultCenter = [0, 0];
 
         // 3. Create the map
-        var map = L.map('leaflet_map');
+        var map = L.map('map');
 
         // 4. Define available base tile layers
         var baseLayers = {
