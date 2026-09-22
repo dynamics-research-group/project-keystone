@@ -1,9 +1,27 @@
 <!-- Load the Google Maps API with your key from Flask config -->
 <script src="https://maps.googleapis.com/maps/api/js?key={{ config.GOOGLEMAPS_KEY }}&callback=initMap&loading=async&libraries=marker" async defer></script>
 
+<style>
+
+    #sv-marker {
+        position: absolute;
+        display: none;
+        width: 24px;
+        height: 24px;
+        background: #ea4335;
+        border: 2px solid white;
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        z-index: 5;
+    }
+</style>
+
+
 <div>
     <div id="map" style="height: 500px; width: 100%;"></div>
 </div>
+
 
 <script>
     var structures = 
@@ -13,6 +31,94 @@
         [{{ structure | tojson | safe }}]
     {% endif %};
     var structureDetailUrlTemplate = {{ url_for('ims.structures.view', id='__STRUCTURE_ID__') | tojson }};
+    var fileViewUrlTemplate = null;
+
+    function escapeHtml(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/\"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function buildFileViewUrl(structureId, storedName) {
+        if (!structureId || !storedName) return null;
+        if (typeof storedName === 'string' && /^(https?:)?\/\//.test(storedName)) return storedName;
+        if (!fileViewUrlTemplate) return null;
+        return fileViewUrlTemplate
+            .replace('__STRUCTURE_ID__', String(structureId))
+            .replace('__STORED_NAME__', encodeURIComponent(String(storedName)));
+    }
+
+    function resolvePrimaryImageUrl(structure) {
+        if (!structure) return null;
+
+        var asset = structure.asset || {};
+
+        if (asset.primary_image) {
+            if (typeof asset.primary_image === 'string') {
+                return buildFileViewUrl(structure.id, asset.primary_image);
+            }
+            if (typeof asset.primary_image === 'object') {
+                if (typeof asset.primary_image.stored_name === 'string') {
+                    return buildFileViewUrl(structure.id, asset.primary_image.stored_name);
+                }
+                if (typeof asset.primary_image.url === 'string') return asset.primary_image.url;
+                if (typeof asset.primary_image.src === 'string') return asset.primary_image.src;
+            }
+        }
+
+        var fileList = Array.isArray(structure.files) ? structure.files : [];
+        for (var i = 0; i < fileList.length; i++) {
+            var file = fileList[i];
+            if (file && file.type === 'image') {
+                if (file.stored_name) return buildFileViewUrl(structure.id, file.stored_name);
+                if (file.url) return file.url;
+            }
+        }
+
+        return null;
+    }
+
+    function buildPopupHtml(structure) {
+        if (!structure) return '<div>Structure</div>';
+
+        var asset = structure && structure.asset ? structure.asset : {};
+        var type = structure && structure.type ? structure.type : {};
+        var subtype = (type.type && type.type.name) || '';
+        var imageUrl = resolvePrimaryImageUrl(structure);
+        var fields = [
+            ['Tag', asset.tag],
+            ['Owner', asset.owner],
+            ['Manager', asset.manager || asset.Manager],
+            ['Zone', asset.zone],
+            ['Type', type.name],
+            ['Sub-type', subtype],
+            ['Status', structure && structure.status],
+        ];
+
+        var html = '<div style="max-width: 280px; font-size: 13px;">';
+        if (imageUrl) {
+            html += '<img src="' + escapeHtml(imageUrl) + '" alt="Structure image" style="max-width: 220px; max-height: 120px; object-fit: cover; border-radius: 4px; display: block; margin-bottom: 8px;">';
+        }
+        html += '<div style="font-weight: 600; margin-bottom: 6px;">' + escapeHtml(asset.name || structure.name || 'Structure') + '</div>';
+
+        for (var i = 0; i < fields.length; i++) {
+            var label = fields[i][0];
+            var value = fields[i][1];
+            if (value === null || value === undefined || value === '') continue;
+            html += '<div><strong>' + escapeHtml(label) + ':</strong> ' + escapeHtml(value) + '</div>';
+        }
+
+        var structureId = structure.id || structure._id;
+        if (structureId && structureDetailUrlTemplate) {
+            var detailUrl = structureDetailUrlTemplate.replace('__STRUCTURE_ID__', String(structureId));
+            html += '<div style="margin-top: 8px;"><a href="' + escapeHtml(detailUrl) + '" target="_blank" rel="noopener noreferrer">View structure details</a></div>';
+        }
+        html += '</div>';
+        return html;
+    }
 
     // --- DEBUGGING: Inspect the data ---
     {% if config.DEBUG %}
@@ -28,86 +134,133 @@
     // --- END DEBUG ---
 
     function initMap() {
+
         // 1. Validate and collect valid coordinates
-        var markerData = [];
+        var validEntries = [];
         for (var i = 0; i < structures.length; i++) {
             var s = structures[i];
-            // Try to get lat/lng from various possible field names
             var lat = parseFloat(s.metadata.latitude ?? s.metadata.lat ?? s.metadata.Latitude);
             var lng = parseFloat(s.metadata.longitude ?? s.metadata.lng ?? s.metadata.Longitude ?? s.metadata.lon);
             if (!isNaN(lat) && !isNaN(lng)) {
-                markerData.push({
+                validEntries.push({
                     position: {lat: lat, lng: lng},
-                    structure: s
+                    structure: s,
                 });
             } else {
                 console.warn("Skipping invalid coordinates for structure:", s);
             }
         }
 
-        // 2. Default center (fallback if no valid positions)
-        var defaultCenter = {lat: 0, lng: 0};
-        var mapOptions = {
-            // No zoom/center here – we'll let fitBounds decide
-        };
-
-        // 3. Create the map
+        // 2. Create the map
         var map = new google.maps.Map(document.getElementById('map'), {
             mapId: 'Structure Map',
         });
         var infoWindow = new google.maps.InfoWindow();
 
-        // 4. Add markers for all valid positions
-        for (var i = 0; i < markerData.length; i++) {
-            var markerEntry = markerData[i];
-            var structure = markerEntry.structure;
-            // Use AdvancedMarkerElement (recommended) or classic Marker
+        // Create a Street View panorama (will be attached to the map)
+        var panorama = new google.maps.StreetViewPanorama(
+            document.getElementById('map'), // same container as the map
+            {
+                position: (validEntries[0] && validEntries[0].position) || {lat: 0, lng: 0},
+                pov: {heading: 0, pitch: 0},
+                zoom: 1,
+                addressControl: false,
+                showRoadLabels: false,
+                visible: false, // start hidden
+            }
+        );
+        // Link the map to the panorama
+        map.setStreetView(panorama);
+
+        // Create the marker element and add it to the map container
+        var markerElement = document.createElement('div');
+        markerElement.id = 'sv-marker';
+        document.getElementById('map').appendChild(markerElement);
+
+        // Define the overlay class inside initMap (so google is defined)
+        class StreetViewMarkerOverlay extends google.maps.OverlayView {
+            constructor(panorama, position, element) {
+                super();
+                this.panorama = panorama;
+                this.position = position;
+                this.element = element;
+                this.setMap(panorama);
+            }
+            draw() {
+                const projection = this.getProjection();
+                if (!projection) return;
+                const point = projection.fromLatLngToDivPixel(this.position);
+                if (point) {
+                    this.element.style.left = point.x + 'px';
+                    this.element.style.top = point.y + 'px';
+                    this.element.style.display = 'block';
+                } else {
+                    this.element.style.display = 'none';
+                }
+            }
+            setPosition(newPosition) {
+                this.position = newPosition;
+                this.draw();
+            }
+        }
+
+        // Attach overlay with the first position
+        let svOverlay = null;
+        if (validEntries.length > 0) {
+            svOverlay = new StreetViewMarkerOverlay(
+                panorama,
+                validEntries[0].position,
+                markerElement
+            );
+        }
+
+        // Add map markers with gmp-click listener
+        var mapMarkers = [];
+        for (var i = 0; i < validEntries.length; i++) {
+            var entry = validEntries[i];
+            var pos = entry.position;
+            var structure = entry.structure;
             var marker = new google.maps.marker.AdvancedMarkerElement({
-                position: markerEntry.position,
+                position: pos,
                 map: map,
                 title: structure.asset.name || "Structure"
             });
+            mapMarkers.push(marker);
 
-            marker.addListener("click", (function(currentMarker, currentStructure) {
-                return function() {
-                    var content = document.createElement("div");
-                    var name = document.createElement("div");
-                    var link = document.createElement("a");
+            function openStructureInfoWindow() {
+                infoWindow.setContent(buildPopupHtml(structure));
+                infoWindow.open({
+                    anchor: marker,
+                    map: map,
+                });
+            }
 
-                    name.textContent = currentStructure.asset.name || "Structure";
-                    link.href = structureDetailUrlTemplate.replace("__STRUCTURE_ID__", currentStructure.id);
-                    link.textContent = "View structure details";
-
-                    content.appendChild(name);
-                    content.appendChild(link);
-
-                    infoWindow.setContent(content);
-                    infoWindow.open({
-                        anchor: currentMarker,
-                        map: map,
-                    });
-                };
-            })(marker, structure));
+            marker.addListener('click', openStructureInfoWindow);
+            marker.addEventListener('gmp-click', openStructureInfoWindow);
         }
 
-        // 5. Fit the map to show all markers WITH padding
-        if (markerData.length > 0) {
-            var bounds = new google.maps.LatLngBounds();
-            for (var i = 0; i < markerData.length; i++) {
-                bounds.extend(markerData[i].position);
+        // Hide markers when Street View becomes visible (Pegman dropped)
+        panorama.addListener('visible_changed', function() {
+            var isVisible = panorama.getVisible();
+            for (var i = 0; i < mapMarkers.length; i++) {
+                mapMarkers[i].setMap(isVisible ? null : map);
             }
-            // Apply padding (in pixels) – adjust these values as needed
-            map.fitBounds(bounds, {
-                top: 50,    // top padding
-                right: 50,
-                bottom: 50,
-                left: 50
-            });
+            // If hiding street view, also hide the marker overlay?
+            if (!isVisible && svOverlay) {
+                markerElement.style.display = 'none';
+            }
+        });
+
+        // Fit bounds as before...
+        if (validEntries.length > 0) {
+            var bounds = new google.maps.LatLngBounds();
+            for (var i = 0; i < validEntries.length; i++) {
+                bounds.extend(validEntries[i].position);
+            }
+            map.fitBounds(bounds, {top: 50, right: 50, bottom: 50, left: 50});
         } else {
-            // No valid coordinates – show a default view
-            map.setCenter(defaultCenter);
+            map.setCenter({lat: 0, lng: 0});
             map.setZoom(2);
-            console.warn("No valid coordinates found - showing default world view");
         }
     }
 </script>
