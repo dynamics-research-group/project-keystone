@@ -35,6 +35,12 @@
 {% endblock %}
 {% block content %}
 
+<!-- temporary access area to Asset Readiness Level assessment -->
+<details class="mb-3">
+	<summary>Asset Readiness Level</summary>
+	{% include "structures/widgets/arl.html" %}
+</details>
+
 <!-- list structures -->
 <table class="table table-hover table-sm">
 	<thead class="table-dark">
@@ -47,6 +53,7 @@
 			<td>Sub-Type</td>
 			<td>Zone</td>
 			<td>Status</td>
+			<td>ARL</td>
 		</tr>
 	</thead>
 	<tbody>
@@ -64,6 +71,7 @@
 			<td>{{ entity["type"]["type"]["name"] | title }}</td>
 			<td>{{ entity["asset"]["zone"] | title }}</td>
 			<td>{{ entity["status"] | title }}</td>
+			<td>{{ entity["asset_readiness_level"] | title }}</td>
 		</tr>
 		{% endfor %}
 	</tbody>
