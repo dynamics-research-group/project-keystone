@@ -1,4 +1,4 @@
-from bson import ObjectId
+from bson import ObjectId, json_util
 from flask import Blueprint, render_template, abort
 
 from pbshm.authentication import authenticate_request
@@ -57,6 +57,13 @@ def _catalogue_data(structure_type: None) -> list[dict]:
         data.append(structure)
     return data
 
+# filter methods
+def _bson_to_json(data) -> str:
+    return json_util.dumps(data)
+
+@map_bp.record_once
+def register_functions(state):
+    state.app.jinja_env.filters["bsontojson"] = _bson_to_json
 
 # Routes
 @map_bp.route("/<structure_type_id>")
