@@ -1,0 +1,29 @@
+{% extends 'portal.html' %}
+{% block subtitle %}Asset Register{% endblock %}
+{% block title %}
+{% if structure_type %}
+{{ structure_type["name"] | title }}s Catalogue
+{% else %}
+Structures Catalogue
+{% endif %}
+{% endblock %}
+{% block content %}
+{% if "GOOGLEMAPS_KEY" in config %}
+{% include "maps/google_map.html" %}
+{% else %}
+{% include "maps/leaflet_map.html" %}
+{% endif %}
+<script>
+    /* set map size to full width and height */
+    document.addEventListener("DOMContentLoaded", function () {
+        var map = document.getElementById("map");
+        map.classList.add("flex-grow-1");
+        var mapContainer = map.parentNode;
+        mapContainer.classList.add("flex-grow-1", "d-flex", "flex-column");
+        var parentContainer = mapContainer.parentNode;
+        parentContainer.classList.add("d-flex", "flex-column");
+        // trigger resize event for map libraries
+        window.dispatchEvent(new Event("resize"));
+    });
+</script>
+{% endblock %}
