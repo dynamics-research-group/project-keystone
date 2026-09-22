@@ -7,11 +7,15 @@ from pbshm.ims.db import (
     config_collection,
     structure_collection,
 )
+from pbshm.ims.maps import map_bp
 
 # Create the IMS Blueprint
 structure_bp = Blueprint(
     "structures", __name__, url_prefix="/structures", template_folder="templates"
 )
+
+# register sub blueprints
+structure_bp.register_blueprint(map_bp)
 
 
 # ---------------------------------------------------------------------------
