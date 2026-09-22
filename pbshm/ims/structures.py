@@ -7,11 +7,15 @@ from pbshm.ims.db import (
     config_collection,
     structure_collection,
 )
+from pbshm.ims.maps import map_bp
 
 # Create the IMS Blueprint
 structure_bp = Blueprint(
     "structures", __name__, url_prefix="/structures", template_folder="templates"
 )
+
+# register sub blueprints
+structure_bp.register_blueprint(map_bp)
 
 
 # ---------------------------------------------------------------------------
@@ -242,10 +246,30 @@ def segment_element_remove(id, index, value_index):
         ),
     )
 
+
 # Flask Variables
 @structure_bp.context_processor
 def register_theme_variables():
     return dict(section_colour="gold", section_icon="structures")
+
+
+def _available_structure_types():
+    return list(
+        config_collection().aggregate(
+            [
+                {"$match": {"type": "structure"}},
+                {"$project": {"_id": 0, "id": "$_id", "name": 1}},
+                {"$sort": {"name": 1}},
+            ]
+        )
+    )
+
+
+@structure_bp.record_once
+def register_functions(state):
+    state.app.jinja_env.globals["available_structure_types"] = (
+        _available_structure_types
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -284,24 +308,10 @@ def catalogue(structure_type_id=None):
     ):
         data.append(structure)
 
-    available_structure_types = None
-    if structure_type is None:
-        available_structure_types = list(
-            config_collection().aggregate(
-                [
-                    {"$match": {"type": "structure"}},
-                    {"$project": {"_id": 0, "id": "$_id", "name": 1}},
-                    {"$sort": {"name": 1}},
-                ]
-            )
-        )
-
     return render_template(
         f"{structure_bp.name}/catalogue.html",
         data=data,
         structure_type=structure_type,
-        struct_type_id=structure_type_id,
-        available_structure_types=available_structure_types,
     )
 
 

@@ -1,0 +1,18 @@
+{% if "GOOGLEMAPS_KEY" in config %}
+{% include "maps/google_map.html" %}
+{% else %}
+{% include "maps/leaflet_map.html" %}
+{% endif %}
+<script>
+    /* set map size to full width and fixed height */
+    document.addEventListener("shown.bs.tab", function (event) {
+        var targetId = event.target.getAttribute("data-bs-target").replace(/^#/, "");
+        var pane = document.getElementById(targetId);
+        if (pane && pane.contains(document.getElementById("map"))) {
+            var map = document.getElementById("map");
+            map.style.height = "500px";
+            // trigger resize event for map libraries
+            window.dispatchEvent(new Event("resize"));
+        }
+    });
+</script>

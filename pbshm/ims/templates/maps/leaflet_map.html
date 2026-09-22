@@ -1,0 +1,163 @@
+<!-- Load Leaflet CSS and JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<!-- leaflet map -->
+<div id="map">
+</div>
+<script>
+    var structures = {{ (data if data else [structure]) | bsontojson | safe }};
+    var structureDetailUrlTemplate = {{ url_for('ims.structures.view', id='__STRUCTURE_ID__') | tojson }};
+    var fileViewUrlTemplate = null;
+
+    function escapeHtml(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/\"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function buildFileViewUrl(structureId, storedName) {
+        if (!structureId || !storedName) return null;
+        if (typeof storedName === 'string' && /^(https?:)?\/\//.test(storedName)) return storedName;
+        if (!fileViewUrlTemplate) return null;
+        return fileViewUrlTemplate
+            .replace('__STRUCTURE_ID__', String(structureId))
+            .replace('__STORED_NAME__', encodeURIComponent(String(storedName)));
+    }
+
+    function resolvePrimaryImageUrl(structure) {
+        if (!structure) return null;
+
+        var asset = structure.asset || {};
+
+        if (asset.primary_image) {
+            if (typeof asset.primary_image === 'string') {
+                return buildFileViewUrl(structure.id, asset.primary_image);
+            }
+            if (typeof asset.primary_image === 'object') {
+                if (typeof asset.primary_image.stored_name === 'string') {
+                    return buildFileViewUrl(structure.id, asset.primary_image.stored_name);
+                }
+                if (typeof asset.primary_image.url === 'string') return asset.primary_image.url;
+                if (typeof asset.primary_image.src === 'string') return asset.primary_image.src;
+            }
+        }
+
+        var fileList = Array.isArray(structure.files) ? structure.files : [];
+        for (var i = 0; i < fileList.length; i++) {
+            var file = fileList[i];
+            if (file && file.type === 'image') {
+                if (file.stored_name) return buildFileViewUrl(structure.id, file.stored_name);
+                if (file.url) return file.url;
+            }
+        }
+
+        return null;
+    }
+
+    function buildPopupHtml(structure) {
+        var asset = structure && structure.asset ? structure.asset : {};
+        var type = structure && structure.type ? structure.type : {};
+        var subtype = (type.type && type.type.name) || '';
+        var imageUrl = resolvePrimaryImageUrl(structure);
+        var fields = [
+            ['Tag', asset.tag],
+            ['Owner', asset.owner],
+            ['Manager', asset.manager || asset.Manager],
+            ['Zone', asset.zone],
+            ['Type', type.name],
+            ['Sub-type', subtype],
+            ['Status', structure && structure.status],
+        ];
+
+        var html = '<div style="max-width: 280px; font-size: 13px;">';
+        if (imageUrl) {
+            html += '<img src="' + escapeHtml(imageUrl) + '" alt="Structure image" style="max-width: 220px; max-height: 120px; object-fit: cover; border-radius: 4px; display: block; margin-bottom: 8px;">';
+        }
+        html += '<div style="font-weight: 600; margin-bottom: 6px;">' + escapeHtml(asset.name || structure.name || 'Structure') + '</div>';
+
+        for (var i = 0; i < fields.length; i++) {
+            var label = fields[i][0];
+            var value = fields[i][1];
+            if (value === null || value === undefined || value === '') continue;
+            html += '<div><strong>' + escapeHtml(label) + ':</strong> ' + escapeHtml(value) + '</div>';
+        }
+
+        var detailUrl = structureDetailUrlTemplate.replace('__STRUCTURE_ID__', structure.id);
+        html += '<div style="margin-top: 8px;"><a href="' + escapeHtml(detailUrl) + '" target="_blank" rel="noopener noreferrer">View structure details</a></div>';
+        html += '</div>';
+        return html;
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        // 1. Validate and collect valid coordinates
+        var validEntries = [];
+        for (var i = 0; i < structures.length; i++) {
+            var s = structures[i];
+            var lat = parseFloat(s.metadata.latitude ?? s.metadata.lat ?? s.metadata.Latitude);
+            var lng = parseFloat(s.metadata.longitude ?? s.metadata.lng ?? s.metadata.Longitude ?? s.metadata.lon);
+            if (!isNaN(lat) && !isNaN(lng)) {
+                validEntries.push({
+                    position: {lat: lat, lng: lng},
+                    structure: s,
+                });
+            } else {
+                console.warn("Skipping invalid coordinates for structure:", s);
+            }
+        }
+
+        // 2. Default center (used if no markers)
+        var defaultCenter = [0, 0];
+
+        // 3. Create the map
+        var map = L.map('map');
+
+        // 4. Define available base tile layers
+        var maxZoom = parseInt({{ config["LEAFLETMAPS_MAXZOOM"] if "LEAFLETMAPS_MAXZOOM" in config else 15 }}); // OpenTopoMap has no real tile coverage beyond this locally
+        var baseLayers = {
+            "OpenStreetMap": L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }),
+            "CartoDB Light": L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, &copy; CartoDB'
+            }),
+            "OpenTopoMap": L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://opentopomap.org">OpenTopoMap</a>',
+                maxZoom: maxZoom
+            })
+        };
+
+        // 5. Add the default layer (OpenTopoMap) and the layer control
+        var defaultLayer = baseLayers["OpenTopoMap"];
+        defaultLayer.addTo(map);
+        L.control.layers(baseLayers).addTo(map);
+
+        // 6. Add markers for all valid positions
+        for (var i = 0; i < validEntries.length; i++) {
+            var entry = validEntries[i];
+            var pos = entry.position;
+            var structure = entry.structure;
+            var marker = L.marker([pos.lat, pos.lng])
+                .addTo(map)
+                .bindPopup(buildPopupHtml(structure));
+        }
+
+        // 7. Fit map to show all markers WITH padding
+        if (validEntries.length > 0) {
+            var bounds = L.latLngBounds();
+            for (var i = 0; i < validEntries.length; i++) {
+                bounds.extend(validEntries[i].position);
+            }
+            map.fitBounds(bounds, {
+                paddingTopLeft: [50, 50],
+                paddingBottomRight: [50, 50],
+                maxZoom: maxZoom
+            });
+        } else {
+            map.setView(defaultCenter, 2);
+            console.warn("No valid coordinates found - showing default world view");
+        }
+    });
+</script>
