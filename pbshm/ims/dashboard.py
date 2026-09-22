@@ -35,10 +35,15 @@ def dashboard():
 
     widgets = [
         {
-            "name": "pending_inspections",
+            "name": "Pending Inspections in the next 30 days",
             "template": "dashboard/widgets/pendinginspections.html",
             "id": "pending_inspections",
-        }
+        },
+        {
+            "name": "Statistics",
+            "template": "dashboard/widgets/statistics.html",
+            "id": "statistics",
+        },
     ]
 
 
