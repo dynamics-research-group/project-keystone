@@ -7,6 +7,9 @@
 Structures Catalogue
 {% endif %}
 {% endblock %}
+{% block title_call_to_action %}
+{% include "structures/action.html" %}
+{% endblock %}
 {% block content %}
 {% if "GOOGLEMAPS_KEY" in config %}
 {% include "maps/google_map.html" %}
