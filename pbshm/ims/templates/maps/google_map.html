@@ -110,19 +110,6 @@
         return html;
     }
 
-    // --- DEBUGGING: Inspect the data ---
-    {% if config.DEBUG %}
-        console.log("FULL structures data:", structures);
-        console.log("Length:", structures.length);
-        if (structures.length > 0) {
-            console.log("First structure:", structures[0]);
-            console.log("Latitude type:", typeof structures[0].metadata.Latitude);
-            console.log("Latitude value:", structures[0].metadata.Latitude);
-            console.log("Longitude value:", structures[0].metadata.Longitude);
-        }
-    {% endif %}
-    // --- END DEBUG ---
-
     function initMap() {
 
         // 1. Validate and collect valid coordinates
