@@ -147,6 +147,12 @@
         });
         var infoWindow = new google.maps.InfoWindow();
 
+        // Let Google Maps know when its container gets resized (e.g. by the
+        // enclosing page's own layout script) - it doesn't pick this up on its own.
+        window.addEventListener('resize', function() {
+            google.maps.event.trigger(map, 'resize');
+        });
+
         // Create a Street View panorama (will be attached to the map)
         var panorama = new google.maps.StreetViewPanorama(
             document.getElementById('map'), // same container as the map
