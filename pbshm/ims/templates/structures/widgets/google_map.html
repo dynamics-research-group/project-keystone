@@ -217,10 +217,10 @@
         // Add map markers with gmp-click listener
         var mapMarkers = [];
         for (var i = 0; i < validEntries.length; i++) {
-            var entry = validEntries[i];
-            var pos = entry.position;
-            var structure = entry.structure;
-            var marker = new google.maps.marker.AdvancedMarkerElement({
+            let entry = validEntries[i];
+            let pos = entry.position;
+            let structure = entry.structure;
+            let marker = new google.maps.marker.AdvancedMarkerElement({
                 position: pos,
                 map: map,
                 title: structure.asset.name || "Structure"
