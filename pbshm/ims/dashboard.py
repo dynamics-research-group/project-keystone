@@ -36,7 +36,7 @@ def dashboard():
     widgets = [
         {
             "name": "pending_inspections",
-            "template": "structures/widgets/pendinginspections.html",
+            "template": "dashboard/widgets/pendinginspections.html",
             "id": "pending_inspections",
         }
     ]
