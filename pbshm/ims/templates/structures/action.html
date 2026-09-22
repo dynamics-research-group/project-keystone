@@ -1,0 +1,33 @@
+<!-- css for plus icon -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+<div class="d-flex flex-row justify-content-between">
+	<!-- view switcher -->
+    <div class="btn-group">
+        {% for endpoint in [("ims.structures.catalogue", "list"), ("ims.structures.maps.catalogue", "map")] %}
+        <a class="btn btn-keystone-slate {{'active text-white-50' if endpoint[0] == request.endpoint else ''}}" 
+            href="{{ url_for(endpoint[0], structure_type_id=structure_type['id'] if structure_type else None) }}">
+            {{ endpoint[1] | title }}
+        </a>
+        {% endfor %}
+    </div>
+	<!-- add structure -->
+	<form class="ms-3" method="GET" action="{{ url_for('ims.structures.edit') }}">
+		{% if structure_type %}
+		<input type="hidden" name="structure_type_id" value="{{ structure_type['id'] }}">
+		{% else %}
+		<div class="input-group">
+			<select class="form-select" name="structure_type_id">
+				{% for available_type in available_structure_types() %}
+				<option value="{{ available_type['id'] }}">{{ available_type['name'] }}</option>
+				{% endfor %}
+			</select>
+		{% endif %}
+		<button class="btn btn-keystone-slate-teal" type="submit">
+			<i class="bi bi-plus-lg"></i>
+			Add
+		</button>
+		{% if not structure_type %}
+		</div>
+		{% endif %}
+	</form>
+</div>
