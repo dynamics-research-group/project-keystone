@@ -10,6 +10,8 @@ Dashboard
 {% endblock %}
 {% block content %}
 
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+
 <div class="row" id="widget-container">
   {% for widget in widgets %}
   <div class="col-12 col-md-6 mb-4 widget-item" data-widget-id="{{ widget.id }}">
@@ -24,5 +26,25 @@ Dashboard
   </div>
   {% endfor %}
 </div>
+
+<script>
+  const container = document.getElementById('widget-container');
+  new Sortable(container, {
+    animation: 150,
+    handle: '.card', // Allow dragging by the card itself
+    onEnd: function (evt) {
+      // Collect the new order of widget IDs
+      const order = Array.from(container.children).map(
+        child => child.dataset.widgetId
+      );
+      // Send the order to the Flask backend
+      fetch('{{ url_for('ims.dashboard.save_widget_order_route') }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order: order })
+      });
+    }
+  });
+</script>
 
 {% endblock %}
