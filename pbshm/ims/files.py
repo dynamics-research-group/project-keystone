@@ -9,20 +9,43 @@ import os
 
 from pbshm.authentication import authenticate_request
 
-from pbshm.ims.db import (
-    structure_collection,
-)
-from pbshm.ims.structures import (
-    _load_structure_or_404,
-    _resource_at,
-    _remove_at,
-    structure_bp,
-)
+from pbshm.ims.db import structure_collection
 
 # Create the Files Blueprint
 file_bp = Blueprint(
     "files", __name__, url_prefix="/files", template_folder="templates"
 )
+
+# ---------------
+# Helper methods
+# ---------------
+
+
+def _load_structure_or_404(id):
+    """Loads a structure document by id, aborting with 404 if it doesn't exist."""
+    structure = next(
+        structure_collection().aggregate(
+            [{"$match": {"_id": ObjectId(id)}}, {"$limit": 1}]
+        ),
+        None,
+    )
+    if structure is None:
+        abort(404)
+    structure["id"] = structure["_id"]
+    return structure
+
+def _resource_at(doc, resource, index):
+    """Bounds-checked doc[resource][index]; aborts 404 if index is out of range."""
+    if not (0 <= index < len(doc[resource])):
+        abort(404)
+    return doc[resource][index]
+
+
+def _remove_at(items, index):
+    """Bounds-checked removal of items[index]; aborts 404 if index is out of range."""
+    if not (0 <= index < len(items)):
+        abort(404)
+    items.pop(index)
 
 # ---------------------------------------------------------------------------
 # widget methods
@@ -95,7 +118,7 @@ def _mutate_and_redirect(id, field_name, anchor, mutate):
         {"_id": ObjectId(id)}, {"$set": {field_name: structure[field_name]}}
     )
     return redirect(
-        url_for(f"ims.{structure_bp.name}.edit", id=id, _anchor=anchor)
+        url_for(f"{request.blueprints[1 if len(request.blueprints) > 1 else 0]}.edit", id=id, _anchor=anchor)
     )
 
 def _allowed_file(filename, allowed_extensions):
@@ -293,7 +316,7 @@ def upload(id):
     if not _allowed_file(file.filename, extensions):
         print(f"File type not allowed: {file.filename} with type {file_type}")
         return redirect(
-                url_for(f"ims.{structure_bp.name}.edit", id=id, _anchor=anchor)
+                url_for(f"{request.blueprints[1 if len(request.blueprints) > 1 else 0]}.edit", id=id, _anchor=anchor)
             )   
     # Secure and generate unique filename
     original_filename = secure_filename(file.filename)
@@ -352,5 +375,5 @@ def upload(id):
         )
 
     return redirect(
-        url_for(f"ims.{structure_bp.name}.edit", id=id, _anchor=anchor)
+        url_for(f"{request.blueprints[1 if len(request.blueprints) > 1 else 0]}.edit", id=id, _anchor=anchor)
     )
