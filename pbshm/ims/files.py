@@ -220,7 +220,7 @@ def _file_update(structure, index, form):
     file["description"] = form.get("file_editor_description", "").strip()
 
 @file_bp.route("/<id>/<int:index>", methods=["POST"])
-@authenticate_request("ims-files")
+@authenticate_request("ims-files-update")
 def file_update(id, index):
     return _mutate_and_redirect(
         id,
@@ -230,7 +230,7 @@ def file_update(id, index):
     )
 
 @file_bp.route("/<id>/<int:index>/remove", methods=["POST"])
-@authenticate_request("ims-files")
+@authenticate_request("ims-files-remove")
 def file_remove(id, index):
     """
     Removes a file from the structure's files array and deletes the physical file from disk.
@@ -253,7 +253,7 @@ def file_remove(id, index):
     )
 
 @file_bp.route("/<id>/check", methods=["POST"])
-@authenticate_request("ims-files")
+@authenticate_request("ims-files-check")
 def check_file(id):
     """
     Checks if a file with the same original filename already exists for the given structure.
@@ -273,7 +273,7 @@ def check_file(id):
     return jsonify({'exists': exists})
 
 @file_bp.route("/<id>/<stored_name>", methods=["GET"])
-@authenticate_request("ims-files")
+@authenticate_request("ims-files-download")
 def download(id, stored_name):
     """
     Handles file download for a structure. Returns the file as an attachment.
@@ -296,7 +296,7 @@ def download(id, stored_name):
                                download_name=file_name+"."+file_extension)
 
 @file_bp.route("/<id>/upload", methods=["POST"])
-@authenticate_request("ims-files")
+@authenticate_request("ims-files-upload")
 def upload(id):
     """
     Handles file uploads for a structure. Saves the file to the server and updates the structure's metadata in MongoDB.
