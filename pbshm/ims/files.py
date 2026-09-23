@@ -323,8 +323,11 @@ def upload(id):
     # Optionally add a UUID to avoid overwriting
     unique_id = uuid.uuid4().hex
     stored_filename = f"{unique_id}"
+    # Enusre upload directory exists
+    upload_path = current_app.config['UPLOAD_FOLDER']
+    os.makedirs(upload_path, exist_ok=True)
     # Build the folder path: instance/uploads/<id>/
-    folder_path = os.path.join(current_app.config['UPLOAD_FOLDER'], id)
+    folder_path = os.path.join(upload_path, id)
     os.makedirs(folder_path, exist_ok=True)
     # Full path to save the file
     new_file_path = os.path.join(folder_path, stored_filename)
