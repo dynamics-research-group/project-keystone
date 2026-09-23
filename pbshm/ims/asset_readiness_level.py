@@ -20,66 +20,110 @@ from pbshm.ims.structures import (
 
 # Create Inspection Blueprint
 asset_readiness_level_bp = Blueprint(
-    "asset_readiness_level", __name__, url_prefix="/asset_readiness_level", template_folder="templates"
+    "asset_readiness_level",
+    __name__,
+    url_prefix="/asset_readiness_level",
+    template_folder="templates",
 )
 
-#---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
 # Widget functions
 # --------------------------------------------------------------------------
+
 
 @asset_readiness_level_bp.record_once
 def register_functions(state):
     state.app.jinja_env.globals["arl_counts_data"] = _arl_counts
 
-def _arl_counts(data: list) -> dict:
-    # This function will be used in the Jinja2 template to get the ARL counts
+
+def _arl_counts(data: list = None) -> dict:
+    """
+        Gets the counts of structures for each Asset Readiness Level (ARL) from the provided data.
+        If no data is provided, it retrieves the counts from the database.
+    """
+
+    arl_counts = [0, 0, 0, 0, 0]
+    arl_unassessed = 0
+
     if data is not None:
-        arl_counts = [0, 0, 0, 0, 0]
-        arl_unassessed = 0
         for structure in data:
             level = structure.get("asset_readiness_level")
             if level in (0, 1, 2, 3, 4):
                 arl_counts[level] += 1
             else:
                 arl_unassessed += 1
-        
-        return {
-            "arl_counts": arl_counts,
-            "arl_unassessed": arl_unassessed,
-        }
     else:
+        pipeline = [
+            {"$match": {"asset_readiness_level": {"$in": [0, 1, 2, 3, 4]}}},
+            {"$group": {"_id": "$asset_readiness_level", "count": {"$sum": 1}}},
+            {"$sort": {"_id": 1}},
+        ]
 
-        
+        counts = list(structure_asset_collection().aggregate(pipeline))
+
+        for count in counts:
+            arl_counts[count["_id"]] = count["count"]
+
+    return {
+        "arl_counts": arl_counts,
+        "arl_unassessed": arl_unassessed,
+    }
+
 
 def get_pbshm_schema(version="latest"):
-    #Retrieve Asset List
-        print("Retrieving list of assets for {version}".format(version=version))
-        download_url = ""
-        with urlopen(mechanic.GITHUB_RELEASE_LATEST.format(owner=mechanic.REPO_OWNER, repo=mechanic.REPO_NAME) if version == "latest" else mechanic.GITHUB_RELEASE_TAG.format(owner=mechanic.REPO_OWNER, repo=mechanic.REPO_NAME, tag=version)) as response:
-            if response.getcode() != 200:
-                print("An error occured while trying to retrieve the assets for version: {version} of the PBSHM Schema".format(version=version))
-            else:
-                raw = response.read()
-                data = json.loads(raw.decode("utf-8"))
-                #Find the correct Asset
-                for asset in data["assets"]:
-                    if asset["name"] == mechanic.REPO_RELEASE_FILE:
-                        download_url = asset["browser_download_url"]
-                        break
-        #Ensure Download URL
-        if download_url == "":
-            print("Sorry, we were unable to find the correct asset for version: {version}".format(version=version))
-            return
-        #Download Schema
-        print("Downloading {version} schema from {url}".format(version=version, url=download_url))
-        with urlopen(download_url) as response:
-            if response.getcode() != 200:
-                print("An error occured while trying to download the PBSHM Schema version: {version}".format(version=version))
-            else:
-                raw = response.read()
-                schema = json.loads(raw.decode("utf-8"))
-                #print("Installing {version} into {collection}".format(version=version, collection=collection))
-                return schema
+    # Retrieve Asset List
+    print("Retrieving list of assets for {version}".format(version=version))
+    download_url = ""
+    with urlopen(
+        mechanic.GITHUB_RELEASE_LATEST.format(
+            owner=mechanic.REPO_OWNER, repo=mechanic.REPO_NAME
+        )
+        if version == "latest"
+        else mechanic.GITHUB_RELEASE_TAG.format(
+            owner=mechanic.REPO_OWNER, repo=mechanic.REPO_NAME, tag=version
+        )
+    ) as response:
+        if response.getcode() != 200:
+            print(
+                "An error occured while trying to retrieve the assets for version: {version} of the PBSHM Schema".format(
+                    version=version
+                )
+            )
+        else:
+            raw = response.read()
+            data = json.loads(raw.decode("utf-8"))
+            # Find the correct Asset
+            for asset in data["assets"]:
+                if asset["name"] == mechanic.REPO_RELEASE_FILE:
+                    download_url = asset["browser_download_url"]
+                    break
+    # Ensure Download URL
+    if download_url == "":
+        print(
+            "Sorry, we were unable to find the correct asset for version: {version}".format(
+                version=version
+            )
+        )
+        return
+    # Download Schema
+    print(
+        "Downloading {version} schema from {url}".format(
+            version=version, url=download_url
+        )
+    )
+    with urlopen(download_url) as response:
+        if response.getcode() != 200:
+            print(
+                "An error occured while trying to download the PBSHM Schema version: {version}".format(
+                    version=version
+                )
+            )
+        else:
+            raw = response.read()
+            schema = json.loads(raw.decode("utf-8"))
+            # print("Installing {version} into {collection}".format(version=version, collection=collection))
+            return schema
+
 
 def _assess():
     # Get the PBSHM Schema
@@ -93,8 +137,7 @@ def _assess():
     # Step 1: Documents that do NOT match the schema → ARL = 0
     # --------------------------------------------------------------
     structure_asset_collection().update_many(
-        {"$nor": [{"$jsonSchema": schema}]},
-        {"$set": {"asset_readiness_level": 0}}
+        {"$nor": [{"$jsonSchema": schema}]}, {"$set": {"asset_readiness_level": 0}}
     )
 
     # --------------------------------------------------------------
@@ -112,38 +155,48 @@ def _assess():
                                 {
                                     "case": {
                                         "$and": [
-                                            {"$ne": [{"$type": "$features"}, "missing"]},
-                                            {"$eq": ["$health.state", 1]}
+                                            {
+                                                "$ne": [
+                                                    {"$type": "$features"},
+                                                    "missing",
+                                                ]
+                                            },
+                                            {"$eq": ["$health.state", 1]},
                                         ]
                                     },
-                                    "then": 4
+                                    "then": 4,
                                 },
-                                # features present (health not 1)- 3 
+                                # features present (health not 1)- 3
                                 {
-                                    "case": {"$ne": [{"$type": "$features"}, "missing"]},
-                                    "then": 3
+                                    "case": {
+                                        "$ne": [{"$type": "$features"}, "missing"]
+                                    },
+                                    "then": 3,
                                 },
                                 # channels present - 2
                                 {
-                                    "case": {"$ne": [{"$type": "$channels"}, "missing"]},
-                                    "then": 2
+                                    "case": {
+                                        "$ne": [{"$type": "$channels"}, "missing"]
+                                    },
+                                    "then": 2,
                                 },
                                 # models present - 1
                                 {
                                     "case": {"$ne": [{"$type": "$models"}, "missing"]},
-                                    "then": 1
+                                    "then": 1,
                                 },
                             ],
                             # matches schema but has none of the three
-                            "default": 0
+                            "default": 0,
                         }
                     }
                 }
             }
-        ]
+        ],
     )
 
-#---------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------
 # Asset Readiness Level (ARL) Assessment
 # --------------------------------------------------------------------------
 

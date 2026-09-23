@@ -1,4 +1,8 @@
-{% set arl_counts_dict = arl_counts_data(data=data) %}
+{% if data is defined and data is not none %}
+	{% set arl_counts_dict = arl_counts_data(data=data) %}
+{% else %}
+	{% set arl_counts_dict = arl_counts_data() %}
+{% endif %}
 {% set arl_counts = arl_counts_dict.get("arl_counts", [0, 0, 0, 0, 0]) %}
 {% set arl_unassessed = arl_counts_dict.get("arl_unassessed", 0) %}
 {% set arl_total = arl_counts|sum %}
