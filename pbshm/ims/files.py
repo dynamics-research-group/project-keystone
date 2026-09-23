@@ -10,7 +10,7 @@ import os
 from pbshm.authentication import authenticate_request
 
 from pbshm.ims.db import (
-    structure_asset_collection,
+    structure_collection,
 )
 from pbshm.ims.structures import (
     _load_structure_or_404,
@@ -41,7 +41,7 @@ def _catalogue_data(structure_id: str = None) -> list[dict]:
         structure = _load_structure_or_404(id=structure_id)
 
     data = []
-    for struct in structure_asset_collection().aggregate(
+    for struct in structure_collection().aggregate(
         ([{"$match": {"asset.name": structure["asset"]["name"]}}] if structure else [])
         + [
             {
@@ -91,7 +91,7 @@ def _mutate_and_redirect(id, field_name, anchor, mutate):
     redirects back to the given pane anchor on the edit page."""
     structure = _load_structure_or_404(id)
     mutate(structure)
-    structure_asset_collection().update_one(
+    structure_collection().update_one(
         {"_id": ObjectId(id)}, {"$set": {field_name: structure[field_name]}}
     )
     return redirect(
@@ -172,7 +172,7 @@ def view(id, stored_name):
     # Full path to the stored file
     file_path = os.path.join(folder_path, stored_name)
     # Verify that this stored_name exists in the document's files array
-    doc = structure_asset_collection().find_one(
+    doc = structure_collection().find_one(
         {'_id': ObjectId(id), 'files.stored_name': stored_name}
     )
     if not doc:
@@ -242,7 +242,7 @@ def check_file(id):
     # Secure the filename to match how it's stored in the DB
     safe_filename = secure_filename(filename)
     # Check if this document already has a file with this original name
-    existing = structure_asset_collection().find_one(
+    existing = structure_collection().find_one(
         {"_id": ObjectId(id), 'files.filename': safe_filename},
         {'_id': 1}  # We only need to know if it exists
     )
@@ -260,7 +260,7 @@ def download(id, stored_name):
     # Full path to the stored file
     file_path = os.path.join(folder_path, stored_name)
     # Verify that this stored_name exists in the document's files array
-    doc = structure_asset_collection().find_one(
+    doc = structure_collection().find_one(
         {'_id': ObjectId(id), 'files.stored_name': stored_name}
     )
     if not doc:
@@ -315,7 +315,7 @@ def upload(id):
     stored_filename = os.path.basename(new_file_path)
     file.save(new_file_path)
     # Check if this document already has a file with this original name
-    existing_doc = structure_asset_collection().find_one(
+    existing_doc = structure_collection().find_one(
         {"_id": ObjectId(id), 'files.filename': file_name},
         {'files.$': 1}  # Project only the matching array element
     )
@@ -328,7 +328,7 @@ def upload(id):
         if os.path.exists(old_file_path):
             os.remove(old_file_path)
         # Remove the old metadata from MongoDB
-        structure_asset_collection().update_one(
+        structure_collection().update_one(
             {"_id": ObjectId(id)},
             {"$pull": {"files": {"filename": file_name}}}
         )
@@ -343,11 +343,11 @@ def upload(id):
         'size': os.path.getsize(new_file_path)
     }
     if 'files' not in structure_data:
-        structure_asset_collection().update_one(
+        structure_collection().update_one(
             {"_id": ObjectId(id)}, {"$set": {"files": [new_meta]}}
         )
     else:
-        structure_asset_collection().update_one(
+        structure_collection().update_one(
             {"_id": ObjectId(id)}, {"$push": {"files": new_meta}}
         )
 
