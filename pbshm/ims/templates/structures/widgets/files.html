@@ -7,7 +7,7 @@
 
 		<form method="POST" class="input-group mb-3"
 			id="primary_image" aria-labelledby="primary_image"
-			action="{{ url_for('ims.files.set_primary_image', id=id ) }}">
+			action="{{ url_for('ims.structures.files.set_primary_image', id=id ) }}">
 			<input type="hidden" name="active_tab" id="activeTabInput" value="">
 			<!-- primary image selection -->
 			<select class="form-control" id="primary-image-select" name="primary_image"
@@ -32,7 +32,7 @@
 
 		<form method="POST" class="input-group mb-3"
 			id="primary_diagram" aria-labelledby="primary_diagram"
-			action="{{ url_for('ims.files.set_primary_diagram', id=id ) }}">
+			action="{{ url_for('ims.structures.files.set_primary_diagram', id=id ) }}">
 			<input type="hidden" name="active_tab" id="activeTabInput2" value="">
 			<!-- primary diagram selection -->
 			<select class="form-control" id="primary-diagram-select" name="primary_diagram"
@@ -95,7 +95,7 @@
 					<button type="button" class="btn btn-success" data-bs-toggle="modal"
 						data-bs-target="#file-editor-modal" data-bs-entity-name="{{ file['filename'] | title }}"
 						data-bs-entity-data='{{ file | tojson }}'
-						data-bs-update-url="{{ url_for('ims.files.file_update', id=id, index=loop.index0) }}">
+						data-bs-update-url="{{ url_for('ims.structures.files.file_update', id=id, index=loop.index0) }}">
 						<i class="bi bi-file-earmark-check-fill"></i>
 					</button>
 				</td>
@@ -103,12 +103,12 @@
 				{% if ns.has_preview %}
 				<td>
 					{% if file['type'] == 'image' %}
-					<img src="{{ url_for('ims.files.view', id=id, stored_name=file['stored_name']) }}"
+					<img src="{{ url_for('ims.structures.files.view', id=id, stored_name=file['stored_name']) }}"
 						class="img-thumbnail"
 						style="max-height:150px; max-width:200px; object-fit:contain;"
 						alt="{{ file['filename'] | title }}">
 					{% elif file['type'] == 'diagram' and file['original_extension'] == 'pdf' %}
-					<iframe src="{{ url_for('ims.files.view', id=id, stored_name=file['stored_name']) }}"
+					<iframe src="{{ url_for('ims.structures.files.view', id=id, stored_name=file['stored_name']) }}"
 						style="width:200px; height:150px; border:1px solid #dee2e6; border-radius:4px;"
 						scrolling="no">
 					</iframe>
@@ -118,13 +118,13 @@
 				<td>
 					{% if file['type'] == 'image' or file['type'] == 'diagram' and file['original_extension'] == 'pdf' %}
 
-					<a href="{{ url_for('ims.files.view', id=id, stored_name=file['stored_name']) }}"
+					<a href="{{ url_for('ims.structures.files.view', id=id, stored_name=file['stored_name']) }}"
 						target="_blank"
 						rel="noopener noreferrer">
 						{{ file["filename"] | title }}
 					</a>
 					{% else %}
-					<a href="{{ url_for('ims.files.download', id=id, stored_name=file['stored_name']) }}">
+					<a href="{{ url_for('ims.structures.files.download', id=id, stored_name=file['stored_name']) }}">
 						{{ file["filename"] | title }}
 					</a>
 					{% endif %}
@@ -137,7 +137,7 @@
 				<td>
 					<button type="button" class="btn btn-danger" data-bs-toggle="modal"
 						data-bs-target="#delete-entity-modal" data-bs-entity-name="{{ file['filename'] | title }}"
-						data-bs-entity-url="{{ url_for('ims.files.file_remove', id=id, index=loop.index0) }}">
+						data-bs-entity-url="{{ url_for('ims.structures.files.file_remove', id=id, index=loop.index0) }}">
 						<i class="bi bi-file-earmark-x-fill"></i>
 					</button>
 				</td>
@@ -160,7 +160,7 @@
 			<div class="modal-body">
 				<!-- file data -->
 				<form class="row" method="POST" id="new-file-editor" enctype="multipart/form-data"
-					action="{{ url_for('ims.files.upload', id=id) }}">
+					action="{{ url_for('ims.structures.files.upload', id=id) }}">
 
 					<!-- pass the id to the form -->
 					<input type="hidden" name="id" value="{{ id }}">
@@ -336,7 +336,7 @@
 
 	});
 
-	const checkFileUrl = "{{ url_for('ims.files.check_file', id=id) }}";
+	const checkFileUrl = "{{ url_for('ims.structures.files.check_file', id=id) }}";
 
 	document.getElementById('new-file-editor').addEventListener('submit', function (event) {
 		event.preventDefault();
