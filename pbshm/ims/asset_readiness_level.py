@@ -33,19 +33,23 @@ def register_functions(state):
 
 def _arl_counts(data: list) -> dict:
     # This function will be used in the Jinja2 template to get the ARL counts
-    arl_counts = [0, 0, 0, 0, 0]
-    arl_unassessed = 0
-    for structure in data:
-        level = structure.get("asset_readiness_level")
-        if level in (0, 1, 2, 3, 4):
-            arl_counts[level] += 1
-        else:
-            arl_unassessed += 1
-    
-    return {
-        "arl_counts": arl_counts,
-        "arl_unassessed": arl_unassessed,
-    }
+    if data is not None:
+        arl_counts = [0, 0, 0, 0, 0]
+        arl_unassessed = 0
+        for structure in data:
+            level = structure.get("asset_readiness_level")
+            if level in (0, 1, 2, 3, 4):
+                arl_counts[level] += 1
+            else:
+                arl_unassessed += 1
+        
+        return {
+            "arl_counts": arl_counts,
+            "arl_unassessed": arl_unassessed,
+        }
+    else:
+
+        
 
 def get_pbshm_schema(version="latest"):
     #Retrieve Asset List
