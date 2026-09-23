@@ -20,7 +20,7 @@ from pbshm.ims.structures import (
 )
 
 # Create the Files Blueprint
-files_bp = Blueprint(
+file_bp = Blueprint(
     "files", __name__, url_prefix="/files", template_folder="templates"
 )
 
@@ -28,7 +28,7 @@ files_bp = Blueprint(
 # widget methods
 # ---------------------------------------------------------------------------
 
-@files_bp.record_once
+@file_bp.record_once
 def register_functions(state):
     state.app.jinja_env.globals["files_catalogue"] = _catalogue_data
     state.app.jinja_env.globals["files_file_types"] = _file_type_list
@@ -139,7 +139,7 @@ def _set_primary_diagram(structure, form):
     asset_data = structure['asset']
     asset_data["primary_diagram"] = new_primary_diagram
 
-@files_bp.route("/<id>/set-primary-image", methods=["POST"])
+@file_bp.route("/<id>/set-primary-image", methods=["POST"])
 @authenticate_request("ims-files")
 def set_primary_image(id):
     anchor = request.form.get("active_tab", "files")
@@ -150,7 +150,7 @@ def set_primary_image(id):
         lambda doc: _set_primary_image(doc, request.form),
     )
 
-@files_bp.route("/<id>/set-primary-diagram", methods=["POST"])
+@file_bp.route("/<id>/set-primary-diagram", methods=["POST"])
 @authenticate_request("ims-files")
 def set_primary_diagram(id):
     anchor = request.form.get("active_tab", "files")
@@ -161,7 +161,7 @@ def set_primary_diagram(id):
         lambda doc: _set_primary_diagram(doc, request.form),
     )
 
-@files_bp.route("/<id>/<stored_name>/view", methods=["GET"])
+@file_bp.route("/<id>/<stored_name>/view", methods=["GET"])
 @authenticate_request("ims-files")
 def view(id, stored_name):
     """
@@ -196,7 +196,7 @@ def _file_update(structure, index, form):
     file["filename"] = form.get("file_editor_name", "").strip()
     file["description"] = form.get("file_editor_description", "").strip()
 
-@files_bp.route("/<id>/<int:index>", methods=["POST"])
+@file_bp.route("/<id>/<int:index>", methods=["POST"])
 @authenticate_request("ims-files")
 def file_update(id, index):
     return _mutate_and_redirect(
@@ -206,7 +206,7 @@ def file_update(id, index):
         lambda doc: _file_update(doc, index, request.form),
     )
 
-@files_bp.route("/<id>/<int:index>/remove", methods=["POST"])
+@file_bp.route("/<id>/<int:index>/remove", methods=["POST"])
 @authenticate_request("ims-files")
 def file_remove(id, index):
     """
@@ -229,7 +229,7 @@ def file_remove(id, index):
         id, "files", "files", lambda doc: _remove_at(doc["files"], index)
     )
 
-@files_bp.route("/<id>/check", methods=["POST"])
+@file_bp.route("/<id>/check", methods=["POST"])
 @authenticate_request("ims-files")
 def check_file(id):
     """
@@ -249,7 +249,7 @@ def check_file(id):
     exists = existing is not None
     return jsonify({'exists': exists})
 
-@files_bp.route("/<id>/<stored_name>", methods=["GET"])
+@file_bp.route("/<id>/<stored_name>", methods=["GET"])
 @authenticate_request("ims-files")
 def download(id, stored_name):
     """
@@ -272,7 +272,7 @@ def download(id, stored_name):
     return send_from_directory(folder_path, stored_name, as_attachment=True,
                                download_name=file_name+"."+file_extension)
 
-@files_bp.route("/<id>/upload", methods=["POST"])
+@file_bp.route("/<id>/upload", methods=["POST"])
 @authenticate_request("ims-files")
 def upload(id):
     """
