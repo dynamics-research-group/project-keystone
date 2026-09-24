@@ -8,6 +8,7 @@ from pbshm.ims.db import (
     structure_collection,
 )
 from pbshm.ims.maps import map_bp
+from pbshm.ims.files import file_bp
 
 # Create the IMS Blueprint
 structure_bp = Blueprint(
@@ -16,6 +17,7 @@ structure_bp = Blueprint(
 
 # register sub blueprints
 structure_bp.register_blueprint(map_bp)
+structure_bp.register_blueprint(file_bp)
 
 
 # ---------------------------------------------------------------------------
