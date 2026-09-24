@@ -1,153 +1,79 @@
-<!-- Files content -->
-<div class=" border border-top-0 rounded-bottom px-3 pt-3" id="files" aria-labelledby="files-div">
-
-
-	{% if mode == "edit" %}
-	<div class="row mb-3">
-
-		<form method="POST" class="input-group mb-3"
-			id="primary_image" aria-labelledby="primary_image"
-			action="{{ url_for('ims.structures.files.set_primary_image', id=id ) }}">
-			<input type="hidden" name="active_tab" id="activeTabInput" value="">
-			<!-- primary image selection -->
-			<select class="form-control" id="primary-image-select" name="primary_image"
-				aria-label="Select Primary Image">
-				<option value="" {% if not structure['asset'].get('primary_image') %}selected{% endif %}>No Primary Image
-				</option>
-				{% for file in files_catalogue(structure_id=id) %}
-				{% if file['type'] == 'image' %}
-					<option value="{{ file['stored_name'] }}" 
-						{% if structure['asset'].get('primary_image')==file['stored_name'] %} selected {% endif %}>
-						{{ file['filename'] | title }}
-					</option>
-				{% endif %}
-				{% endfor %}
-			</select>
-
-			<button class="btn btn-success" type="submit" form="primary_image">
-				<i class="bi bi-file-earmark-break-fill"></i>
-				Save Primary Image
-			</button>
+<!-- featured -->
+<div class="row">
+	{% for type in ["image", "document"] %}
+	{% set selected_value = file_featured_type(id=id, type=type) %}
+	<div class="col">
+		<form method="POST" action="{{ url_for('ims.structures.files.featured', id=id, type=type) }}">
+			<div class="input-group mb-3">
+				<select class="form-control" id="featured-{{ type }}" name="featured_{{ type }}">
+					<option value=""></option>
+					{% for file in (file_catalogue(id=id) | selectattr("type", "==", type)) %}
+						<option value="{{ file['stored_name'] }}"
+							{{ 'selected' if file['stored_name'] == selected_value }}>
+							{{ file['filename'] | title }}
+						</option>
+					{% endfor %}
+				</select>
+				<button class="btn btn-success" type="submit">
+					<i class="bi bi-file-earmark-break-fill"></i>
+					Save Featured {{ type | title }}
+				</button>
+			</div>
 		</form>
-
-		<form method="POST" class="input-group mb-3"
-			id="primary_diagram" aria-labelledby="primary_diagram"
-			action="{{ url_for('ims.structures.files.set_primary_diagram', id=id ) }}">
-			<input type="hidden" name="active_tab" id="activeTabInput2" value="">
-			<!-- primary diagram selection -->
-			<select class="form-control" id="primary-diagram-select" name="primary_diagram"
-				aria-label="Select Primary Diagram">
-				<option value="" {% if not structure['asset'].get('primary_diagram') %}selected{% endif %}>No Primary Diagram
-				</option>
-				{% for file in files_catalogue(structure_id=id) %}
-				{% if file['type'] == 'diagram' %}
-					<option value="{{ file['stored_name'] }}" 
-						{% if structure['asset'].get('primary_diagram')==file['stored_name'] %} selected {% endif %}>
-						{{ file['filename'] | title }}
-					</option>
-				{% endif %}
-				{% endfor %}
-			</select>
-
-			<button class="btn btn-success" type="submit" form="primary_diagram">
-				<i class="bi bi-file-earmark-break-fill"></i>
-				Save Primary Diagram
-			</button>
-		</form>
-
-		<div class="d-grid gap-2 d-md-flex justify-content-md-end">
-			<button type="button" class="btn btn-success" data-bs-toggle="modal"
-				data-bs-target="#new-file-editor-modal">
+	</div>
+	{% endfor %}
+	<div class="col-2">
+		<button type="button" class="btn btn-success w-100" data-bs-toggle="modal"
+			data-bs-target="#new-file-editor-modal">
 				<i class="bi bi-file-earmark-plus-fill"></i>
 				Add File
-			</button>
-		</div>
+		</button>
 	</div>
-	{% endif %}
-
-
-	{% set all_files = files_catalogue(structure_id=id) %}
-	{% set ns = namespace(has_preview=false) %}
-	{% for file in all_files %}
-		{% if file['type'] == 'image' or (file['type'] == 'diagram' and file['original_extension'] == 'pdf') %}
-			{% set ns.has_preview = true %}
-		{% endif %}
-	{% endfor %}
-
-	<table class="table table-stripped align-middle">
-		<thead>
-			<tr class="table-light">
-				{% if mode == "edit" %}<td class="icon-column-1"></td>{% endif %}
-				{% if ns.has_preview %}<td>Preview</td>{% endif %}
-				<td>File Name</td>
-				<td>Uploaded Date/Time</td>
-				<td>Description</td>
-				<td>Type</td>
-				<td>Extension</td>
-				{% if mode == "edit" %}<td class="icon-column-1"></td>{% endif %}
-			</tr>
-		</thead>
-		<tbody>
-			{% for file in all_files %}
-			<tr>
-				{% if mode == "edit" %}
-				<td>
-					<button type="button" class="btn btn-success" data-bs-toggle="modal"
-						data-bs-target="#file-editor-modal" data-bs-entity-name="{{ file['filename'] | title }}"
-						data-bs-entity-data='{{ file | tojson }}'
-						data-bs-update-url="{{ url_for('ims.structures.files.file_update', id=id, index=loop.index0) }}">
-						<i class="bi bi-file-earmark-check-fill"></i>
-					</button>
-				</td>
-				{% endif %}
-				{% if ns.has_preview %}
-				<td>
-					{% if file['type'] == 'image' %}
-					<img src="{{ url_for('ims.structures.files.view', id=id, stored_name=file['stored_name']) }}"
-						class="img-thumbnail"
-						style="max-height:150px; max-width:200px; object-fit:contain;"
-						alt="{{ file['filename'] | title }}">
-					{% elif file['type'] == 'diagram' and file['original_extension'] == 'pdf' %}
-					<iframe src="{{ url_for('ims.structures.files.view', id=id, stored_name=file['stored_name']) }}"
-						style="width:200px; height:150px; border:1px solid #dee2e6; border-radius:4px;"
-						scrolling="no">
-					</iframe>
-					{% endif %}
-				</td>
-				{% endif %}
-				<td>
-					{% if file['type'] == 'image' or file['type'] == 'diagram' and file['original_extension'] == 'pdf' %}
-
-					<a href="{{ url_for('ims.structures.files.view', id=id, stored_name=file['stored_name']) }}"
-						target="_blank"
-						rel="noopener noreferrer">
-						{{ file["filename"] | title }}
-					</a>
-					{% else %}
-					<a href="{{ url_for('ims.structures.files.download', id=id, stored_name=file['stored_name']) }}">
-						{{ file["filename"] | title }}
-					</a>
-					{% endif %}
-				</td>
-				<td>{{ file['uploaded_at'].strftime('%d/%m/%Y %H:%M:%S') }}</td>
-				<td>{{ file["description"] | title }}</td>
-				<td>{{ file["type"] | title }}</td>
-				<td>{{ file["original_extension"] | lower }}</td>
-				{% if mode == "edit" %}
-				<td>
-					<button type="button" class="btn btn-danger" data-bs-toggle="modal"
-						data-bs-target="#delete-entity-modal" data-bs-entity-name="{{ file['filename'] | title }}"
-						data-bs-entity-url="{{ url_for('ims.structures.files.file_remove', id=id, index=loop.index0) }}">
-						<i class="bi bi-file-earmark-x-fill"></i>
-					</button>
-				</td>
-				{% endif %}
-			</tr>
-			{% endfor %}
-		</tbody>
-	</table>
-
 </div>
+
+<!-- table -->
+<table class="table table-striped-even table-bordered table-last-column-status mb-0 rounded-3 overflow-hidden">
+	<thead class="table-dark">
+		<tr>
+			<td></td>
+			<td>Name</td>
+			<td>Description</td>
+			<td>Uploaded</td>
+			<td class="text-end">Extension</td>
+			<td class="text-end">Type</td>
+		</tr>
+	</thead>
+	<tbody>
+		{% for file in file_catalogue(id=id) %}
+		<tr class="align-middle">
+			<td>
+				{% if file["type"] == "image" or file["extension"] == "pdf" %}
+				{% set url = "ims.structures.files.file_view" %}
+				{% else %}
+				{% set url = "ims.structures.files.file_download" %}
+				{% endif %}
+				<a class="btn btn-success" target="_blank"
+					href="{{ url_for(url, id=id, stored_name=file['stored_name']) }}">
+					<i class="bi {{'bi-file-earmark-image' if (url.split('.') | last) == 'file_view' else 'bi-file-earmark-arrow-down-fill'}}"></i>
+				</a>
+			</td>
+			<td class="fw-medium">
+				<a href="#file-editor-modal" class="text-reset text-keystone-ink text-underline-dark" data-bs-toggle="modal" data-bs-target="#file-editor-modal"
+					data-bs-entity-name="{{ file['filename'] | title }}"
+					data-bs-entity-data='{{ file | tojson }}'
+					data-bs-update-url="{{ url_for('ims.structures.files.metadata_update', id=id, index=loop.index0) }}"
+					data-bs-remove-url="{{ url_for('ims.structures.files.remove', id=id, index=loop.index0) }}">
+					{{ file["filename"] | title }}
+				</a>
+			</td>
+			<td>{{ file["description"] }}</td>
+			<td>{{ file['uploaded_at'] }}</td>
+			<td class="text-end">{{ file["extension"] }}</td>
+			<td class="text-end">{{ file["type"] | title }}</td>
+		</tr>
+		{% endfor %}
+	</tbody>
+</table>
 
 <!-- New file modal -->
 <div class="modal modal-lg fade" id="new-file-editor-modal" tabindex="-1" aria-labelledby="file-modal-label"
@@ -160,10 +86,7 @@
 			<div class="modal-body">
 				<!-- file data -->
 				<form class="row" method="POST" id="new-file-editor" enctype="multipart/form-data"
-					action="{{ url_for('ims.structures.files.upload', id=id) }}">
-
-					<!-- pass the id to the form -->
-					<input type="hidden" name="id" value="{{ id }}">
+					action="{{ url_for('ims.structures.files.add', id=id) }}">
 
 					<div class="col">
 						<div class="form-floating mb-3">
@@ -185,22 +108,22 @@
 						<div class="form-floating mb-3">
 							<select class="form-control" id="new-file-type" name="new_file_type" required
 								placeholder="Select File Type">
-								{% set default_file_type = "image" %}
-								{% for file_type, extensions in files_file_types().items() %}
-								<option {% if file_type==default_file_type %}selected{% endif %}
-									value="{{ file_type  }}">{{ file_type | title }} ({{ extensions | join(', ') }})</option>
+								{% for file_type, extensions in file_supported_types().items() %}
+								<option value="{{ file_type }}"
+									{{ 'selected' if loop.index0 == 0 }}>
+									{{ file_type | title }} ({{ extensions | join(', ') }})
+								</option>
 								{% endfor %}
 							</select>
 							<label for="new-file-type">File Type</label>
 						</div>
 					</div>
-
 					<div class="w-100"></div>
 					<div class="col">
 						<div class="input-group">
 							<span class="input-group-text">File</span>
 							<input type="file" class="form-control" name="file" id="file" placeholder="File" required
-								accept=".{{ files_file_types()[default_file_type] | join(',.') }}">
+								accept=".{{ file_supported_types()[(file_supported_types().keys() | first)] | join(',.') }}">
 						</div>
 					</div>
 
@@ -254,6 +177,11 @@
 					<i class="bi bi-file-earmark-fill"></i>
 					Cancel
 				</button>
+				<button id="file-editor-remove" type="button" class="btn btn-danger" 
+					data-bs-dismiss="modal" data-bs-toggle="modal" data-bs-target="#delete-entity-modal">
+					<i class="bi bi-file-earmark-x-fill"></i>
+					Remove
+				</button>
 				<button type="submit" class="btn btn-success" form="file-editor">
 					<i class="bi bi-file-earmark-break-fill"></i>
 					Save File
@@ -290,94 +218,85 @@
 </div>
 
 <script>
-
 	// Wait for the DOM to be fully loaded
 	document.addEventListener('DOMContentLoaded', function () {
-
 		// dynamically update file input accept attribute
-		const fileTypes = {{ files_file_types() | tojson
-	}};
+		const fileTypes = {{ file_supported_types() | tojson }};
+		document.getElementById('new-file-type').addEventListener('change', function () {
+			const type = this.value;
+			const extensions = fileTypes[type];
+			document.getElementById('file').setAttribute(
+				'accept',
+				extensions.map(ext => '.' + ext).join(',')
+			);
+		});
 
-	document.getElementById('new-file-type').addEventListener('change', function () {
-		const type = this.value;
-		const extensions = fileTypes[type];
+		// delete entity modal listener
+		const deleteEntityModal = document.getElementById("delete-entity-modal");
+		deleteEntityModal.addEventListener("show.bs.modal", function (event) {
+			// update actions
+			const sender = event.relatedTarget;
+			deleteEntityModal.querySelector("#delete-modal-name").textContent = sender.getAttribute("data-bs-entity-name");
+			deleteEntityModal.querySelector("#delete-modal-confirm").action = sender.getAttribute("data-bs-entity-url");
+		});
 
-		document.getElementById('file').setAttribute(
-			'accept',
-			extensions.map(ext => '.' + ext).join(',')
-		);
-	});
+		// file editor modal listener
+		const fileEditorModal = document.getElementById("file-editor-modal");
+		fileEditorModal.addEventListener("show.bs.modal", function (event) {
+			// update actions
+			const sender = event.relatedTarget;
+			fileEditorModal.querySelector("#file-entity-name").textContent = sender.getAttribute("data-bs-entity-name");
+			fileEditorModal.querySelector("#file-editor").action = sender.getAttribute("data-bs-update-url");
 
-	// delete entity modal listener
-	const deleteEntityModal = document.getElementById("delete-entity-modal");
-	deleteEntityModal.addEventListener("show.bs.modal", function (event) {
-		// update actions
-		const sender = event.relatedTarget;
-		deleteEntityModal.querySelector("#delete-modal-name").textContent = sender.getAttribute("data-bs-entity-name");
-		deleteEntityModal.querySelector("#delete-modal-confirm").action = sender.getAttribute("data-bs-entity-url");
-	});
+			const removeButton = fileEditorModal.querySelector("#file-editor-remove");
+			removeButton.setAttribute("data-bs-entity-name", sender.getAttribute("data-bs-entity-name"));
+			removeButton.setAttribute("data-bs-entity-url", sender.getAttribute("data-bs-remove-url"));
 
+			// update data
+			const fileData = JSON.parse(sender.getAttribute("data-bs-entity-data"));
+			fileEditorModal.querySelector("#file-editor-name").value = fileData["filename"];
+			fileEditorModal.querySelector("#file-editor-description").value = fileData["description"];
 
+		});
 
+		const checkFileUrl = "{{ url_for('ims.structures.files.validate', id=id) }}";
+		document.getElementById('new-file-editor').addEventListener('submit', function (event) {
+			event.preventDefault();
 
-	// file editor modal listener
-	const fileEditorModal = document.getElementById("file-editor-modal");
-	fileEditorModal.addEventListener("show.bs.modal", function (event) {
-		// update actions
-		const sender = event.relatedTarget;
-		fileEditorModal.querySelector("#file-entity-name").textContent = sender.getAttribute("data-bs-entity-name");
-		fileEditorModal.querySelector("#file-editor").action = sender.getAttribute("data-bs-update-url");
+			const formData = new FormData(this);
+			const file = formData.get('file');
+			const filename = file.name;
 
-		// update data
-		const fileData = JSON.parse(sender.getAttribute("data-bs-entity-data"));
-		console.log(fileData);
-		fileEditorModal.querySelector("#file-editor-name").value = fileData["filename"];
-		fileEditorModal.querySelector("#file-editor-description").value = fileData["description"];
+			// Construct the check-file URL with the id
+			const checkUrl = checkFileUrl;
 
-	});
-
-	const checkFileUrl = "{{ url_for('ims.structures.files.check_file', id=id) }}";
-
-	document.getElementById('new-file-editor').addEventListener('submit', function (event) {
-		event.preventDefault();
-
-		const formData = new FormData(this);
-		const id = formData.get('id');               // Get the id from hidden input
-		const file = formData.get('file');
-		const filename = file.name;
-
-		// Construct the check-file URL with the id
-		const checkUrl = checkFileUrl;
-
-		fetch(checkUrl, {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/x-www-form-urlencoded',
-			},
-			body: new URLSearchParams({
-				'filename': filename
+			fetch(checkUrl, {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/x-www-form-urlencoded',
+				},
+				body: new URLSearchParams({
+					'filename': filename
+				})
 			})
-		})
-			.then(response => response.json())
-			.then(data => {
-				if (data.exists) {
-					const userConfirmed = confirm(
-						`File "${filename}" already exists.\nDo you want to overwrite it?`
-					);
-					if (!userConfirmed) {
-						return; // Stop submission
+				.then(response => response.json())
+				.then(data => {
+					if (data.exists) {
+						const userConfirmed = confirm(
+							`File "${filename}" already exists.\nDo you want to overwrite it?`
+						);
+						if (!userConfirmed) {
+							return; // Stop submission
+						}
 					}
-				}
-				// Submit the form normally
-				document.getElementById('new-file-editor').submit();
-			})
-			.catch(error => {
-				console.error('Error checking file:', error);
-				// Fallback: submit anyway
-				document.getElementById('new-file-editor').submit();
-			});
+					// Submit the form normally
+					document.getElementById('new-file-editor').submit();
+				})
+				.catch(error => {
+					console.error('Error checking file:', error);
+					// Fallback: submit anyway
+					document.getElementById('new-file-editor').submit();
+				});
+		});
 	});
-
-    });
-
 </script>
