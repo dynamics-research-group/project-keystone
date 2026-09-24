@@ -22,13 +22,11 @@
                 <div class="text-uppercase small fw-bold text-keystone-{{ section_colour if section_colour else 'slate' }}">{% block subtitle %}Page{% endblock %}</div>
                 <div class="display-8 fw-bolder text-keystone-ink">{% block title %}&nbsp;{% endblock %}</div>
             </div>
-            <div class="">
-                {% block title_call_to_action %}
-                {% endblock %}
-            </div>
+            {% block title_call_to_action %}
+            {% endblock %}
         </header>
         <!-- main -->
-        <main role="main" class="container-fluid flex-grow-1 p-4 {{ config_option('portal.content', 'bg-transparent') }}">
+        <main role="main" class="container-fluid flex-grow-1 p-3 {{ config_option('portal.content', 'bg-transparent') }}">
             <div class="{{ config_option('portal.content_wrapper', 'border border-0 rounded rounded-3 overflow-hidden') }}">
                 {% block content %}
                 {% endblock %}
