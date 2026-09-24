@@ -1,0 +1,7 @@
+{% set featured_document = file_featured_type(id, "document") %}
+{% if featured_document %}
+<a class="{{ config_option('files.featured_diagram', 'btn btn-keystone-pine text-ivory') }}" target="_blank"
+    href="{{ url_for('ims.structures.files.file_view', id=id, stored_name=featured_document )}}">
+    Document
+</a>
+{% endif %}

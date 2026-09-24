@@ -1,0 +1,262 @@
+<!-- featured -->
+<div class="row">
+	{% for type in ["image", "document"] %}
+	{% set selected_value = file_featured_type(id=id, type=type) %}
+	<div class="col">
+		<form method="POST" action="{{ url_for('ims.structures.files.featured', id=id, type=type) }}">
+			<div class="input-group mb-3">
+				<select class="form-control" id="featured-{{ type }}" name="featured_{{ type }}">
+					<option value=""></option>
+					{% for file in (file_catalogue(id=id) | selectattr("type", "==", type)) %}
+						<option value="{{ file['stored_name'] }}"
+							{{ 'selected' if file['stored_name'] == selected_value }}>
+							{{ file['filename'] | title }}
+						</option>
+					{% endfor %}
+				</select>
+				<button class="btn btn-success" type="submit">
+					<i class="bi bi-file-earmark-break-fill"></i>
+					Save Featured {{ type | title }}
+				</button>
+			</div>
+		</form>
+	</div>
+	{% endfor %}
+	<div class="col-2">
+		<button type="button" class="btn btn-success w-100" data-bs-toggle="modal"
+			data-bs-target="#new-file-editor-modal">
+				<i class="bi bi-file-earmark-plus-fill"></i>
+				Add File
+		</button>
+	</div>
+</div>
+
+<!-- table -->
+<table class="table table-striped-even table-bordered table-last-column-status mb-0 rounded-3 overflow-hidden">
+	<thead class="table-dark">
+		<tr>
+			<td></td>
+			<td>Name</td>
+			<td>Description</td>
+			<td>Uploaded</td>
+			<td class="text-end">Extension</td>
+			<td class="text-end">Type</td>
+		</tr>
+	</thead>
+	<tbody>
+		{% for file in file_catalogue(id=id) %}
+		<tr class="align-middle">
+			<td>
+				{% if file["type"] == "image" or file["extension"] == "pdf" %}
+				{% set url = "ims.structures.files.file_view" %}
+				{% else %}
+				{% set url = "ims.structures.files.file_download" %}
+				{% endif %}
+				<a class="btn btn-success" target="_blank"
+					href="{{ url_for(url, id=id, stored_name=file['stored_name']) }}">
+					<i class="bi {{'bi-file-earmark-image' if (url.split('.') | last) == 'file_view' else 'bi-file-earmark-arrow-down-fill'}}"></i>
+				</a>
+			</td>
+			<td class="fw-medium">
+				<a href="#file-editor-modal" class="text-reset text-keystone-ink text-underline-dark" data-bs-toggle="modal" data-bs-target="#file-editor-modal"
+					data-bs-entity-name="{{ file['filename'] | title }}"
+					data-bs-entity-data='{{ file | tojson }}'
+					data-bs-update-url="{{ url_for('ims.structures.files.metadata_update', id=id, index=loop.index0) }}"
+					data-bs-remove-url="{{ url_for('ims.structures.files.remove', id=id, index=loop.index0) }}">
+					{{ file["filename"] | title }}
+				</a>
+			</td>
+			<td>{{ file["description"] }}</td>
+			<td>{{ file['uploaded_at'] }}</td>
+			<td class="text-end">{{ file["extension"] }}</td>
+			<td class="text-end">{{ file["type"] | title }}</td>
+		</tr>
+		{% endfor %}
+	</tbody>
+</table>
+
+<!-- New file modal -->
+<div class="modal modal-lg fade" id="new-file-editor-modal" tabindex="-1" aria-labelledby="file-modal-label"
+	aria-hidden="true">
+	<div class="modal-dialog">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h1 class="modal-title fs-5" id="new-file-modal-label">Upload New File:</h1>
+			</div>
+			<div class="modal-body">
+				<!-- file data -->
+				<form class="row" method="POST" id="new-file-editor" enctype="multipart/form-data"
+					action="{{ url_for('ims.structures.files.add', id=id) }}">
+
+					<div class="col">
+						<div class="form-floating mb-3">
+							<input type="text" class="form-control" id="new-file-name" name="new_file_name" required>
+							<label for="new-file-editor-name">Name</label>
+						</div>
+					</div>
+					<div class="w-100"></div>
+					<div class="col">
+						<div class="form-floating mb-3">
+							<input type="text" class="form-control" id="new-file-description"
+								name="new_file_description">
+							<label for="new-file-editor-description">Description</label>
+						</div>
+					</div>
+					<div class="w-100"></div>
+					<!-- file type dropdown -->
+					<div class="col">
+						<div class="form-floating mb-3">
+							<select class="form-control" id="new-file-type" name="new_file_type" required
+								placeholder="Select File Type">
+								{% for file_type, extensions in file_supported_types().items() %}
+								<option value="{{ file_type }}"
+									{{ 'selected' if loop.index0 == 0 }}>
+									{{ file_type | title }} ({{ extensions | join(', ') }})
+								</option>
+								{% endfor %}
+							</select>
+							<label for="new-file-type">File Type</label>
+						</div>
+					</div>
+					<div class="w-100"></div>
+					<div class="col">
+						<div class="input-group">
+							<span class="input-group-text">File</span>
+							<input type="file" class="form-control" name="file" id="file" placeholder="File" required
+								accept=".{{ file_supported_types()[(file_supported_types().keys() | first)] | join(',.') }}">
+						</div>
+					</div>
+
+				</form>
+
+			</div>
+			<div class="modal-footer d-flex justify-content-between">
+				<button type="button" class="btn btn-dark" data-bs-dismiss="modal">
+					<i class="bi bi-file-earmark-fill"></i>
+					Cancel
+				</button>
+				<button type="submit" class="btn btn-success" form="new-file-editor">
+					<i class="bi bi-file-earmark-break-fill"></i>
+					Save File
+				</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+<!-- file modal editor -->
+<div class="modal modal-lg fade" id="file-editor-modal" tabindex="-1" aria-labelledby="file-modal-label"
+	aria-hidden="true">
+	<div class="modal-dialog">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h1 class="modal-title fs-5" id="file-modal-label">Edit file: <span id="file-entity-name"></span></h1>
+			</div>
+			<div class="modal-body">
+				<!-- file data -->
+				<form class="row" method="POST" id="file-editor">
+					<div class="col">
+						<div class="form-floating mb-3">
+							<input type="text" class="form-control" id="file-editor-name" name="file_editor_name">
+							<label for="file-editor-name">Name</label>
+						</div>
+					</div>
+					<div class="w-100"></div>
+					<div class="col">
+						<div class="form-floating mb-3">
+							<input type="text" class="form-control" id="file-editor-description"
+								name="file_editor_description">
+							<label for="file-editor-description">Description</label>
+						</div>
+					</div>
+				</form>
+
+			</div>
+			<div class="modal-footer d-flex justify-content-between">
+				<button type="button" class="btn btn-dark" data-bs-dismiss="modal">
+					<i class="bi bi-file-earmark-fill"></i>
+					Cancel
+				</button>
+				<button id="file-editor-remove" type="button" class="btn btn-danger" 
+					data-bs-dismiss="modal" data-bs-toggle="modal" data-bs-target="#delete-entity-modal">
+					<i class="bi bi-file-earmark-x-fill"></i>
+					Remove
+				</button>
+				<button type="submit" class="btn btn-success" form="file-editor">
+					<i class="bi bi-file-earmark-break-fill"></i>
+					Save File
+				</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+<!-- delete modal confirmation -->
+<div class="modal fade" id="delete-entity-modal" tabindex="-1" aria-labelledby="delete-modal-label" aria-hidden="true">
+	<div class="modal-dialog">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h1 class="modal-title fs-5" id="delete-modal-label">Confirm deletion</h1>
+			</div>
+			<div class="modal-body">
+				Are you sure you want to delete <span id="delete-modal-name" class="fw-bold">[name]</span>?
+			</div>
+			<div class="modal-footer d-flex justify-content-between">
+				<button type="button" class="btn btn-dark" data-bs-dismiss="modal">
+					<i class="bi bi-file-earmark-fill"></i>
+					Cancel
+				</button>
+				<form id="delete-modal-confirm" method="POST">
+					<button type="submit" class="btn btn-danger">
+						<i class="bi bi-file-earmark-x-fill"></i>
+						Delete
+					</button>
+				</form>
+			</div>
+		</div>
+	</div>
+</div>
+
+<script>
+	// Wait for the DOM to be fully loaded
+	document.addEventListener('DOMContentLoaded', function () {
+		// dynamically update file input accept attribute
+		const fileTypes = {{ file_supported_types() | tojson }};
+		document.getElementById('new-file-type').addEventListener('change', function () {
+			const type = this.value;
+			const extensions = fileTypes[type];
+			document.getElementById('file').setAttribute(
+				'accept',
+				extensions.map(ext => '.' + ext).join(',')
+			);
+		});
+
+		// delete entity modal listener
+		const deleteEntityModal = document.getElementById("delete-entity-modal");
+		deleteEntityModal.addEventListener("show.bs.modal", function (event) {
+			// update actions
+			const sender = event.relatedTarget;
+			deleteEntityModal.querySelector("#delete-modal-name").textContent = sender.getAttribute("data-bs-entity-name");
+			deleteEntityModal.querySelector("#delete-modal-confirm").action = sender.getAttribute("data-bs-entity-url");
+		});
+
+		// file editor modal listener
+		const fileEditorModal = document.getElementById("file-editor-modal");
+		fileEditorModal.addEventListener("show.bs.modal", function (event) {
+			// update actions
+			const sender = event.relatedTarget;
+			fileEditorModal.querySelector("#file-entity-name").textContent = sender.getAttribute("data-bs-entity-name");
+			fileEditorModal.querySelector("#file-editor").action = sender.getAttribute("data-bs-update-url");
+
+			const removeButton = fileEditorModal.querySelector("#file-editor-remove");
+			removeButton.setAttribute("data-bs-entity-name", sender.getAttribute("data-bs-entity-name"));
+			removeButton.setAttribute("data-bs-entity-url", sender.getAttribute("data-bs-remove-url"));
+
+			// update data
+			const fileData = JSON.parse(sender.getAttribute("data-bs-entity-data"));
+			fileEditorModal.querySelector("#file-editor-name").value = fileData["filename"];
+			fileEditorModal.querySelector("#file-editor-description").value = fileData["description"];
+
+		});
+	});
+</script>

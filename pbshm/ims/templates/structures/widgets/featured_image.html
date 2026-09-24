@@ -1,0 +1,6 @@
+{% set featured_image = file_featured_type(id, "image") %}
+{% if featured_image %}
+<img class="img-fluid {{ config_option('files.featured_image', 'rounded-3') }}" alt="featured image"
+    src="{{ url_for('ims.structures.files.file_view', id=id, stored_name=featured_image )}}"
+>
+{% endif %}
