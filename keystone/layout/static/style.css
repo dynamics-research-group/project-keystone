@@ -60,6 +60,12 @@ img.app-logo {
     font-size: 1.25rem;
 }
 
+/* Overview */
+.overview-maps > div > #map{min-height: 400px;}
+@media (min-width: 992px){
+    .overview-maps > div > #map{min-height: 0px;}
+}
+
 /* border utilities */
 .border.border-dashed{border-style: dashed!important;}
 .border-top.border-dashed{border-top-style: dashed!important;}
