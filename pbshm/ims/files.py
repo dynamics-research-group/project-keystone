@@ -217,19 +217,6 @@ def metadata_update(id, index):
 
 
 # files + metadata
-@file_bp.route("/<id>/validate")
-@authenticate_request("ims-files-exists")
-def validate(id):
-    filename = request.form.get("filename", "").strip()
-    valid = False
-    if id and len(filename) > 0:
-        stored_name = secure_filename(filename)
-        file = _load_file_from_database(id, stored_name)
-        file_path = safe_join(current_app.config["UPLOAD_FOLDER"], id, stored_name)
-        valid = not file and not os.path.exists(file_path)
-    return jsonify({"valid": valid})
-
-
 @file_bp.route("/<id>/<int:index>/remove", methods=["POST"])
 @authenticate_request("ims-files-remove")
 def remove(id, index):

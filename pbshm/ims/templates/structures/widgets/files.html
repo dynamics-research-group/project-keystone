@@ -258,45 +258,5 @@
 			fileEditorModal.querySelector("#file-editor-description").value = fileData["description"];
 
 		});
-
-		const checkFileUrl = "{{ url_for('ims.structures.files.validate', id=id) }}";
-		document.getElementById('new-file-editor').addEventListener('submit', function (event) {
-			event.preventDefault();
-
-			const formData = new FormData(this);
-			const file = formData.get('file');
-			const filename = file.name;
-
-			// Construct the check-file URL with the id
-			const checkUrl = checkFileUrl;
-
-			fetch(checkUrl, {
-				method: 'POST',
-				headers: {
-					'Content-Type': 'application/x-www-form-urlencoded',
-				},
-				body: new URLSearchParams({
-					'filename': filename
-				})
-			})
-				.then(response => response.json())
-				.then(data => {
-					if (data.exists) {
-						const userConfirmed = confirm(
-							`File "${filename}" already exists.\nDo you want to overwrite it?`
-						);
-						if (!userConfirmed) {
-							return; // Stop submission
-						}
-					}
-					// Submit the form normally
-					document.getElementById('new-file-editor').submit();
-				})
-				.catch(error => {
-					console.error('Error checking file:', error);
-					// Fallback: submit anyway
-					document.getElementById('new-file-editor').submit();
-				});
-		});
 	});
 </script>
