@@ -44,12 +44,13 @@ def _catalogue_data(structure_type: None) -> list[dict]:
             {
                 "$project": {
                     "_id": 0,
-                    "id": 1,
+                    "id": "$_id",
                     "asset": 1,
                     "type": 1,
                     "status": 1,
                     "metadata.Latitude": 1,
                     "metadata.Longitude": 1,
+                    "files.featured.image": 1,
                 }
             },
         ]
@@ -57,13 +58,16 @@ def _catalogue_data(structure_type: None) -> list[dict]:
         data.append(structure)
     return data
 
+
 # filter methods
 def _bson_to_json(data) -> str:
     return json_util.dumps(data)
 
+
 @map_bp.record_once
 def register_functions(state):
     state.app.jinja_env.filters["bsontojson"] = _bson_to_json
+
 
 # Routes
 @map_bp.route("/<structure_type_id>")
