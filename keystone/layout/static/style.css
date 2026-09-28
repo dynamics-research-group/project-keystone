@@ -60,10 +60,32 @@ img.app-logo {
     font-size: 1.25rem;
 }
 
-/* Overview */
+/* Mapping Styles */
 .overview-maps > div > #map{min-height: 400px;}
-@media (min-width: 992px){
-    .overview-maps > div > #map{min-height: 0px;}
+.gm-style-iw-ch,
+.leaflet-popup-title{
+    font-size: 1.25rem;
+    font-weight: 500 !important;
+    padding-left: 7px;
+}
+.gm-ui-hover-effect{
+    padding-top: 3px !important;
+    padding-bottom: 3px !important;
+}
+.leaflet-container a.btn-keystone-pine.text-ivory{
+    color: #f6f4ee;
+}
+.leaflet-popup-content{
+    margin: 10px 13px 10px 9px !important;
+    line-height: normal !important;
+}
+.leaflet-popup > a.leaflet-popup-close-button{
+    font-size: 20px !important;
+    padding-top:2px;
+    padding-right: 3px;
+}
+.leaflet-popup-content .fw-medium{
+    font-weight: 600 !important;
 }
 
 /* border utilities */
