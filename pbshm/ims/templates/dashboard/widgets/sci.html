@@ -1,0 +1,30 @@
+<!-- table of Structure Condition Index (SCI) for individual structure -->
+<table class="table table-hover table-sm">
+    <thead class="table-dark">
+        <tr>
+            <!-- structure details -->
+            <td>Name</td>
+            <!-- structure condition index (SCI) details -->
+            <td>SCI</td>
+        </tr>
+    </thead>
+    <tbody>
+        <!-- loop through the Structure Condition Index (SCI) dictionary -->
+        {% for key, entity in structure_condition_index().items() %}
+        <tr>
+            <td>{{ entity["name"] }}</td>
+            <td>{{ entity["sci"] }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<!-- structure condition index (SCI) assessment action -->
+<div class="d-flex justify-content-end">
+	<form method="GET" action="{{ url_for('ims.structure_condition_index.assess', id=struct_type_id) }}">
+        <button class="btn btn-outline-secondary" type="submit">
+            <i class="bi bi-plus-lg"></i>
+            Assess Structure Condition Index (SCI)
+        </button>
+	</form>
+</div>
