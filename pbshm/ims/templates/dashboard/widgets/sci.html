@@ -1,23 +1,19 @@
-<!-- table of Structure Condition Index (SCI) for individual structure -->
-<table class="table table-hover table-sm">
-    <thead class="table-dark">
-        <tr>
-            <!-- structure details -->
-            <td>Name</td>
-            <!-- structure condition index (SCI) details -->
-            <td>SCI</td>
-        </tr>
-    </thead>
-    <tbody>
-        <!-- loop through the Structure Condition Index (SCI) dictionary -->
-        {% for label, count in structure_condition_index().pairs %}
-        <tr>
-            <td>{{ label }}</td>
-            <td>{{ count }}</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+<!-- histogram of Structure Condition Index (SCI) for structure population -->
+
+{% set histogram = structure_condition_index() %}
+{% set max_count = histogram.counts | max %}
+{% for label, count in histogram.pairs %}
+  <div class="d-flex align-items-center mb-1">
+    <div class="text-end pe-2" style="width: 60px;">{{ label }}</div>
+    <div class="progress flex-grow-1" style="height: 20px;">
+      <div class="progress-bar"
+           style="width: {{ (count / max_count * 100) | round(1) }}%;">
+        {{ count }}
+      </div>
+    </div>
+  </div>
+{% endfor %}
+
 
 <!-- structure condition index (SCI) assessment action -->
 <div class="d-flex justify-content-end">
