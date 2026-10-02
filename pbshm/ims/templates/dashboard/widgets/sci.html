@@ -10,10 +10,10 @@
     </thead>
     <tbody>
         <!-- loop through the Structure Condition Index (SCI) dictionary -->
-        {% for key, entity in structure_condition_index().items() %}
+        {% for label, count in structure_condition_index().pairs %}
         <tr>
-            <td>{{ entity["name"] }}</td>
-            <td>{{ entity["sci"] }}</td>
+            <td>{{ label }}</td>
+            <td>{{ count }}</td>
         </tr>
         {% endfor %}
     </tbody>
