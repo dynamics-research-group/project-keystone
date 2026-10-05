@@ -98,60 +98,81 @@ def save_widget_order(user_id, ordered_ids, name="default"):
 # ---------------------------------------------------------------------------
 
 
+NUM_COLUMNS = 2
+
+
 @dashboard_bp.route("/", methods=["GET"])
 @authenticate_request("ims-dashboard")
 def dashboard():
     """Render the dashboard page."""
-
     user_id = get_current_user_id()
 
-    saved = dashboard_collection().find_one({"user_id": user_id})
-    ordered_ids = saved["widget_ids"] if saved else []
-
-    # One query, keyed by the widget's own "id" field
+    saved = dashboard_collection().find_one({"user_id": user_id}) or {}
     all_widgets = {doc["id"]: doc for doc in widgets_collection().find()}
 
-    # Saved widgets first, in the user's order...
-    widgets = [
-        all_widgets[wid]
-        for wid in ordered_ids
-        if wid in all_widgets
-    ]
+    saved_columns = saved.get("columns")
+    if saved_columns is None:
+        # Fallback for users with the old flat order: deal widgets out
+        # across the columns so the left-to-right reading order is kept.
+        flat = saved.get("widget_ids", [])
+        saved_columns = [flat[i::NUM_COLUMNS] for i in range(NUM_COLUMNS)]
 
-    # ...then any widgets the user hasn't seen yet, appended at the end
-    seen = set(ordered_ids)
-    widgets += [
-        doc for wid, doc in all_widgets.items()
-        if wid not in seen
-    ]
+    # Build columns in the saved order, skipping deleted/duplicate widgets
+    seen = set()
+    columns = []
+    for col_ids in saved_columns[:NUM_COLUMNS]:
+        col = []
+        for wid in col_ids:
+            if wid in all_widgets and wid not in seen:
+                col.append(all_widgets[wid])
+                seen.add(wid)
+        columns.append(col)
+
+    while len(columns) < NUM_COLUMNS:
+        columns.append([])
+
+    # New widgets the user hasn't placed yet go into the shortest column
+    for wid, doc in all_widgets.items():
+        if wid not in seen:
+            min(columns, key=len).append(doc)
 
     return render_template(
         f"{dashboard_bp.name}/dashboard.html",
-        widgets=widgets,
+        columns=columns,
     )
 
+
 @dashboard_bp.route("/save-widget-order", methods=["POST"])
+@authenticate_request("ims-dashboard")
 def save_widget_order_route():
     data = request.get_json() or {}
-    order = data.get("order", [])
+    columns = data.get("columns")
     user_id = get_current_user_id()
 
-    if not isinstance(order, list) or not all(isinstance(x, str) for x in order):
-        return jsonify({"error": "Invalid order"}), 400
+    if (
+        not isinstance(columns, list)
+        or len(columns) != NUM_COLUMNS
+        or not all(
+            isinstance(col, list) and all(isinstance(x, str) for x in col)
+            for col in columns
+        )
+    ):
+        return jsonify({"error": "Invalid layout"}), 400
 
-    if len(order) != len(set(order)):
+    flat = [wid for col in columns for wid in col]
+
+    if len(flat) != len(set(flat)):
         return jsonify({"error": "Duplicate widget IDs"}), 400
 
-    # Validate against the widget "id" field, not "_id"
-    known = set(widgets_collection().distinct("id", {"id": {"$in": order}}))
-    if known != set(order):
+    known = set(widgets_collection().distinct("id", {"id": {"$in": flat}}))
+    if known != set(flat):
         return jsonify({"error": "Unknown widget ID"}), 400
 
     dashboard_collection().update_one(
         {"user_id": user_id},
         {
             "$set": {
-                "widget_ids": order,
+                "columns": columns,
                 "updated_at": datetime.utcnow(),
             }
         },
