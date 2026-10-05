@@ -12,38 +12,53 @@ Dashboard
 
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
 
-<div class="row" id="widget-container">
-  {% for widget in widgets %}
-  <div class="col-12 col-md-6 mb-4 widget-item" data-widget-id="{{ widget.id }}">
-    <div class="card">
-      <div class="card-header">
-        <h5 class="card-title">{{ widget.name }}</h5>
-      </div>
-      <div class="card-body">
-        {% include widget.template %}
+<div class="row">
+  {% for column in columns %}
+    <div class="col-12 col-md-6">
+      <div class="widget-column">
+        {% for widget in column %}
+          <div class="widget-item mb-4" data-widget-id="{{ widget.id }}">
+
+            <div class="card">
+              <div class="card-header">
+                <h5 class="card-title">{{ widget.name }}</h5>
+              </div>
+              <div class="card-body">
+                {% include widget.template %}
+              </div>
+            </div>
+
+          </div>
+        {% endfor %}
       </div>
     </div>
-  </div>
   {% endfor %}
 </div>
 
 <script>
-  const container = document.getElementById('widget-container');
-  new Sortable(container, {
-    animation: 150,
-    handle: '.card', // Allow dragging by the card itself
-    onEnd: function (evt) {
-      // Collect the new order of widget IDs
-      const order = Array.from(container.children).map(
-        child => child.dataset.widgetId
-      );
-      // Send the order to the Flask backend
-      fetch('{{ url_for('ims.dashboard.save_widget_order_route') }}', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ order: order })
-      });
-    }
+  const columns = document.querySelectorAll('.widget-column');
+
+  function saveLayout() {
+    const layout = Array.from(columns).map(col =>
+      Array.from(col.querySelectorAll(':scope > .widget-item'))
+        .map(el => el.dataset.widgetId)
+    );
+
+    fetch("{{ url_for('ims.dashboard.save_widget_order_route') }}", {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ columns: layout })
+    }).catch(err => console.error('Failed to save layout', err));
+  }
+
+  columns.forEach(col => {
+    new Sortable(col, {
+      group: 'widgets',          // allows dragging between columns
+      animation: 150,
+      draggable: '.widget-item',
+      handle: '.card',
+      onEnd: saveLayout
+    });
   });
 </script>
 
