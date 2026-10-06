@@ -106,13 +106,14 @@ def _catalogue_pending_inspections(structure_id: str = None) -> dict:
             for current_structure in _get_all_structure_names_for_structure_type(structure_type):
 
                 current_structure_name = current_structure["asset"]["name"]
+                current_inspection_type_name = inspection_type["name"].lower()
 
                 lattest_inspection = next(structure_inspection_collection().aggregate(
                     [
                         {
                             "$match": {
                                 "asset.name": current_structure_name,
-                                "type": inspection_type["name"],
+                                "type": current_inspection_type_name,
                             }
                         },
                         {

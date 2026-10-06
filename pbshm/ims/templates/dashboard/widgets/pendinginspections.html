@@ -38,16 +38,22 @@
 
                 {% for entity in inspection_due_list %}
 
-                <!-- filter for less than 30 days until due date -->
-                {% if entity["days_until_due"] < 30 %}
-
-                    <tr>
-                        <td>{{ key }}</td>
-                        <td>{{ entity["due_date"] }}</td>
-                        <td>{{ entity["days_until_due"] }}</td>
-                        <td>{{ entity["type"] | title }}</td>
-                    </tr>
-                {% endif %}
+                    <!-- filter for less than 30 days until due date -->
+                    {% if entity["days_until_due"] < 30 and entity["days_until_due"] >= 1 %}
+                        <tr>
+                            <td>{{ key }}</td>
+                            <td>{{ entity["due_date"] }}</td>
+                            <td>{{ entity["days_until_due"] }}</td>
+                            <td>{{ entity["type"] | title }}</td>
+                        </tr>
+                    {% elif entity["days_until_due"] < 1 %}
+                        <tr class="table-danger">
+                            <td>{{ key }}</td>
+                            <td>{{ entity["due_date"] }}</td>
+                            <td>{{ entity["days_until_due"] }}</td>
+                            <td>{{ entity["type"] | title }}</td>
+                        </tr>
+                    {% endif %}
                 {% endfor %}
             {% endfor %}
         </tbody>
