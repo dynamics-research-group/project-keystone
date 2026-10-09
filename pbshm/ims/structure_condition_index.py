@@ -3,6 +3,8 @@ from pymongo.command_cursor import CommandCursor
 from flask import Blueprint, render_template, request, redirect, url_for, abort
 from urllib.request import urlopen
 import json
+import ast
+from simpleeval import SimpleEval
 
 
 from pbshm.authentication import authenticate_request
@@ -100,6 +102,9 @@ def _structure_condition_index() -> list:
 
     return histogram
 
+# ---------------------------------------------------------------------------
+# Structure Condition Index (SCI) Assessment
+# --------------------------------------------------------------------------
 
 def _assess(structure_id: str = None) -> None:
     """
@@ -150,6 +155,7 @@ def _calculate_bci(structure: dict) -> float:
                         "_id": 1,
                         "segments": 1,
                         "date": 1,  # needed for sorting
+                        "key": 1,  # debugging
                     },
                 },
                 {"$sort": {"date": -1}},
@@ -162,7 +168,13 @@ def _calculate_bci(structure: dict) -> float:
     if lattest_inspection is None:
         return None  # No inspections found for this structure, skip to the next one
 
+
+    # get the formula out of the structure type inspections config
     structure_type = _load_structure_type_for(structure)
+
+    
+
+    segments = lattest_inspection.get("segments", [])
 
     # ============================================================================
     # temporary hard coding of Bridge Condition Index
@@ -200,7 +212,7 @@ def _calculate_bci(structure: dict) -> float:
     bcs_sum_numerator = 0.0
     bcs_sum_denominator = 0.0
 
-    for segment in lattest_inspection.get("segments", []):
+    for segment in segments:
 
         # --------------------------------------------------------------
         # Step 1: Element Condition Score (ECS) Assessment
@@ -263,7 +275,7 @@ def _calculate_bci(structure: dict) -> float:
         # Step 4: Element Condition Index (ECI) Assessment
         # --------------------------------------------------------------
 
-        element_condition_index = element_condition_score - element_condition_factor
+        element_condition_index = max(1.0, element_condition_score - element_condition_factor)
 
         # --------------------------------------------------------------
         # Step 5: Overal Bridge Condition Score (BCS) Assessment
@@ -271,6 +283,12 @@ def _calculate_bci(structure: dict) -> float:
 
         bcs_sum_numerator += element_condition_index * element_importance_factor
         bcs_sum_denominator += element_importance_factor
+
+        print(
+            f"Segment: {segment['key']}:"
+        )
+        print(f"extent: {extent}, severity: {severity}")
+        print(f"\tECS: {element_condition_score}, EIF: {element_importance_factor}, ECF: {element_condition_factor}, ECI: {element_condition_index}")
 
     # Overall Bridge Condition Score (BCS) Assessment
     if bcs_sum_denominator > 0:
@@ -286,12 +304,129 @@ def _calculate_bci(structure: dict) -> float:
         2 * ((bridge_condition_score**2) + (6.5 * bridge_condition_score) - 7.5)
     )
 
+    print(
+        f"Structure: {current_structure_name}, BCS: {bridge_condition_score}, BCI: {bridge_condition_index}"
+    )
+    print(f"bcs_sum_denominator: {bcs_sum_denominator}, bcs_sum_numerator: {bcs_sum_numerator}")
+    print("-----------------------------------------------------------------------")
+
+    # ============================================================================
+
+
+    inspections_config = structure_type.get("inspections", None)
+    if inspections_config is not None:
+        formula = inspections_config.get("formula", None)
+        if formula is not None:
+            # calculate the SCI using the formula
+            bridge_condition_index_temp = calculate(
+                segments, formula
+            )
+        else:
+            bridge_condition_index_temp = None
+
+
+    print(f"Structure: {current_structure_name}:")
+    print(f"BCI (formula): {bridge_condition_index_temp}")
+
+    print(f"Value: {bridge_condition_index_temp['value'] if bridge_condition_index_temp is not None else None}")
+    print(f"Segments: ")
+    for segment in bridge_condition_index_temp["segments"] if bridge_condition_index_temp is not None else []:
+        for key, value in segment.items():
+            print(f"\t{key}: {value}")
+
+    print("=======================================================================================")
+
     # ============================================================================
     return bridge_condition_index
 
 
 # ---------------------------------------------------------------------------
-# Structure Condition Index (SCI) Assessment
+# Structure Condition Index (SCI) Assessment - formula evaluation
+# --------------------------------------------------------------------------
+
+
+FUNCS = {"min": min, "max": max, "abs": abs}
+SOURCES = {"conditions", "scales"}
+
+def _weighted_mean(vals, weights):
+    total = sum(weights)
+    if total == 0:
+        raise ValueError("weights sum to zero")
+    return sum(v * w for v, w in zip(vals, weights)) / total
+
+AGGREGATES = {
+    "sum": lambda v, w: sum(v),
+    "mean": lambda v, w: sum(v) / len(v),
+    "min": lambda v, w: min(v),
+    "max": lambda v, w: max(v),
+    "weighted_mean": _weighted_mean,
+}
+
+def _get(items, key):
+    return next((i["value"] for i in items if i["key"] == key), None)
+
+def _run_step(step, scope, index, warnings):
+    if step["type"] == "lookup":
+        key = tuple(scope[a] for a in step["args"])
+        table = index[step["table"]]
+        if key in table["rows"]:
+            return table["rows"][key]
+        if table["default"] is object():
+            raise ValueError(f"{step['table']}: no row for {key}")
+        warnings.append(
+            f"{step['table']}: no row for {key}, used default {table['default']}"
+        )
+        return table["default"]
+    return SimpleEval(names=dict(scope), functions=FUNCS).eval(step["expr"])
+
+def _build_index(cfg):
+    return {
+        name: {
+            "rows": {tuple(r[k] for k in t["keys"]): r["value"] for r in t["rows"]},
+            "default": t.get("default", object()),
+        }
+        for name, t in cfg["tables"].items()
+    }
+
+def calculate(segments, cfg):
+    index = _build_index(cfg)
+
+    warnings = []
+    seg_scopes = []
+    for seg in segments:
+        scope = {}
+        for inp in cfg["inputs"]:
+            value = _get(seg.get(inp["source"], []), inp["key"])
+            if value is None:
+                raise ValueError(f"segment missing {inp['source']}.{inp['key']}")
+            scope[inp["name"]] = value
+        for step in cfg["segment_steps"]:
+            scope[step["name"]] = _run_step(step, scope, index, warnings)
+        scope["name"] = seg["key"]
+        seg_scopes.append(scope)
+
+    if not seg_scopes:
+        return None
+
+    agg_scope = {}
+    for agg in cfg["aggregates"]:
+        vals = [s[agg["value"]] for s in seg_scopes]
+        weights = [s[agg["weight"]] for s in seg_scopes] if "weight" in agg else None
+        agg_scope[agg["name"]] = AGGREGATES[agg["op"]](vals, weights)
+    for step in cfg["final_steps"]:
+        agg_scope[step["name"]] = _run_step(step, agg_scope, index, warnings)
+
+    result = agg_scope[cfg["output"]]
+    lo, hi = cfg["output_range"]
+    if not lo <= result <= hi:
+        raise ValueError(f"{result} outside [{lo}, {hi}] ")
+
+    return {"value": result, "segments": seg_scopes, "aggregates": agg_scope, "warnings": warnings}
+
+
+
+# ---------------------------------------------------------------------------
+# Structure Condition Index (SCI) Assessment - endpoints
 # --------------------------------------------------------------------------
 
 
