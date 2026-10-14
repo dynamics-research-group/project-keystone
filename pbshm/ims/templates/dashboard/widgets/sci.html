@@ -1,18 +1,42 @@
 <!-- histogram of Structure Condition Index (SCI) for structure population -->
 
 {% set histogram = structure_condition_index() %}
-{% set max_count = histogram.counts | max %}
-{% for label, count in histogram.pairs %}
-  <div class="d-flex align-items-center mb-1">
-    <div class="text-end pe-2" style="width: 60px;">{{ label }}</div>
-    <div class="progress flex-grow-1" style="height: 20px;">
-      <div class="progress-bar"
-           style="width: {{ (count / max_count * 100) | round(1) }}%;">
-        {{ count }}
+
+<div class="d-flex justify-content-between align-items-baseline mb-2">
+  <small class="text-muted">{{ histogram.total }} evaluated</small>
+</div>
+
+{% if histogram.counts %}
+  {% set max_count = histogram.counts | max %}
+  {% for p in histogram.pairs %}
+    <div class="row align-items-center mb-1 g-2">
+      <div class="col-1 text-end">{{ p.label }}</div>
+      <div class="col-11">
+        <div class="progress">
+          <div class="progress-bar {{ p.color }}"
+               role="progressbar"
+               aria-valuenow="{{ p.count }}"
+               aria-valuemin="0"
+               aria-valuemax="{{ max_count }}"
+               style="width: {{ (p.count / max_count * 100) | round(1) if max_count else 0 }}%;">
+            {{ p.count }}
+          </div>
+        </div>
       </div>
     </div>
-  </div>
-{% endfor %}
+  {% endfor %}
+{% endif %}
+
+<div class="d-flex flex-wrap justify-content-center gap-3 mt-3 mb-3">
+  {% for b in histogram.legend %}
+    <div class="d-flex align-items-center gap-2">
+      <span class="badge {{ b.color }}">&nbsp;</span>
+      <small class="text-muted">
+        {{ b.min }}-{{ b.max }} <span class="text-body">{{ b.condition }}</span>
+      </small>
+    </div>
+  {% endfor %}
+</div>
 
 
 <!-- structure condition index (SCI) assessment action -->
