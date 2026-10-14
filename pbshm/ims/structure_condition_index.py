@@ -39,10 +39,21 @@ structure_condition_index_bp = Blueprint(
 
 @structure_condition_index_bp.record_once
 def register_functions(state):
-    state.app.jinja_env.globals["structure_condition_index"] = (
-        _structure_condition_index
-    )
+    state.app.jinja_env.globals["structure_condition_index"] = (_structure_condition_index)
+    state.app.jinja_env.globals["structure_condition_index_legend"] = (_structure_condition_index_legend)
 
+def _structure_condition_index_legend() -> list:
+    """
+    Returns the legend for the Structure Condition Index (SCI) assessment.
+    """
+    legend = [
+        {"range": "0-40", "condition": "very poor"},
+        {"range": "40-65", "condition": "poor"},
+        {"range": "65-80", "condition": "fair"},
+        {"range": "80-90", "condition": "good"},
+        {"range": "90-100", "condition": "very good"},
+    ]
+    return legend
 
 def _structure_condition_index() -> list:
     """
@@ -68,7 +79,7 @@ def _structure_condition_index() -> list:
                     65,
                     80,
                     90,
-                    120,
+                    100,
                 ],  # must be sorted, equal-ish spacing
                 "default": "Other",  # values outside boundaries
                 "output": {
@@ -84,20 +95,49 @@ def _structure_condition_index() -> list:
 
     result = list(structure_asset_collection().aggregate(pipeline))
 
-    # labels = [str(r["_id"]) for r in result]
-    labels = [
-        "0-40 [very poor]",
-        "40-65 [poor]",
-        "65-80 [fair]",
-        "80-90 [good]",
-        "90-120 [very good]",
-    ]
-    counts = [r["count"] for r in result]
+    # Map bucket lower-bound -> count. Mongo only returns non-empty buckets,
+    # so anything missing here means "zero documents in that range".
+    counts_by_id = {r["_id"]: r["count"] for r in result}
 
-    histogram = {
+    # Fixed bucket definitions — the single source of truth.
+    buckets = [
+        {"min": 0,  "max": 40,  "condition": "very poor", "color": "bg-danger"},
+        {"min": 40, "max": 65,  "condition": "poor",      "color": "bg-warning"},
+        {"min": 65, "max": 80,  "condition": "fair",      "color": "bg-info"},
+        {"min": 80, "max": 90,  "condition": "good",      "color": "bg-primary"},
+        {"min": 90, "max": 100, "condition": "very good", "color": "bg-success"},
+    ]
+
+    labels, counts, pairs = [], [], []
+    for b in buckets:
+        label = f'{b["min"]}-{b["max"]}'
+        count = counts_by_id.get(b["min"], 0)   # <-- the back-fill
+        labels.append(label)
+        counts.append(count)
+        pairs.append({
+            "label": label,
+            "count": count,
+            "condition": b["condition"],
+            "color": b["color"],
+        })
+
+    # Keep out-of-range values visible instead of silently dropping them.
+    if "Other" in counts_by_id:
+        labels.append("Other")
+        counts.append(counts_by_id["Other"])
+        pairs.append({
+            "label": "Other",
+            "count": counts_by_id["Other"],
+            "condition": "out of range",
+            "color": "bg-secondary",
+        })
+
+        histogram = {
         "labels": labels,
         "counts": counts,
-        "pairs": list(zip(labels, counts)),
+        "pairs": pairs,
+        "legend": buckets,
+        "total": sum(counts),
     }
 
     return histogram
@@ -176,167 +216,20 @@ def _calculate_bci(structure: dict) -> float:
 
     segments = lattest_inspection.get("segments", [])
 
-    # ============================================================================
-    # temporary hard coding of Bridge Condition Index
+    # Calculate the Structure Condition Index (SCI) using the formula
+    # from the structure type inspections config
 
-    # extent and severity look-up table
-    element_condition_score_lookup = {
-        # A
-        (1, 1): 1.0,
-        # B
-        (2, 1): 1.0,
-        (2, 2): 2.0,
-        (2, 3): 3.0,
-        (2, 4): 4.0,
-        (2, 5): 5.0,
-        # C
-        (3, 1): 1.1,
-        (3, 2): 2.1,
-        (3, 3): 3.2,
-        (3, 4): 4.1,
-        (3, 5): 5.0,
-        # D
-        (4, 1): 1.3,
-        (4, 2): 2.3,
-        (4, 3): 3.3,
-        (4, 4): 4.3,
-        (4, 5): 5.0,
-        # E
-        (5, 1): 1.7,
-        (5, 2): 2.7,
-        (5, 3): 3.7,
-        (5, 4): 4.7,
-        (5, 5): 5.0,
-    }
-
-    bcs_sum_numerator = 0.0
-    bcs_sum_denominator = 0.0
-
-    for segment in segments:
-
-        # --------------------------------------------------------------
-        # Step 1: Element Condition Score (ECS) Assessment
-        # --------------------------------------------------------------
-
-        extent = next(
-            (
-                item["value"]
-                for item in segment["conditions"]
-                if item["key"] == "extent"
-            ),
-            None,
-        )
-        severity = next(
-            (
-                item["value"]
-                for item in segment["conditions"]
-                if item["key"] == "severity"
-            ),
-            None,
-        )
-
-        element_condition_score = element_condition_score_lookup[(extent, severity)]
-
-        # --------------------------------------------------------------
-        # Step 2: Element Importance Factor (EIF) Assessment
-        # --------------------------------------------------------------
-
-        element_importance_factor = next(
-            (
-                item["value"]
-                for item in segment["scales"]
-                if item["key"] == "importancefactor"
-            ),
-            None,
-        )
-
-        # --------------------------------------------------------------
-        # Step 3: Element Condition Factor (ECF) Assessment
-        # --------------------------------------------------------------
-
-        element_condition_factor = 0.0  # very high
-        if element_importance_factor is not None:
-            if element_importance_factor == 1:  # low importance
-                element_condition_factor = 1.2 - (
-                    (element_condition_score - 1.0) * (1.2 / 4.0)
-                )
-            elif element_importance_factor == 1.2:  # medium importance
-                element_condition_factor = 0.6 - (
-                    (element_condition_score - 1.0) * (0.6 / 4.0)
-                )
-            elif element_importance_factor == 1.5:  # high importance
-                element_condition_factor = 0.3 - (
-                    (element_condition_score - 1.0) * (0.3 / 4.0)
-                )
-            elif element_importance_factor == 2.0:  # very high importance
-                element_condition_factor = 0.0
-
-        # --------------------------------------------------------------
-        # Step 4: Element Condition Index (ECI) Assessment
-        # --------------------------------------------------------------
-
-        element_condition_index = max(1.0, element_condition_score - element_condition_factor)
-
-        # --------------------------------------------------------------
-        # Step 5: Overal Bridge Condition Score (BCS) Assessment
-        # --------------------------------------------------------------
-
-        bcs_sum_numerator += element_condition_index * element_importance_factor
-        bcs_sum_denominator += element_importance_factor
-
-        print(
-            f"Segment: {segment['key']}:"
-        )
-        print(f"extent: {extent}, severity: {severity}")
-        print(f"\tECS: {element_condition_score}, EIF: {element_importance_factor}, ECF: {element_condition_factor}, ECI: {element_condition_index}")
-
-    # Overall Bridge Condition Score (BCS) Assessment
-    if bcs_sum_denominator > 0:
-        bridge_condition_score = bcs_sum_numerator / bcs_sum_denominator
-    else:
-        bridge_condition_score = 0.0
-
-    # --------------------------------------------------------------
-    # Step 6: Bridge Condition Index (BCI) Assessment
-    # --------------------------------------------------------------
-
-    bridge_condition_index = 100.0 - (
-        2 * ((bridge_condition_score**2) + (6.5 * bridge_condition_score) - 7.5)
-    )
-
-    print(
-        f"Structure: {current_structure_name}, BCS: {bridge_condition_score}, BCI: {bridge_condition_index}"
-    )
-    print(f"bcs_sum_denominator: {bcs_sum_denominator}, bcs_sum_numerator: {bcs_sum_numerator}")
-    print("-----------------------------------------------------------------------")
-
-    # ============================================================================
-
+    bridge_condition_index = None
 
     inspections_config = structure_type.get("inspections", None)
     if inspections_config is not None:
         formula = inspections_config.get("formula", None)
         if formula is not None:
             # calculate the SCI using the formula
-            bridge_condition_index_temp = calculate(
+            bridge_condition_index = calculate(
                 segments, formula
             )
-        else:
-            bridge_condition_index_temp = None
-
-
-    print(f"Structure: {current_structure_name}:")
-    print(f"BCI (formula): {bridge_condition_index_temp}")
-
-    print(f"Value: {bridge_condition_index_temp['value'] if bridge_condition_index_temp is not None else None}")
-    print(f"Segments: ")
-    for segment in bridge_condition_index_temp["segments"] if bridge_condition_index_temp is not None else []:
-        for key, value in segment.items():
-            print(f"\t{key}: {value}")
-
-    print("=======================================================================================")
-
-    # ============================================================================
+    
     return bridge_condition_index
 
 
