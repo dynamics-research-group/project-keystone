@@ -1,6 +1,7 @@
 from pbshm import app as pbshm_app
 
 from pbshm import ims
+from pbshm.ims import dashboard
 from keystone import layout
 
 
@@ -24,6 +25,7 @@ def create_app(test_config=None):
     )
 
     # Add IMS Blueprints
+    app.register_blueprint(dashboard.bp, url_prefix="/ims/dashboard")  ## IMS Dashboard
     app.register_blueprint(ims.bp, url_prefix="/ims")  ## IMS
 
     # Return App

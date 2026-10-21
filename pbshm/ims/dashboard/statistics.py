@@ -10,7 +10,7 @@ from pbshm.ims.db import (
     structure_inspection_collection,
 )
 
-from pbshm.ims.pending_inspections import _catalogue_pending_inspections
+from pbshm.ims.dashboard.pending_inspections import _catalogue_pending_inspections
 
 # Create statistics Blueprint
 statistics_bp = Blueprint(

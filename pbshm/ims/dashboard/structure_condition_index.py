@@ -226,9 +226,10 @@ def _calculate_bci(structure: dict) -> float:
         formula = inspections_config.get("formula", None)
         if formula is not None:
             # calculate the SCI using the formula
-            bridge_condition_index = calculate(
+            result = calculate(
                 segments, formula
             )
+            bridge_condition_index = result["value"]
     
     return bridge_condition_index
 
@@ -325,10 +326,10 @@ def calculate(segments, cfg):
 
 @structure_condition_index_bp.route("/assess", defaults={"id": None}, methods=["GET"])
 @structure_condition_index_bp.route("/<id>/assess", methods=["GET"])
-@authenticate_request("ims-structure_condition_index-assess")
+@authenticate_request("dashboard-structure_condition_index-assess")
 def assess(id):
 
     _assess()
 
     # redirect to the structures catalogue page after assessment
-    return redirect(url_for(f"ims.{dashboard_bp.name}.dashboard"))
+    return redirect(url_for(f"dashboard.{dashboard_bp.name}.dashboard"))

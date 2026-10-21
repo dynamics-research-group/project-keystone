@@ -44,7 +44,7 @@ Dashboard
         .map(el => el.dataset.widgetId)
     );
 
-    fetch("{{ url_for('ims.dashboard.save_widget_order_route') }}", {
+    fetch("{{ url_for('dashboard.dashboard.save_widget_order_route') }}", {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ columns: layout })
