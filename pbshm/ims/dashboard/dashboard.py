@@ -1,6 +1,6 @@
 from bson import ObjectId
 from pymongo.command_cursor import CommandCursor
-from flask import Blueprint, render_template, request, redirect, url_for, abort, jsonify, current_app
+from flask import Blueprint, flash, render_template, request, redirect, url_for, abort, jsonify, current_app
 from datetime import datetime
 import json
 
@@ -108,16 +108,22 @@ def dashboard():
     user_id = get_current_user_id()
 
     saved = dashboard_collection().find_one({"user_id": user_id}) or {}
-    all_widgets = {doc["id"]: doc for doc in widgets_collection().find()}
+    enabled = saved.get("enabled_widget_ids", [])
+
+    # Only widgets the user has switched on
+    all_widgets = {
+        doc["id"]: doc
+        for doc in widgets_collection().find({"id": {"$in": enabled}})
+    }
 
     saved_columns = saved.get("columns")
     if saved_columns is None:
-        # Fallback for users with the old flat order: deal widgets out
-        # across the columns so the left-to-right reading order is kept.
+        # Fallback for the old flat order: deal widgets out across columns
         flat = saved.get("widget_ids", [])
         saved_columns = [flat[i::NUM_COLUMNS] for i in range(NUM_COLUMNS)]
 
-    # Build columns in the saved order, skipping deleted/duplicate widgets
+    # Build columns in the saved order, skipping widgets that are
+    # disabled, deleted or duplicated
     seen = set()
     columns = []
     for col_ids in saved_columns[:NUM_COLUMNS]:
@@ -131,7 +137,7 @@ def dashboard():
     while len(columns) < NUM_COLUMNS:
         columns.append([])
 
-    # New widgets the user hasn't placed yet go into the shortest column
+    # Enabled widgets that haven't been placed yet go in the shortest column
     for wid, doc in all_widgets.items():
         if wid not in seen:
             min(columns, key=len).append(doc)
@@ -139,6 +145,7 @@ def dashboard():
     return render_template(
         f"{dashboard_bp.name}/dashboard.html",
         columns=columns,
+        has_widgets=bool(all_widgets),
     )
 
 
@@ -179,3 +186,38 @@ def save_widget_order_route():
         upsert=True,
     )
     return jsonify({"status": "success"})
+
+@dashboard_bp.route("/configure", methods=["GET", "POST"])
+@authenticate_request("ims-dashboard-configure")
+def configure():
+    user_id = get_current_user_id()
+
+    if request.method == "POST":
+        submitted = set(request.form.getlist("active_widgets"))
+        all_ids = set(widgets_collection().distinct("id"))
+
+        if not submitted <= all_ids:
+            abort(400, "Unknown widget ID")
+
+        dashboard_collection().update_one(
+            {"user_id": user_id},
+            {
+                "$set": {
+                    "enabled_widget_ids": sorted(submitted),
+                    "updated_at": datetime.utcnow(),
+                }
+            },
+            upsert=True,
+        )
+        flash("Dashboard updated", "success")
+        return redirect(url_for("dashboard.dashboard.dashboard"))
+
+    saved = dashboard_collection().find_one({"user_id": user_id}) or {}
+    enabled = set(saved.get("enabled_widget_ids", []))
+    widgets = list(widgets_collection().find().sort("title", 1))
+
+    return render_template(
+        f"{dashboard_bp.name}/config.html",
+        widgets=widgets,
+        enabled=enabled,
+    )
