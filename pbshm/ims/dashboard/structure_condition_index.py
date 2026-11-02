@@ -132,7 +132,7 @@ def _structure_condition_index() -> list:
             "color": "bg-secondary",
         })
 
-        histogram = {
+    histogram = {
         "labels": labels,
         "counts": counts,
         "pairs": pairs,
