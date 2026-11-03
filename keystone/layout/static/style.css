@@ -100,6 +100,18 @@ img.app-logo {
 .border-start.border-dotted{border-left-style: dotted!important;}
 .border-end.border-dotted{border-right-style: dotted!important;}
 
+/* tabs utlities */
+.nav-tabs > .nav-item,
+.nav-tabs > .nav-item .nav-link:not(.active):hover{
+    border-top-color: #f6f4ee !important;
+    border-left-color: #f6f4ee !important;
+    border-right-color: #f6f4ee !important;
+    color:#1f2e34;
+}
+.tab-content > .tab-pane.rounded:first-child {
+    border-top-left-radius: 0px !important;
+}
+
 /* Project Keystone — Bootstrap 5 theme (drop-in). Load AFTER bootstrap.css */
 
 :root{
