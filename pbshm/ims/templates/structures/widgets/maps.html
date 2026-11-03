@@ -4,7 +4,15 @@
 {% include "maps/leaflet_map.html" %}
 {% endif %}
 <script>
-    /* set map size to full width and fixed height */
+    /* loaded directly - set map size to full width and height */
+    document.addEventListener("DOMContentLoaded", function () {
+        var map = document.getElementById("map");
+        map.classList.add("flex-grow-1");
+        // trigger resize event for map libraries
+        window.dispatchEvent(new Event("resize"));
+    });
+
+    /* loaded as part of a tab - set map size to full width and fixed height */
     document.addEventListener("shown.bs.tab", function (event) {
         var targetId = event.target.getAttribute("data-bs-target").replace(/^#/, "");
         var pane = document.getElementById(targetId);

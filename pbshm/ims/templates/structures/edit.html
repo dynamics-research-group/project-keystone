@@ -18,7 +18,7 @@
 {% block content %}
 
 <!-- tabs navigation -->
-<ul class="nav nav-tabs" id="sectionNaviation" role="tablist">
+<ul class="nav nav-tabs border-bottom-0" id="sectionNaviation" role="tablist">
 	{% for tab in [{"name":"overview","type":"asset"}] + (structure_type["tabs"] if id else []) if tab["type"].lower() != "custom" %}
 	{% set key = tab["name"].lower().replace(" ", "-") %}
 	<li class="nav-item" role="presentation">
@@ -35,7 +35,7 @@
 <div class="tab-content">
 
 	<!-- overview content -->
-	<div class="tab-pane fade show active border border-top-0 rounded-bottom px-3 pt-3 {{ config_option('portal.content_inside', 'bg-white') }}" role="tabpanel"
+	<div class="tab-pane fade show active border rounded px-3 pt-3 {{ config_option('portal.content_inside', 'bg-white') }}" role="tabpanel"
 		id="overview" aria-labelledby="overview-tab">
 		<!-- asset -->
 		<form class="row" id="overview-form" method="POST" action="{{ url_for('ims.structures.edit', id=id, structure_type_id=request.args.get('structure_type_id')) }}">
@@ -140,7 +140,7 @@
 	<!-- dynamic metadata content -->
 	{% for tab in (structure_type["tabs"] if id else []) if tab["type"].lower() == "metadata" %}
 	{% set key = tab["name"].lower().replace(" ", "-") %}
-	<form method="POST" class="tab-pane fade border border-top-0 rounded-bottom px-3 pt-3 {{ config_option('portal.content_inside', 'bg-white') }}" role="tabpanel"
+	<form method="POST" class="tab-pane fade border rounded px-3 pt-3 {{ config_option('portal.content_inside', 'bg-white') }}" role="tabpanel"
 		id="{{ key }}" aria-labelledby="{{ key }}-tab"
 		action="{{ url_for('ims.structures.metadata_update', id=id, index=loop.index0) }}">
 		<div class="row">
@@ -196,32 +196,6 @@
 		</div>
 	</form>
 	{% endfor %}
-</div>
-
-<!-- delete modal confirmation -->
-<div class="modal fade" id="delete-entity-modal" tabindex="-1" aria-labelledby="delete-modal-label" aria-hidden="true">
-	<div class="modal-dialog">
-		<div class="modal-content">
-			<div class="modal-header">
-				<h1 class="modal-title fs-5" id="delete-modal-label">Confirm deletion</h1>
-			</div>
-			<div class="modal-body">
-				Are you sure you want to delete <span id="delete-modal-name" class="fw-bold">[name]</span>?
-			</div>
-			<div class="modal-footer d-flex justify-content-between">
-				<button type="button" class="btn btn-dark" data-bs-dismiss="modal">
-					<i class="bi bi-file-earmark-fill"></i>
-					Cancel
-				</button>
-				<form id="delete-modal-confirm" method="POST">
-					<button type="submit" class="btn btn-danger">
-						<i class="bi bi-file-earmark-x-fill"></i>
-						Delete
-					</button>
-				</form>
-			</div>
-		</div>
-	</div>
 </div>
 
 <!-- segments modal editor -->
@@ -291,6 +265,7 @@
 		</div>
 	</div>
 </div>
+{% include 'delete.html' without context %}
 {% endblock %}
 {% block javascript %}
 <!-- Edit modals scripts -->
@@ -309,15 +284,6 @@
 				}
 			}
 		}
-
-		// delete entity modal listener
-		const deleteEntityModal = document.getElementById("delete-entity-modal");
-		deleteEntityModal.addEventListener("show.bs.modal", function (event) {
-			// update actions
-			const sender = event.relatedTarget;
-			deleteEntityModal.querySelector("#delete-modal-name").textContent = sender.getAttribute("data-bs-entity-name");
-			deleteEntityModal.querySelector("#delete-modal-confirm").action = sender.getAttribute("data-bs-entity-url");
-		});
 
 		// segment edtior modal listener
 		const segmentEditorModal = document.getElementById("segment-editor-modal");

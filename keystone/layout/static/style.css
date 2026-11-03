@@ -60,6 +60,34 @@ img.app-logo {
     font-size: 1.25rem;
 }
 
+/* Mapping Styles */
+.overview-maps > div > #map{min-height: 400px;}
+.gm-style-iw-ch,
+.leaflet-popup-title{
+    font-size: 1.25rem;
+    font-weight: 500 !important;
+    padding-left: 7px;
+}
+.gm-ui-hover-effect{
+    padding-top: 3px !important;
+    padding-bottom: 3px !important;
+}
+.leaflet-container a.btn-keystone-pine.text-ivory{
+    color: #f6f4ee;
+}
+.leaflet-popup-content{
+    margin: 10px 13px 10px 9px !important;
+    line-height: normal !important;
+}
+.leaflet-popup > a.leaflet-popup-close-button{
+    font-size: 20px !important;
+    padding-top:2px;
+    padding-right: 3px;
+}
+.leaflet-popup-content .fw-medium{
+    font-weight: 600 !important;
+}
+
 /* border utilities */
 .border.border-dashed{border-style: dashed!important;}
 .border-top.border-dashed{border-top-style: dashed!important;}
@@ -71,6 +99,18 @@ img.app-logo {
 .border-bottom.border-dotted{border-bottom-style: dotted!important;}
 .border-start.border-dotted{border-left-style: dotted!important;}
 .border-end.border-dotted{border-right-style: dotted!important;}
+
+/* tabs utlities */
+.nav-tabs > .nav-item,
+.nav-tabs > .nav-item .nav-link:not(.active):hover{
+    border-top-color: #f6f4ee !important;
+    border-left-color: #f6f4ee !important;
+    border-right-color: #f6f4ee !important;
+    color:#1f2e34;
+}
+.tab-content > .tab-pane.rounded:first-child {
+    border-top-left-radius: 0px !important;
+}
 
 /* Project Keystone — Bootstrap 5 theme (drop-in). Load AFTER bootstrap.css */
 

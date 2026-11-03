@@ -1,0 +1,39 @@
+<!-- delete modal html -->
+<div class="modal fade" id="delete-entity-modal" tabindex="-1" aria-labelledby="delete-modal-label" aria-hidden="true">
+	<div class="modal-dialog">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h1 class="modal-title fs-5" id="delete-modal-label">Confirm deletion</h1>
+			</div>
+			<div class="modal-body">
+				Are you sure you want to delete <span id="delete-modal-name" class="fw-bold">[name]</span>?
+			</div>
+			<div class="modal-footer d-flex justify-content-between">
+				<button type="button" class="btn btn-dark" data-bs-dismiss="modal">
+					<i class="bi bi-file-earmark-fill"></i>
+					Cancel
+				</button>
+				<form id="delete-modal-confirm" method="POST">
+					<button type="submit" class="btn btn-danger">
+						<i class="bi bi-file-earmark-x-fill"></i>
+						Delete
+					</button>
+				</form>
+			</div>
+		</div>
+	</div>
+</div>
+<!-- delete modal javascript -->
+<script>
+	// Wait for the DOM to be loaded
+	document.addEventListener("DOMContentLoaded", function () {
+		// delete entity modal listener
+		const deleteEntityModal = document.getElementById("delete-entity-modal");
+		deleteEntityModal.addEventListener("show.bs.modal", function (event) {
+			// update actions
+			const sender = event.relatedTarget;
+			deleteEntityModal.querySelector("#delete-modal-name").textContent = sender.getAttribute("data-bs-entity-name");
+			deleteEntityModal.querySelector("#delete-modal-confirm").action = sender.getAttribute("data-bs-entity-url");
+		});
+	});
+</script>

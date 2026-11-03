@@ -1,9 +1,31 @@
-<div class="row row-cols-1">
-    <div class="col">Tag: {{ structure["asset"]["tag"] }}</div>
-    <div class="col">Name: {{ structure["asset"]["name"] | title}}</div>
-    <div class="col">Owner: {{ structure["asset"]["owner"] | title}}</div>
-    <div class="col">Manager: {{ structure["asset"]["Manager"] | title }}</div>
-    <div class="col">Zone: {{ structure["asset"]["zone"] | title }}</div>
-    <div class="col">Type: {{ structure["type"]["name"] | title }} -> {{ structure["type"]["type"]["name"] | title }}</div>
-    <div class="col">Status: {{ structure["status"] | title}}</div>
+<div class="d-flex flex-column bg-keystone-ivory rounded-3 px-3 pt-3 pb-2 mb-3">
+    {% set label_class = "text-light pe-2" %}
+    {% set value_class = "fw-medium text-keystone-ink" %}
+    <div class="text-center pb-1">
+        <span class="{{ label_class }}">Tag:</span><span class="{{ value_class }}">{{ structure["asset"]["tag"] | lower }}</span>,
+        <span class="{{ label_class }}">Name:</span><span class="{{ value_class }}">{{ structure["asset"]["name"] | title }}</span>
+    </div>
+    <div class="text-center pb-1">
+        <span class="{{ label_class }}">Owner:</span><span class="{{ value_class }}">{{ structure["asset"]["owner"] | title }}</span>,
+        <span class="{{ label_class }}">Manager:</span><span class="{{ value_class }}">{{ structure["asset"]["manager"] | title }}</span>,
+        <span class="{{ label_class }}">Zone:</span><span class="{{ value_class }}">{{ structure["asset"]["zone"] | title }}</span>
+        <div class="d-block d-md-none w-100"></div>
+        <span class="{{ label_class }}">Type:</span><span class="{{ value_class }}">{{ structure["type"]["name"] | title }} -> {{ structure["type"]["type"]["name"] | title }}</span>,
+        <span class="{{ label_class }}">Status:</span><span class="{{ value_class }}">{{ structure["status"] | title}}</span>
+    </div>
+</div>
+<div class="row">
+    <div class="col-12 col-lg-6 order-lg-2">
+        <div class="rounded-3 mb-3">
+            {% include "structures/widgets/featured_image.html" %}
+        </div>
+        <div class="d-flex flex-column mb-3 mb-lg-0">
+            {% include "structures/widgets/featured_document.html" %}
+        </div>
+    </div>
+    <div class="col-12 col-lg-6 order-lg-1 d-lg-flex flex-column overview-maps">
+        <div class="flex-grow-1 d-lg-flex flex-column border rounded-3 overflow-hidden">
+            {% include "structures/widgets/maps.html" %}
+        </div>
+    </div>
 </div>
