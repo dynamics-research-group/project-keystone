@@ -1,6 +1,5 @@
-from flask import Blueprint, render_template
+from flask import Blueprint
 
-from pbshm.authentication import authenticate_request
 from pbshm.db import user_collection
 
 from pbshm.ims.db import (
@@ -293,10 +292,12 @@ def _expand_dynamic_field(path: str, field: dict) -> dict:
     return fields
 
 
-# Routes
-@search_bp.route("/modal")
-@authenticate_request("ims-search-modal")
-def modal():
+def _generate_searchable_metadata() -> dict:
+    """Generate searchable metadata
+
+    Returns:
+        dict: dictionary of metadata
+    """
     metadata = {}
     for entity in SEARCHABLE_METADATA:
         metadata[entity] = {}
@@ -315,4 +316,10 @@ def modal():
                     if "values" in fields[field_path]
                     else {}
                 )
-    return render_template(f"{search_bp.name}/modal.html", metadata=metadata)
+    return metadata
+
+
+# Flask Variables
+@search_bp.record_once
+def register_functions(state):
+    state.app.jinja_env.globals["searchable_metadata"] = _generate_searchable_metadata
