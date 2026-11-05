@@ -38,6 +38,28 @@ ENTITY_COLLECTION = {
     "users": (user_collection, []),
 }
 
+# Entity Relationships
+ENTITY_RELATIONSHIPS = {
+    "structures": {
+        "inspections": [{"source": "asset.name", "target": "asset.name"}],
+        "works": [{"source": "asset.name", "target": "asset.name"}],
+    },
+    "inspections": {
+        "structures": [{"source": "asset.name", "target": "asset.name"}],
+        "works": [
+            {"source": "asset.name", "target": "asset.name"},
+            {"source": "date", "target": "inspection.date"},
+        ],
+    },
+    "works": {
+        "structures": [{"source": "asset.name", "target": "asset.name"}],
+        "inspections": [
+            {"source": "asset.name", "target": "asset.name"},
+            {"source": "inspection.date", "target": "date"},
+        ],
+    },
+}
+
 # Dynamic Metadata
 DYNAMIC_METADATA = {
     "structure_types.conditions": {
