@@ -248,6 +248,7 @@ METADATA_LANGUAGE = {
             "alternative": "or",
             "range": "and",
         },
+        "articles": {"vowels": "aeiou", "vowel": "an", "consonant": "a"},
         "entities": {
             "structures": {
                 "article": "a",
@@ -536,7 +537,101 @@ def _generate_searchable_metadata() -> dict:
     return metadata
 
 
+def _resolve_article_for_label(language: dict, template: str, label: str) -> str:
+    """Resolve into the template the correct article for the label
+    Used for dynamic metadata fields which have been loaded from the database
+    and thus wont have had the correct phrases set in the search language
+
+    Args:
+        language (dict): language dictionary
+        template (str): template to put the label and article in
+        label (str): the label
+
+    Returns:
+        str: the resolved string
+    """
+    article = language["articles"]
+    return template.replace(
+        "{article}",
+        (
+            article["vowel"]
+            if len(label) > 0 and label[0].lower() in article["vowels"]
+            else article["consonant"]
+        ),
+    ).replace("{label}", label.lower())
+
+
+def _generate_search_language(
+    language_tag: str = "en-GB", metadata: dict = None
+) -> dict:
+    """Generate search language for the given IETF language tag and metadata fields
+
+    Args:
+        language_tag (str, optional): IETF language tag. Defaults to "en-GB".
+        metadata (dict, optional): searchable metadata dictionary. Defaults to None.
+
+    Returns:
+        dict: language dictionary
+    """
+    # ensure parameters or set defaults
+    language = (
+        METADATA_LANGUAGE[language_tag]
+        if language_tag in METADATA_LANGUAGE
+        else METADATA_LANGUAGE["en-GB"]
+    )
+    if metadata is None:
+        metadata = _generate_searchable_metadata()
+    # only expose the language entries in metadata
+    entities, fields = {}, {}
+    for entity in metadata:
+        # ensure entity exists in language for entities and fields
+        if entity not in language["entities"] or entity not in language["fields"]:
+            continue
+        # build the language for the entity fields
+        built_fields = {}
+        for field_path in metadata[entity]:
+            field = metadata[entity][field_path]
+            # find the true source for dynamic fields
+            label = field["mapping"]["label"] if "mapping" in field else ""
+            source_path = field["mapping"]["path"] if "mapping" in field else field_path
+            # ensure language exists for field
+            if source_path not in language["fields"][entity]:
+                continue
+            source = language["fields"][entity][source_path]
+            # fill in the dynamic phrases
+            phrases = {}
+            if "values" in field:
+                phrases["in"] = _resolve_article_for_label(
+                    language, source["phrase"], label
+                )
+            else:
+                operators = language["operators"][field["type"]]
+                overrides = source["operators"] if "operators" in source else {}
+                for operator in operators:
+                    phrases[operator] = _resolve_article_for_label(
+                        language,
+                        (
+                            overrides[operator]
+                            if operator in overrides
+                            else source["phrase"]
+                        ),
+                        label,
+                    ).replace("{operator}", operators[operator])
+            # add field to builder
+            built_fields[field_path] = {
+                "label": source["label"].replace("{label}", label),
+                "phrases": phrases,
+            }
+        # add entities and fields
+        if len(built_fields) > 0:
+            entities[entity] = language["entities"][entity]
+            fields[entity] = built_fields
+    # return compiled language dictionary
+    return {"sentence": language["sentence"], "entities": entities, "fields": fields}
+
+
 # Flask Variables
 @search_bp.record_once
 def register_functions(state):
     state.app.jinja_env.globals["searchable_metadata"] = _generate_searchable_metadata
+    state.app.jinja_env.globals["search_language"] = _generate_search_language
