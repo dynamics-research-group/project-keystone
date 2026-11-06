@@ -89,12 +89,11 @@ DYNAMIC_METADATA = {
 # Searchable Metadata
 SEARCHABLE_METADATA = {
     "structures": {
-        "asset.tag": {"label": "Tag", "type": "string"},
-        "asset.name": {"label": "Name", "type": "string"},
-        "asset.owner": {"label": "Owner", "type": "string"},
-        "asset.manager": {"label": "Manager", "type": "string"},
+        "asset.tag": {"type": "string"},
+        "asset.name": {"type": "string"},
+        "asset.owner": {"type": "string"},
+        "asset.manager": {"type": "string"},
         "asset.zone": {
-            "label": "Zone",
             "type": "string",
             "values": {
                 "source": "structure_types",
@@ -104,12 +103,10 @@ SEARCHABLE_METADATA = {
             },
         },
         "type.name": {
-            "label": "Type",
             "type": "string",
             "values": {"source": "structure_types", "key": "$name", "label": "$name"},
         },
         "type.type.name": {
-            "label": "Sub-Type",
             "type": "string",
             "values": {
                 "source": "structure_types",
@@ -119,7 +116,6 @@ SEARCHABLE_METADATA = {
             },
         },
         "status": {
-            "label": "Status",
             "type": "string",
             "values": {
                 "source": "structure_types",
@@ -129,7 +125,6 @@ SEARCHABLE_METADATA = {
             },
         },
         "segments.component": {
-            "label": "Component",
             "type": "string",
             "values": {
                 "source": "structure_types",
@@ -140,9 +135,8 @@ SEARCHABLE_METADATA = {
         },
     },
     "inspections": {
-        "asset.name": {"label": "Structure", "type": "string"},
+        "asset.name": {"type": "string"},
         "inspector": {
-            "label": "Inspector",
             "type": "string",
             "values": {
                 "source": "users",
@@ -150,9 +144,8 @@ SEARCHABLE_METADATA = {
                 "label": {"$concat": ["$firstName", " ", "$secondName"]},
             },
         },
-        "date": {"label": "Date", "type": "date"},
+        "date": {"type": "date"},
         "type": {
-            "label": "Type",
             "type": "string",
             "values": {
                 "source": "structure_types",
@@ -161,24 +154,21 @@ SEARCHABLE_METADATA = {
                 "label": "$inspections.types.name",
             },
         },
-        "comments": {"label": "Comments", "type": "string"},
-        "segments.comments": {"label": "Segment Comments", "type": "string"},
+        "comments": {"type": "string"},
+        "segments.comments": {"type": "string"},
         "segments.conditions": {
-            "label": "Condition",
             "type": "int",
             "values": {"dynamic": "structure_types.conditions"},
         },
         "segments.scales": {
-            "label": "Scale",
             "type": "int",
             "values": {"dynamic": "structure_types.scales"},
         },
     },
     "works": {
-        "asset.name": {"label": "Structure", "type": "string"},
-        "inspection.date": {"label": "Inspection Report Date", "type": "date"},
+        "asset.name": {"type": "string"},
+        "inspection.date": {"type": "date"},
         "planner": {
-            "label": "Planner",
             "type": "string",
             "values": {
                 "source": "users",
@@ -186,9 +176,8 @@ SEARCHABLE_METADATA = {
                 "label": {"$concat": ["$firstName", " ", "$secondName"]},
             },
         },
-        "date": {"label": "Date", "type": "date"},
+        "date": {"type": "date"},
         "status": {
-            "label": "Status",
             "type": "string",
             "values": {
                 "source": "structure_types",
@@ -197,13 +186,12 @@ SEARCHABLE_METADATA = {
                 "label": "$works.statuses.name",
             },
         },
-        "comments": {"label": "Comments", "type": "string"},
-        "contractor.name": {"label": "Contractor Name", "type": "string"},
-        "contractor.contact": {"label": "Contractor Contact", "type": "string"},
-        "stages.estimated.date": {"label": "Estimated Date", "type": "date"},
-        "stages.estimated.cost": {"label": "Estimated Cost", "type": "decimal"},
+        "comments": {"type": "string"},
+        "contractor.name": {"type": "string"},
+        "contractor.contact": {"type": "string"},
+        "stages.estimated.date": {"type": "date"},
+        "stages.estimated.cost": {"type": "decimal"},
         "stages.estimated.handler": {
-            "label": "Estimated Handler",
             "type": "string",
             "values": {
                 "source": "users",
@@ -211,10 +199,9 @@ SEARCHABLE_METADATA = {
                 "label": {"$concat": ["$firstName", " ", "$secondName"]},
             },
         },
-        "stages.quoted.date": {"label": "Quoted Date", "type": "date"},
-        "stages.quoted.cost": {"label": "Quoted Cost", "type": "decimal"},
+        "stages.quoted.date": {"type": "date"},
+        "stages.quoted.cost": {"type": "decimal"},
         "stages.quoted.handler": {
-            "label": "Quoted Handler",
             "type": "string",
             "values": {
                 "source": "users",
@@ -222,10 +209,9 @@ SEARCHABLE_METADATA = {
                 "label": {"$concat": ["$firstName", " ", "$secondName"]},
             },
         },
-        "stages.completed.date": {"label": "Completed Date", "type": "date"},
-        "stages.completed.cost": {"label": "Completed Cost", "type": "decimal"},
+        "stages.completed.date": {"type": "date"},
+        "stages.completed.cost": {"type": "decimal"},
         "stages.completed.handler": {
-            "label": "Completed Handler",
             "type": "string",
             "values": {
                 "source": "users",
@@ -234,25 +220,231 @@ SEARCHABLE_METADATA = {
             },
         },
         "segments.assessed.conditions": {
-            "label": "Assessed Condition",
             "type": "int",
             "values": {"dynamic": "structure_types.conditions"},
         },
         "segments.assessed.scales": {
-            "label": "Assessed Scale",
             "type": "int",
             "values": {"dynamic": "structure_types.scales"},
         },
         "segments.proposed.comments": {
-            "label": "Segment Proposed Comments",
             "type": "string",
         },
         "segments.proposed.conditions": {
-            "label": "Proposed Condition",
             "type": "int",
             "values": {"dynamic": "structure_types.conditions"},
         },
     },
+}
+
+
+# Metadata Language
+METADATA_LANGUAGE = {
+    "en-GB": {
+        "sentence": {
+            "start": "I want to search for",
+            "clause": "that",
+            "join": "and",
+            "alternative": "or",
+            "range": "and",
+        },
+        "entities": {
+            "structures": {
+                "article": "a",
+                "singular": "structure",
+                "plural": "structures",
+            },
+            "inspections": {
+                "article": "an",
+                "singular": "inspection report",
+                "plural": "inspection reports",
+            },
+            "works": {
+                "article": "a",
+                "singular": "work order",
+                "plural": "work orders",
+            },
+        },
+        "operators": {
+            "string": {
+                "contains": "containing",
+                "starts_with": "starting with",
+                "ends_with": "ending with",
+                "matches": "matching",
+            },
+            "date": {
+                "on": "on",
+                "before": "before",
+                "after": "after",
+                "between": "between",
+            },
+            "int": {
+                "equals": "equal to",
+                "less_than": "less than",
+                "more_than": "more than",
+                "between": "between",
+            },
+            "decimal": {
+                "equals": "equal to",
+                "less_than": "less than",
+                "more_than": "more than",
+                "between": "between",
+            },
+        },
+        "fields": {
+            "structures": {
+                "asset.tag": {"label": "Tag", "phrase": "has a tag {operator}"},
+                "asset.name": {
+                    "label": "Name",
+                    "phrase": "has a name {operator}",
+                    "operators": {
+                        "contains": "is called",
+                        "matches": "is called exactly",
+                    },
+                },
+                "asset.owner": {
+                    "label": "Owner",
+                    "phrase": "is owned by a name {operator}",
+                    "operators": {
+                        "contains": "is owned by",
+                        "matches": "is owned by exactly",
+                    },
+                },
+                "asset.manager": {
+                    "label": "Manager",
+                    "phrase": "is managed by a name {operator}",
+                    "operators": {
+                        "contains": "is managed by",
+                        "matches": "is managed by exactly",
+                    },
+                },
+                "asset.zone": {"label": "Zone", "phrase": "is zoned as"},
+                "type.name": {"label": "Type", "phrase": "is of type"},
+                "type.type.name": {"label": "Sub-type", "phrase": "is of sub-type"},
+                "status": {"label": "Status", "phrase": "has a status of"},
+                "segments.component": {
+                    "label": "Component",
+                    "phrase": "has a component of",
+                },
+            },
+            "inspections": {
+                "asset.name": {
+                    "label": "Structure",
+                    "phrase": "is for a structure with a name {operator}",
+                    "operators": {"contains": "is for", "matches": "is for exactly"},
+                },
+                "inspector": {"label": "Inspected by", "phrase": "was inspected by"},
+                "date": {"label": "Date", "phrase": "happened {operator}"},
+                "type": {"label": "Type", "phrase": "is of type"},
+                "comments": {
+                    "label": "Comments",
+                    "phrase": "has comments {operator}",
+                    "operators": {"contains": "mentions"},
+                },
+                "segments.comments": {
+                    "label": "Segment comments",
+                    "phrase": "has segment comments {operator}",
+                    "operators": {"contains": "has a segment that mentions"},
+                },
+                "segments.conditions": {
+                    "label": "{label}",
+                    "phrase": "has {article} {label} of",
+                },
+                "segments.scales": {
+                    "label": "{label}",
+                    "phrase": "has {article} {label} of",
+                },
+            },
+            "works": {
+                "asset.name": {
+                    "label": "Structure",
+                    "phrase": "is for a structure with a name {operator}",
+                    "operators": {"contains": "is for", "matches": "is for exactly"},
+                },
+                "inspection.date": {
+                    "label": "Inspection report date",
+                    "phrase": "was raised from an inspection report that happened {operator}",
+                },
+                "planner": {"label": "Raised by", "phrase": "was raised by"},
+                "date": {"label": "Date", "phrase": "was raised {operator}"},
+                "status": {"label": "Status", "phrase": "has a status of"},
+                "comments": {
+                    "label": "Comments",
+                    "phrase": "has comments {operator}",
+                    "operators": {"contains": "mentions"},
+                },
+                "contractor.name": {
+                    "label": "Contractor",
+                    "phrase": "has been assigned to a contractor with a name {operator}",
+                    "operators": {
+                        "contains": "has been assigned to",
+                        "matches": "has been assigned to exactly",
+                    },
+                },
+                "contractor.contact": {
+                    "label": "Contractor contact",
+                    "phrase": "has contractor contact details {operator}",
+                    "operators": {
+                        "contains": "has the contractor contact details of",
+                        "matches": "has the contractor contact details of exactly",
+                    },
+                },
+                "stages.estimated.date": {
+                    "label": "Estimated date",
+                    "phrase": "was estimated {operator}",
+                },
+                "stages.estimated.cost": {
+                    "label": "Estimated cost",
+                    "phrase": "has an estimated cost {operator}",
+                },
+                "stages.estimated.handler": {
+                    "label": "Estimated by",
+                    "phrase": "was estimated by",
+                },
+                "stages.quoted.date": {
+                    "label": "Quoted date",
+                    "phrase": "was quoted {operator}",
+                },
+                "stages.quoted.cost": {
+                    "label": "Quoted cost",
+                    "phrase": "has a quoted cost {operator}",
+                },
+                "stages.quoted.handler": {
+                    "label": "Quoted by",
+                    "phrase": "was quoted by",
+                },
+                "stages.completed.date": {
+                    "label": "Completed date",
+                    "phrase": "was completed {operator}",
+                },
+                "stages.completed.cost": {
+                    "label": "Completed cost",
+                    "phrase": "has a completed cost {operator}",
+                },
+                "stages.completed.handler": {
+                    "label": "Completed by",
+                    "phrase": "was completed by",
+                },
+                "segments.assessed.conditions": {
+                    "label": "Assessed {label}",
+                    "phrase": "has an assessed {label} of",
+                },
+                "segments.assessed.scales": {
+                    "label": "Assessed {label}",
+                    "phrase": "has an assessed {label} of",
+                },
+                "segments.proposed.comments": {
+                    "label": "Proposed segment comments",
+                    "phrase": "has proposed segment comments {operator}",
+                    "operators": {"contains": "proposes"},
+                },
+                "segments.proposed.conditions": {
+                    "label": "Proposed {label}",
+                    "phrase": "has a proposed {label} of",
+                },
+            },
+        },
+    }
 }
 
 
@@ -300,7 +492,6 @@ def _expand_dynamic_field(path: str, field: dict) -> dict:
     fields = {}
     for definition in _load_values(dynamic | {"unwind": unwind}):
         fields[f"{path}.{definition["key"]}"] = {
-            "label": f"{field["label"]}: {definition["label"]}",
             "type": field["type"],
             "values": {
                 "source": dynamic["source"],
@@ -309,7 +500,11 @@ def _expand_dynamic_field(path: str, field: dict) -> dict:
                 "key": dynamic["values"]["key"],
                 "label": dynamic["values"]["label"],
             },
-            "mapping": {"path": path, "key": definition["key"]},
+            "mapping": {
+                "path": path,
+                "key": definition["key"],
+                "label": definition["label"],
+            },
         }
     return fields
 
