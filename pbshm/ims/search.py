@@ -1,4 +1,10 @@
-from flask import Blueprint
+import math
+import re
+import unicodedata
+from datetime import date
+from typing import Any
+
+from flask import Blueprint, abort
 
 from pbshm.db import user_collection
 
@@ -28,6 +34,13 @@ def _label_to_key(path: str) -> dict:
         "$toLower": {"$replaceAll": {"input": path, "find": " ", "replacement": "-"}}
     }
 
+
+# Search Settings
+SEARCH_SETTINGS = {
+    "max_selections": 20,
+    "page_size": 50,
+    "max_text_length": 200,
+}
 
 # Entity Collections
 ENTITY_COLLECTION = {
@@ -237,6 +250,22 @@ SEARCHABLE_METADATA = {
     },
 }
 
+# Search Operators
+SEARCH_OPERATORS = {
+    "string": {
+        "python": str,
+        "operators": ["contains", "starts_with", "ends_with", "matches"],
+    },
+    "date": {"python": str, "operators": ["on", "before", "after", "between"]},
+    "int": {
+        "python": int,
+        "operators": ["equals", "less_than", "more_than", "between"],
+    },
+    "decimal": {
+        "python": float,
+        "operators": ["equals", "less_than", "more_than", "between"],
+    },
+}
 
 # Metadata Language
 METADATA_LANGUAGE = {
@@ -449,7 +478,7 @@ METADATA_LANGUAGE = {
 }
 
 
-# Helper Methods
+# Metadata Helper Methods
 def _load_values(values: dict) -> list[dict]:
     """Load real key label pair values from a value object
 
@@ -537,6 +566,7 @@ def _generate_searchable_metadata() -> dict:
     return metadata
 
 
+# Language Helper Methods
 def _resolve_article_for_label(language: dict, template: str, label: str) -> str:
     """Resolve into the template the correct article for the label
     Used for dynamic metadata fields which have been loaded from the database
@@ -630,8 +660,273 @@ def _generate_search_language(
     return {"sentence": language["sentence"], "entities": entities, "fields": fields}
 
 
+# Parse Query Document Helper Methods
+def _abort_input(input: str, template: str) -> None:
+    """Abort the request due to invalid input
+
+    Args:
+        input (str): the input value to truncate
+        template (str): the message to set as the description
+    """
+    text = str(input)
+    limit = SEARCH_SETTINGS["max_text_length"]
+    abort(
+        400,
+        description=template.replace(
+            "_INPUT_", f"'{text[:limit] if len(text) > limit else text}'"
+        ),
+    )
+
+
+def _clean_text(text: str) -> str:
+    """Clean input text
+
+    Args:
+        text (str): input text
+
+    Returns:
+        str: clean text
+    """
+    # abort any text greater than the limit
+    if len(text) > SEARCH_SETTINGS["max_text_length"]:
+        abort(
+            400,
+            description=f"search text cannot be longer than "
+            f"{SEARCH_SETTINGS["max_text_length"]} characters",
+        )
+    # replace control characters with spaces and remove invisible characters
+    cleaned = ""
+    for character in text:
+        category = unicodedata.category(character)
+        if category == "Cc":
+            cleaned += " "
+        elif category != "Cf":
+            cleaned += character
+    # ensure cleaned text is not empty
+    cleaned = re.sub(r"\s+", " ", cleaned).strip().lower()
+    if len(cleaned) == 0:
+        abort(400, description="search text cannot be empty")
+    # abort any request containing forbidden characters
+    if re.search(r"[<>]|&#?\w+;", cleaned):
+        _abort_input(cleaned, "_INPUT_ contains characters that are not allowed")
+    # return cleaned text
+    return cleaned
+
+
+def _validate_input_value(field: dict, value: Any) -> Any:
+    """Validate input value
+
+    Args:
+        field (dict): field dictionary
+        value (Any): input value
+
+    Returns:
+        Any: cleaned input value
+    """
+    # ensure type of value is what is expected
+    expected = SEARCH_OPERATORS[field["type"]]["python"]
+    accepted = (int, float) if expected is float else (expected,)
+    if isinstance(value, bool) or not isinstance(value, accepted):
+        _abort_input(value, f"_INPUT_ is not a valid {field["type"]} value")
+    # validate dropdowns
+    if "values" in field:
+        if value not in [option["key"] for option in field["values"]]:
+            _abort_input(value, "_INPUT_ is not an available option")
+        return value
+    # validate dates
+    if field["type"] == "date":
+        try:
+            return date.fromisoformat(value).isoformat()
+        except ValueError:
+            _abort_input(value, "_INPUT_ is not a valid date")
+    # validate decimals
+    max_float = (2**31) - 1
+    if expected is float and (
+        not (max_float * -1 < value < max_float) or not math.isfinite(value)
+    ):
+        _abort_input(value, "_INPUT_ is not a valid decimal value")
+    # return clean text if string else return casted value
+    return _clean_text(value) if expected is str else expected(value)
+
+
+def _validate_query_selection(
+    entity: str, selection: list, metadata: dict
+) -> list[dict]:
+    """Validate query selection
+
+    Args:
+        entity (str): searchable entity name
+        selection (list): query selection objects
+        metadata (dict): searchable metadata dictionary
+
+    Returns:
+        list[dict]: valid query selection objects
+    """
+    # ensure selection is a list
+    if not isinstance(selection, list):
+        abort(400, description=f"the selection for '{entity}' must be a list")
+    # generate list of valid selections
+    validated = []
+    for clause in selection:
+        # ensure clause contains only the correct keys
+        if not isinstance(clause, dict) or sorted(clause) != [
+            "field",
+            "operator",
+            "values",
+        ]:
+            abort(
+                400,
+                description=f"each selection for '{entity}' needs exactly a field, "
+                "operator and values",
+            )
+        # ensure field is an accepted search field
+        field_path = clause["field"]
+        if not isinstance(field_path, str) or field_path not in metadata[entity]:
+            _abort_input(
+                field_path, f"_INPUT_ is not a valid field for entity '{entity}'"
+            )
+        field = metadata[entity][field_path]
+        # ensure operator is accepted for the selected field
+        operators = (
+            ["in"]
+            if "values" in field
+            else SEARCH_OPERATORS[field["type"]]["operators"]
+        )
+        operator = clause["operator"]
+        if not isinstance(operator, str) or operator not in operators:
+            _abort_input(
+                operator, f"_INPUT_ is not a valid operator for field '{field_path}'"
+            )
+        # ensure the number of values suits the operator
+        values = clause["values"]
+        if not isinstance(values, list):
+            abort(
+                400, description=f"the values for field '{field_path}' must be a list"
+            )
+        if not (
+            0 < len(values) <= len(field["values"])
+            if operator == "in"
+            else len(values) == (2 if operator == "between" else 1)
+        ):
+            abort(
+                400,
+                description=f"the '{operator}' operator for field '{field_path}' "
+                f"cannot have {len(values)} values",
+            )
+        # list of valid values
+        validated_values = [_validate_input_value(field, value) for value in values]
+        if operator == "between" and validated_values[0] > validated_values[1]:
+            abort(
+                400,
+                description=f"the range for field '{field_path}' must go from the "
+                "lower value to the higher value",
+            )
+        # append validated selection
+        validated.append(
+            {"field": field_path, "operator": operator, "values": validated_values}
+        )
+    return validated
+
+
+def _validate_query(query: dict, metadata: dict = None) -> dict:
+    """Validate query document
+
+    Args:
+        query (dict): query JSON object
+        metadata (dict, optional): searchable metadata dictionary. Defaults to None.
+
+    Returns:
+        dict: valid query document
+    """
+    # ensure metadata dictionary
+    if metadata is None:
+        metadata = _generate_searchable_metadata()
+    # ensure query contains only the correct keys
+    if (
+        not isinstance(query, dict)
+        or "subject" not in query
+        or "selection" not in query
+        or not set(query.keys()).issubset(["page", "related", "selection", "subject"])
+    ):
+        abort(
+            400,
+            description="the search must be a JSON object containing at "
+            "least subject and selection, but may also contain page and related",
+        )
+    # validate subject, page and related
+    subject = query["subject"]
+    if not isinstance(subject, str) or subject not in metadata:
+        _abort_input(subject, "_INPUT_ is not a valid entity name")
+    page = query["page"] if "page" in query else 0
+    if isinstance(page, bool) or not isinstance(page, int) or page < 0:
+        _abort_input(page, "_INPUT_ is not a valid page number")
+    related = query["related"] if "related" in query else []
+    if not isinstance(related, list):
+        abort(400, description="the related entities must be a list")
+    # do a forward check on total selection size
+    selection = query["selection"]
+    total = len(selection) if isinstance(selection, list) else 0
+    for link in related:
+        if isinstance(link, dict) and isinstance(
+            link["selection"] if "selection" in link else None, list
+        ):
+            total += len(link["selection"])
+    if total > SEARCH_SETTINGS["max_selections"]:
+        abort(
+            400,
+            description=f"a search can have at most "
+            f"{SEARCH_SETTINGS["max_selections"]} selections",
+        )
+    # validate selection
+    validated_selection = _validate_query_selection(subject, selection, metadata)
+    # validate related objects
+    relationships = (
+        ENTITY_RELATIONSHIPS[subject] if subject in ENTITY_RELATIONSHIPS else {}
+    )
+    validated_related = []
+    for link in related:
+        # validate link contains on the required keys
+        if not isinstance(link, dict) or sorted(link) != ["entity", "selection"]:
+            abort(
+                400,
+                description="each related entity needs exactly an entity and selection",
+            )
+        # validate entity exists as a searchable entity and is a valid link to subject
+        entity = link["entity"]
+        if (
+            not isinstance(entity, str)
+            or entity not in metadata
+            or entity not in relationships
+        ):
+            _abort_input(
+                entity, f"_INPUT_ is not a valid related entity for '{subject}'"
+            )
+        # ensure only one entry per entity
+        if entity in [existing["entity"] for existing in validated_related]:
+            abort(400, description=f"'{entity}' can only be related once")
+        # validate links selections
+        link_selection = _validate_query_selection(entity, link["selection"], metadata)
+        if len(link_selection) == 0:
+            abort(
+                400,
+                description=f"the related entity '{entity}' needs at least a selection",
+            )
+        validated_related.append({"entity": entity, "selection": link_selection})
+    # an empty search is only rejected once everything else is known to be valid
+    if total == 0:
+        abort(400, description="a search needs at least one selection")
+    # return validated query dictionary
+    return {
+        "subject": subject,
+        "selection": validated_selection,
+        "related": validated_related,
+        "page": page,
+    }
+
+
 # Flask Variables
 @search_bp.record_once
 def register_functions(state):
     state.app.jinja_env.globals["searchable_metadata"] = _generate_searchable_metadata
     state.app.jinja_env.globals["search_language"] = _generate_search_language
+    state.app.jinja_env.globals["search_settings"] = dict(SEARCH_SETTINGS)
