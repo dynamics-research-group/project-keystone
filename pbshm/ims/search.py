@@ -4,8 +4,10 @@ import unicodedata
 from datetime import date
 from typing import Any
 
-from flask import Blueprint, abort
+from bson import json_util
+from flask import Blueprint, Response, abort, jsonify, request
 
+from pbshm.authentication import authenticate_request
 from pbshm.db import user_collection
 
 from pbshm.ims.db import (
@@ -168,13 +170,15 @@ SEARCHABLE_METADATA = {
             },
         },
         "comments": {"type": "string"},
-        "segments.comments": {"type": "string"},
+        "segments.comments": {"type": "string", "array": "segments"},
         "segments.conditions": {
             "type": "int",
+            "array": "segments",
             "values": {"dynamic": "structure_types.conditions"},
         },
         "segments.scales": {
             "type": "int",
+            "array": "segments",
             "values": {"dynamic": "structure_types.scales"},
         },
     },
@@ -234,17 +238,18 @@ SEARCHABLE_METADATA = {
         },
         "segments.assessed.conditions": {
             "type": "int",
+            "array": "segments",
             "values": {"dynamic": "structure_types.conditions"},
         },
         "segments.assessed.scales": {
             "type": "int",
+            "array": "segments",
             "values": {"dynamic": "structure_types.scales"},
         },
-        "segments.proposed.comments": {
-            "type": "string",
-        },
+        "segments.proposed.comments": {"type": "string", "array": "segments"},
         "segments.proposed.conditions": {
             "type": "int",
+            "array": "segments",
             "values": {"dynamic": "structure_types.conditions"},
         },
     },
@@ -265,6 +270,14 @@ SEARCH_OPERATORS = {
         "python": float,
         "operators": ["equals", "less_than", "more_than", "between"],
     },
+}
+
+# Search Text Patterns
+SEARCH_TEXT_PATTERNS = {
+    "contains": "_INPUT_",
+    "starts_with": "^_INPUT_",
+    "ends_with": "_INPUT_$",
+    "matches": "^_INPUT_$",
 }
 
 # Metadata Language
@@ -535,7 +548,7 @@ def _expand_dynamic_field(path: str, field: dict) -> dict:
                 "key": definition["key"],
                 "label": definition["label"],
             },
-        }
+        } | ({"array": field["array"]} if "array" in field else {})
     return fields
 
 
@@ -924,9 +937,198 @@ def _validate_query(query: dict, metadata: dict = None) -> dict:
     }
 
 
+# Query Builder Helper Methods
+def _build_condition(field: dict, operator: str, values: list) -> dict:
+    """Build the condition part of the associated selection's predicate
+    e.g it builds the " = 'world'" not the full "field = 'world'"
+
+    Args:
+        field (dict): searchable field definition
+        operator (str): query operator
+        values (list): query value
+
+    Returns:
+        dict: condition dictionary
+    """
+    # array matching for lists
+    if operator == "in":
+        return {"$in": values}
+    # regex match to ignore case and escape value for literal matches
+    if field["type"] == "string":
+        return {
+            "$regex": SEARCH_TEXT_PATTERNS[operator].replace(
+                "_INPUT_", re.escape(values[0])
+            ),
+            "$options": "i",
+        }
+    # ranges for dates and numbers
+    if operator == "between":
+        return {"$gte": values[0], "$lte": values[1]}
+    if operator in ["less_than", "before"]:
+        # filter out empty dates stored as ""
+        return {"$lt": values[0]} | ({"$gt": ""} if field["type"] == "date" else {})
+    if operator in ["more_than", "after"]:
+        return {"$gt": values[0]}
+    return {"$eq": values[0]}
+
+
+def _build_expression(entity: str, selection: list, metadata: dict) -> dict:
+    """Build the expressions of the predicate
+    e.g it builds the "field1 = 'world' AND field2 = 'hello'"
+
+    Args:
+        entity (str): entity name
+        selection (list): list of query selection objects
+        metadata (dict): searchable metadata dictionary
+
+    Returns:
+        dict: expression operator with list of expressions
+    """
+    conditions, arrays = [], {}
+    for clause in selection:
+        field = metadata[entity][clause["field"]]
+        condition = _build_condition(field, clause["operator"], clause["values"])
+        # wrap condition in an element match for mapped (dynamic) fields
+        path = clause["field"]
+        if "mapping" in field:
+            path = field["mapping"]["path"]
+            condition = {
+                "$elemMatch": {"key": field["mapping"]["key"], "value": condition}
+            }
+        # group clauses on the same array together so they match on the same element index
+        if "array" in field:
+            if field["array"] not in arrays:
+                arrays[field["array"]] = []
+            arrays[field["array"]].append({path[len(field["array"]) + 1 :]: condition})
+        else:
+            conditions.append({path: condition})
+    # append grouped clauses to conditions
+    for array in arrays:
+        conditions.append({array: {"$elemMatch": {"$and": arrays[array]}}})
+    return {"$and": conditions} if len(conditions) > 0 else {}
+
+
+def _build_related_lookup(
+    subject: str, entity: str, selection: list, metadata: dict
+) -> list[dict]:
+    """Build lookup to related entity from the subject
+    e.g "JOIN entity ON subject.field_name = entity.field_name"
+
+    Args:
+        subject (str): subject entity
+        entity (str): related entity
+        selection (list): list of selection objects
+        metadata (dict): searchable metadata dictionary
+
+    Returns:
+        list[dict]: lookup dictionary
+    """
+    collection, aggregates = ENTITY_COLLECTION[entity]
+    variables, joins = {}, []
+    for link in ENTITY_RELATIONSHIPS[subject][entity]:
+        variable = f"link_{len(joins)}"
+        variables[variable] = f"${link["source"]}"
+        joins.append({"$eq": [f"${link["target"]}", f"$${variable}"]})
+    alias = f"_related_{entity}"
+    return [
+        {
+            "$lookup": {
+                "from": collection().name,
+                "let": variables,
+                "pipeline": aggregates
+                + [
+                    {"$match": {"$expr": {"$and": joins}}},
+                    {"$match": _build_expression(entity, selection, metadata)},
+                    {"$limit": 1},
+                    {"$project": {"_id": 1}},
+                ],
+                "as": alias,
+            }
+        },
+        {"$match": {f"{alias}.0": {"$exists": True}}},
+        {"$unset": alias},
+    ]
+
+
+def _build_aggregation_pipeline(query: dict, metadata: dict) -> list[dict]:
+    """Build aggregate pipeline for query
+
+    Args:
+        query (dict): query JSON object
+        metadata (dict): searchable metadata dictionary
+
+    Returns:
+        list[dict]: aggregate pipeline
+    """
+    aggregates = ENTITY_COLLECTION[query["subject"]][1]
+    selection = _build_expression(query["subject"], query["selection"], metadata)
+    pipeline = aggregates + ([{"$match": selection}] if len(selection) > 0 else [])
+    for link in query["related"]:
+        pipeline += _build_related_lookup(
+            query["subject"], link["entity"], link["selection"], metadata
+        )
+    page_size = SEARCH_SETTINGS["page_size"]
+    return pipeline + [
+        {"$sort": {"_id": 1}},
+        {
+            "$facet": {
+                "results": [
+                    {"$skip": query["page"] * page_size},
+                    {"$limit": page_size},
+                ],
+                "total": [{"$count": "count"}],
+            }
+        },
+    ]
+
+
 # Flask Variables
 @search_bp.record_once
 def register_functions(state):
     state.app.jinja_env.globals["searchable_metadata"] = _generate_searchable_metadata
     state.app.jinja_env.globals["search_language"] = _generate_search_language
     state.app.jinja_env.globals["search_settings"] = dict(SEARCH_SETTINGS)
+
+
+# Error handlers
+@search_bp.errorhandler(400)
+def handle_bad_request(error):
+    return jsonify({"error": error.description}), 400
+
+
+# Routes
+@search_bp.route("/query", methods=["POST"])
+@authenticate_request("ims-search-query")
+def query():
+    # ensure POST request
+    if request.method != "POST":
+        abort(400, description="the search must be sent as a POST")
+    # ensure json request
+    if not request.is_json:
+        abort(400, description="the search must be sent as JSON")
+    # validate query
+    metadata = _generate_searchable_metadata()
+    valid_query = _validate_query(request.get_json(silent=True), metadata)
+    # run query
+    collection = ENTITY_COLLECTION[valid_query["subject"]][0]
+    data = []
+    for document in collection().aggregate(
+        _build_aggregation_pipeline(valid_query, metadata)
+    ):
+        data.append(document)
+    # return paginated results
+    total = data[0]["total"][0]["count"] if len(data[0]["total"]) > 0 else 0
+    return Response(
+        json_util.dumps(
+            {
+                "subject": valid_query["subject"],
+                "results": data[0]["results"],
+                "page": valid_query["page"],
+                "total": {
+                    "pages": math.ceil(total / SEARCH_SETTINGS["page_size"]),
+                    "records": total,
+                },
+            }
+        ),
+        mimetype="application/json",
+    )
