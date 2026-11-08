@@ -42,6 +42,13 @@ SEARCH_SETTINGS = {
     "max_selections": 20,
     "page_size": 50,
     "max_text_length": 200,
+    "max_listed_options": 8,
+    "default_subject": "structures",
+    "default_fields": {
+        "structures": "asset.name",
+        "inspections": "asset.name",
+        "works": "asset.name",
+    },
 }
 
 # Entity Collections
@@ -306,6 +313,20 @@ METADATA_LANGUAGE = {
                 "article": "a",
                 "singular": "work order",
                 "plural": "work orders",
+            },
+        },
+        "relationships": {
+            "structures": {
+                "inspections": "has an inspection report that",
+                "works": "has a work order that",
+            },
+            "inspections": {
+                "structures": "is for a structure that",
+                "works": "has a work order that",
+            },
+            "works": {
+                "structures": "is for a structure that",
+                "inspections": "was raised from an inspection report that",
             },
         },
         "operators": {
@@ -669,8 +690,26 @@ def _generate_search_language(
         if len(built_fields) > 0:
             entities[entity] = language["entities"][entity]
             fields[entity] = built_fields
+    # include only searchable relationships
+    relationships = {}
+    for subject in entities:
+        if (
+            subject not in ENTITY_RELATIONSHIPS
+            or subject not in language["relationships"]
+        ):
+            continue
+        relationships[subject] = {}
+        phrases = language["relationships"][subject]
+        for related in ENTITY_RELATIONSHIPS[subject]:
+            if related in entities and related in phrases:
+                relationships[subject][related] = phrases[related]
     # return compiled language dictionary
-    return {"sentence": language["sentence"], "entities": entities, "fields": fields}
+    return {
+        "sentence": language["sentence"],
+        "entities": entities,
+        "relationships": relationships,
+        "fields": fields,
+    }
 
 
 # Parse Query Document Helper Methods
