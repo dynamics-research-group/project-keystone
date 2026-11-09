@@ -51,6 +51,21 @@ SEARCH_SETTINGS = {
     },
 }
 
+# Search Results
+SEARCH_RESULTS = {
+    "structures": [
+        "asset.name",
+        "asset.owner",
+        "asset.manager",
+        "type.name",
+        "type.type.name",
+        "asset.zone",
+        "status",
+    ],
+    "inspections": ["asset.name", "date", "inspector", "type"],
+    "works": ["asset.name", "date", "inspection.date", "planner", "status"],
+}
+
 # Entity Collections
 ENTITY_COLLECTION = {
     "structure_types": (config_collection, [{"$match": {"type": "structure"}}]),
@@ -1127,6 +1142,7 @@ def register_functions(state):
     state.app.jinja_env.globals["searchable_metadata"] = _generate_searchable_metadata
     state.app.jinja_env.globals["search_language"] = _generate_search_language
     state.app.jinja_env.globals["search_settings"] = dict(SEARCH_SETTINGS)
+    state.app.jinja_env.globals["search_results"] = dict(SEARCH_RESULTS)
 
 
 # Error handlers
