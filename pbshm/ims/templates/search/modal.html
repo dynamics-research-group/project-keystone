@@ -54,6 +54,36 @@
                 </div>
                 <!-- search status -->
                 <div id="search-status" class="mt-3" role="status" aria-live="polite"></div>
+                <!-- search loading -->
+                <div id="search-loading" class="mt-3 text-center d-none">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">Searching</span>
+                    </div>
+                </div>
+                <!-- search results table per subject -->
+                <div id="search-results" class="mt-3 d-none">
+                    {% for entity in search_results %}
+                        {% if entity in language["fields"] %}
+                            <table class="table table-sm table-hover d-none" data-subject="{{ entity }}"
+                                data-url="{{ url_for('ims.' ~ entity ~ '.view', id='_ID') }}">
+                                <thead class="table-dark">
+                                    <tr>
+                                        {% for field_path in search_results[entity] if field_path in language["fields"][entity] %}
+                                            <th scope="col">{{ language["fields"][entity][field_path]["label"] }}</th>
+                                        {% endfor %}
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        {% endif %}
+                    {% endfor %}
+                    <!-- results pagination -->
+                    <div class="d-flex justify-content-between align-items-center" data-role="pager">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-role="previous">Previous</button>
+                        <span data-role="page"></span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-role="next">Next</button>
+                    </div>
+                </div>
             </div>
             <div class="modal-footer d-flex justify-content-between">
                 <button type="button" class="btn btn-dark" id="search-clear">Clear</button>
@@ -136,6 +166,22 @@
             </template>
         {% endfor %}
     {% endfor %}
+    <!-- result row templates -->
+    {% for entity in search_results %}
+        {% if entity in language["fields"] %}
+            <template id="search-row-{{ entity }}">
+                <tr>
+                    {% for field_path in search_results[entity] if field_path in language["fields"][entity] %}
+                        {% set field = metadata[entity][field_path] %}
+                        <td data-field="{{ field_path }}"
+                            {% if "values" in field %}data-options='{{ field["values"] | tojson }}'{% endif %}>
+                            {% if loop.first %}<a class="text-reset link-underline-dark" data-role="link"></a>{% endif %}
+                        </td>
+                    {% endfor %}
+                </tr>
+            </template>
+        {% endif %}
+    {% endfor %}
 </div>
 <script>
     document.addEventListener("DOMContentLoaded", function () {
@@ -144,7 +190,8 @@
         const searchSettings = {{ search_settings | tojson }};
         const searchUrl = {{ url_for("ims.search.query") | tojson }};
         const alternative = {{ sentence["alternative"] | tojson }};
-        const resultsText = "_RECORDS_ results found";
+        const noResultsText = "No results found";
+        const pageText = "Page _PAGE_ of _PAGES_";
         const failedText = "The search could not be completed, please try again";
         const sentence = document.getElementById("search-sentence");
         const subject = document.getElementById("search-subject");
@@ -152,7 +199,13 @@
         const related = document.getElementById("search-related");
         const picker = document.getElementById("search-picker");
         const status = document.getElementById("search-status");
+        const loading = document.getElementById("search-loading");
+        const submit = document.getElementById("search-submit");
+        const results = document.getElementById("search-results");
+        const pager = results.querySelector("[data-role='pager']");
         let lastClause = null;
+        // the last submitted query is kept for paging, until the sentence changes
+        let lastQuery = null;
 
         // clean text the same way the server does
         function cleanText(text) {
@@ -223,6 +276,7 @@
             if (lastClause === clause) {
                 lastClause = null;
             }
+            lastQuery = null;
             refresh();
         }
 
@@ -248,6 +302,7 @@
                 group.querySelector("[data-role='clauses']").append(clause);
             }
             lastClause = clause;
+            lastQuery = null;
             refresh();
             const first = clause.querySelector("input, select, [data-role='option']");
             if (first !== null) {
@@ -259,9 +314,9 @@
         function resetSentence() {
             selection.replaceChildren();
             related.replaceChildren();
-            status.textContent = "";
-            status.className = "mt-3";
+            clearOutput();
             lastClause = null;
+            lastQuery = null;
             picker.querySelectorAll("[data-subject]").forEach(function (fields) {
                 fields.classList.toggle("d-none", fields.dataset.subject !== subject.value);
             });
@@ -281,16 +336,87 @@
         }
 
         // update status element
-        function showStatus(text, success) {
+        function showStatus(text, style) {
             status.textContent = text;
-            status.className = "mt-3 alert " + (success ? "alert-success" : "alert-danger");
+            status.className = "mt-3 alert alert-" + style;
         }
 
-        // perform the search
-        function search() {
+        // hide the status and results
+        function clearOutput() {
             status.textContent = "";
             status.className = "mt-3";
-            fetch(searchUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(buildQuery()) })
+            results.classList.add("d-none");
+        }
+
+        // read a value from a dotted document path
+        function documentValue(record, path) {
+            return path.split(".").reduce(function (value, key) {
+                return value !== null && value !== undefined ? value[key] : undefined;
+            }, record);
+        }
+
+        // fill the subject's results table and pager
+        function showResults(data) {
+            results.querySelectorAll("table[data-subject]").forEach(function (table) {
+                table.classList.toggle("d-none", table.dataset.subject !== data.subject);
+            });
+            const table = results.querySelector("table[data-subject='" + data.subject + "']");
+            const row = document.getElementById("search-row-" + data.subject);
+            const body = table.tBodies[0];
+            body.replaceChildren();
+            data.results.forEach(function (record) {
+                const clone = row.content.firstElementChild.cloneNode(true);
+                clone.querySelectorAll("[data-field]").forEach(function (cell) {
+                    let value = documentValue(record, cell.dataset.field);
+                    // show the option label for values fields
+                    if (cell.dataset.options !== undefined) {
+                        const option = JSON.parse(cell.dataset.options).find(function (option) { return option.key === value; });
+                        if (option !== undefined) {
+                            value = option.label;
+                        }
+                    }
+                    const text = value !== null && value !== undefined ? String(value) : "";
+                    // the first cell links to the record view
+                    const link = cell.querySelector("[data-role='link']");
+                    if (link !== null) {
+                        link.href = table.dataset.url.replace("_ID", record._id.$oid);
+                        link.textContent = text;
+                    } else {
+                        cell.textContent = text;
+                    }
+                });
+                body.append(clone);
+            });
+            // pages are zero-based, displayed from one
+            pager.dataset.page = data.page;
+            pager.classList.toggle("d-none", data.total.pages <= 1);
+            pager.querySelector("[data-role='page']").textContent = pageText
+                .replace("_PAGE_", data.page + 1)
+                .replace("_PAGES_", data.total.pages);
+            pager.querySelector("[data-role='previous']").disabled = data.page <= 0;
+            pager.querySelector("[data-role='next']").disabled = data.page >= data.total.pages - 1;
+            results.classList.remove("d-none");
+        }
+
+        // perform a new search from the sentence
+        function search() {
+            runQuery(buildQuery());
+        }
+
+        // change page of the last search, or of the sentence if it has changed
+        function changePage(page) {
+            const query = lastQuery !== null ? lastQuery : buildQuery();
+            query.page = page;
+            runQuery(query);
+        }
+
+        // send the query and display the response
+        function runQuery(query) {
+            lastQuery = query;
+            clearOutput();
+            loading.classList.remove("d-none");
+            submit.disabled = true;
+            fetch(searchUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(query) })
                 .then(function (response) {
                     // redirect to login page if required
                     if (response.redirected) {
@@ -305,24 +431,39 @@
                         // null results due to login redirect
                         return;
                     }
-                    if (result.ok) {
-                        // 200 status - show results
-                        showStatus(resultsText.replace("_RECORDS_", result.data.total.records), true);
-                    } else {
+                    if (!result.ok) {
                         // show error message
-                        showStatus(result.data.error, false);
+                        showStatus(result.data.error, "danger");
+                    } else if (result.data.total.records === 0) {
+                        // 200 status - no results
+                        showStatus(noResultsText, "secondary");
+                    } else {
+                        // 200 status - show results
+                        showResults(result.data);
                     }
                 })
                 .catch(function () {
                     // system error catch
-                    showStatus(failedText, false);
+                    showStatus(failedText, "danger");
+                })
+                .finally(function () {
+                    loading.classList.add("d-none");
+                    submit.disabled = false;
                 });
         }
 
         // add event handlers to elements
         subject.addEventListener("change", resetSentence);
         document.getElementById("search-clear").addEventListener("click", resetSentence);
-        document.getElementById("search-submit").addEventListener("click", search);
+        submit.addEventListener("click", search);
+
+        // add pager event listener
+        pager.addEventListener("click", function (event) {
+            const button = event.target.closest("button[data-role]");
+            if (button !== null) {
+                changePage(Number(pager.dataset.page) + (button.dataset.role === "next" ? 1 : -1));
+            }
+        });
 
         // add picker event listener
         picker.addEventListener("click", function (event) {
@@ -340,6 +481,7 @@
                 const pressed = option.getAttribute("aria-pressed") !== "true";
                 option.setAttribute("aria-pressed", String(pressed));
                 option.classList.toggle("active", pressed);
+                lastQuery = null;
                 return;
             }
             const remove = event.target.closest("[data-role='remove']");
@@ -350,6 +492,7 @@
 
         // update gui on change event
         sentence.addEventListener("change", function (event) {
+            lastQuery = null;
             // show the second value for ranges
             if (event.target.dataset.role === "operator") {
                 event.target.closest(".search-clause").querySelector("[data-role='range']").classList.toggle("d-none", event.target.value !== "between");
@@ -364,13 +507,15 @@
             }
         });
 
-        // filter long option lists
+        // filter long option lists, or invalidate the last query on typed values
         sentence.addEventListener("input", function (event) {
             if (event.target.dataset.role === "filter") {
                 const filter = cleanText(event.target.value);
                 event.target.closest(".dropdown-menu").querySelectorAll("[data-role='choice']").forEach(function (choice) {
                     choice.classList.toggle("d-none", !choice.textContent.toLowerCase().includes(filter));
                 });
+            } else {
+                lastQuery = null;
             }
         });
 
