@@ -13,6 +13,13 @@
         pointer-events: none;
         z-index: 5;
     }
+    #sv-exit {
+        position: absolute;
+        display: none;
+        top: 10px;
+        left: 10px;
+        z-index: 10;
+    }
 </style>
 <!-- google map -->
 <div id="map">
@@ -140,6 +147,18 @@
         markerElement.id = 'sv-marker';
         document.getElementById('map').appendChild(markerElement);
 
+        // Create an exit button for Street View. It sits above the marker overlay
+        // so the marker can never cover it.
+        var exitButton = document.createElement('button');
+        exitButton.id = 'sv-exit';
+        exitButton.type = 'button';
+        exitButton.className = 'btn btn-keystone-pine btn-sm';
+        exitButton.textContent = 'Exit Street View';
+        exitButton.addEventListener('click', function() {
+            panorama.setVisible(false);
+        });
+        document.getElementById('map').appendChild(exitButton);
+
         // Define the overlay class inside initMap (so google is defined)
         class StreetViewMarkerOverlay extends google.maps.OverlayView {
             constructor(panorama, position, element) {
@@ -203,9 +222,10 @@
             marker.addEventListener('gmp-click', openStructureInfoWindow);
         }
 
-        // Hide markers when Street View becomes visible (Pegman dropped)
+        // Hide markers and show the exit button when Street View becomes visible (Pegman dropped)
         panorama.addListener('visible_changed', function() {
             var isVisible = panorama.getVisible();
+            exitButton.style.display = isVisible ? 'block' : 'none';
             for (var i = 0; i < mapMarkers.length; i++) {
                 mapMarkers[i].setMap(isVisible ? null : map);
             }
