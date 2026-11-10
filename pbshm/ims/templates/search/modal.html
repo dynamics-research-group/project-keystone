@@ -1,0 +1,596 @@
+{% set metadata = searchable_metadata() %}
+{% set language = search_language("en-GB", metadata) %}
+{% set sentence = language["sentence"] %}
+{# preselect the entity of the section being viewed (or its parent section), otherwise the default subject #}
+{% set page = namespace(subject=search_settings["default_subject"], found=false) %}
+{% for blueprint in (request.blueprints if request else []) if not page.found %}
+    {% if blueprint.split(".")[-1] in language["entities"] %}
+        {% set page.subject = blueprint.split(".")[-1] %}
+        {% set page.found = true %}
+    {% endif %}
+{% endfor %}
+{# mirrors each entity blueprint's section_colour #}
+{% set colours = {"structures": "gold", "inspections": "olive", "works": "plum"} %}
+<!-- search modal css -->
+<style type="text/css">
+    {% for entity in colours %}
+    #search-modal [data-entity="{{ entity }}"],
+    #search-modal [data-subject="{{ entity }}"],
+    #search-subject:has(option[value="{{ entity }}"]:checked) {
+        --search-colour: var(--keystone-{{ colours[entity] }});
+        --search-subtle: var(--keystone-{{ colours[entity] }}-subtle);
+        --search-border: var(--keystone-{{ colours[entity] }}-border-subtle);
+        --search-text: var(--keystone-{{ colours[entity] }}-text);
+        --search-on: var(--keystone-{{ colours[entity] }}-on);
+    }
+    {% endfor %}
+</style>
+<!-- search modal -->
+<div class="modal fade" id="search-modal" tabindex="-1" aria-labelledby="search-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header border-bottom border-4 border-keystone-pine">
+                <h1 class="modal-title fs-5 fw-bolder text-keystone-ink" id="search-modal-title">Search</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- create sentence root structure -->
+                <div id="search-sentence">
+                    <span>{{ sentence["start"] }}</span>
+                    <select id="search-subject" class="form-select form-select-sm d-inline-block w-auto" autocomplete="off" aria-label="{{ sentence['start'] }}">
+                        {% for entity in language["entities"] %}
+                            <option value="{{ entity }}" {{ 'selected' if entity == page.subject }}>
+                                {{ language["entities"][entity]["article"] }} {{ language["entities"][entity]["singular"] }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    <span>{{ sentence["clause"] }}</span>
+                    <span id="search-selection"></span>
+                    <span id="search-related"></span>
+                    <button type="button" id="search-add" class="btn btn-sm btn-keystone-slate rounded-2 ms-2" 
+                        data-bs-toggle="collapse" data-bs-target="#search-picker" 
+                        aria-expanded="false" aria-controls="search-picker">
+                        + Add
+                    </button>
+                </div>
+                <!-- field grid per subject -->
+                <div class="collapse mt-3" id="search-picker">
+                    <div class="border rounded-3 p-3 bg-body-tertiary">
+                        {% for subject in language["entities"] %}
+                            {% set related = language["relationships"][subject] if subject in language["relationships"] else {} %}
+                            <div class="row row-cols-1 row-cols-md-3 g-3 d-none" data-subject="{{ subject }}">
+                                {% for entity in [subject] + (related | list) %}
+                                    <div class="col" data-entity="{{ entity }}">
+                                        <div class="search-heading small text-uppercase mb-2">
+                                            {{ related[entity] if entity in related else language["entities"][entity]["singular"] }}
+                                        </div>
+                                        <div class="d-flex flex-wrap gap-2">
+                                            {% for field_path in language["fields"][entity] %}
+                                                <button type="button" class="btn btn-sm search-button"
+                                                    data-entity="{{ entity }}" data-field="{{ field_path }}">
+                                                    {{ language["fields"][entity][field_path]["label"] }}
+                                                </button>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <!-- search status -->
+                <div id="search-status" role="status" aria-live="polite"></div>
+                <!-- search loading -->
+                <div id="search-loading" class="mt-3 text-center d-none">
+                    <div class="spinner-border text-keystone-pine" role="status">
+                        <span class="visually-hidden">Searching</span>
+                    </div>
+                </div>
+                <!-- search results table per subject -->
+                <div id="search-results" class="mt-3 d-none">
+                    {% for entity in search_results %}
+                        {% if entity in language["fields"] %}
+                            <div class="table-responsive rounded-3">
+                                <table class="table table-striped-even table-bordered table-hover align-middle mb-0 d-none" data-subject="{{ entity }}"
+                                    data-url="{{ url_for('ims.' ~ entity ~ '.view', id='_ID') }}">
+                                    <thead class="table-dark">
+                                        <tr>
+                                            {% for field_path in search_results[entity] if field_path in language["fields"][entity] %}
+                                                <th scope="col">{{ language["fields"][entity][field_path]["label"] }}</th>
+                                            {% endfor %}
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                    <!-- results pagination -->
+                    <div class="d-flex justify-content-between align-items-center mt-3" data-role="pager">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-role="previous">Previous</button>
+                        <span class="small text-body-secondary" data-role="page"></span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-role="next">Next</button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer d-flex justify-content-between">
+                <button type="button" class="btn btn-danger" id="search-clear">Clear</button>
+                <button type="button" class="btn btn-keystone-slate-teal" id="search-submit">Search</button>
+            </div>
+        </div>
+    </div>
+    <!-- related templates -->
+    {% for subject in language["relationships"] %}
+        {% for related in language["relationships"][subject] %}
+            <template id="search-group-{{ subject }}-{{ related }}">
+                <span class="search-group" data-entity="{{ related }}">
+                    <span data-role="join">{{ sentence["join"] }}</span>
+                    <span class="search-phrase">{{ language["relationships"][subject][related] }}</span>
+                    <span data-role="clauses"></span>
+                </span>
+            </template>
+        {% endfor %}
+    {% endfor %}
+    <!-- clause templates -->
+    {% for entity in language["fields"] %}
+        {% for field_path in language["fields"][entity] %}
+            {% set field = metadata[entity][field_path] %}
+            {% set phrases = language["fields"][entity][field_path]["phrases"] %}
+            <template id="search-clause-{{ entity }}-{{ field_path }}">
+                <span class="search-clause" data-entity="{{ entity }}" data-field="{{ field_path }}" data-type="{{ field['type'] }}">
+                    <span data-role="join">{{ sentence["join"] }}</span>
+                    <!-- values list -->
+                    {% if "values" in field %}
+                        <span>{{ phrases["in"] }}</span>
+                        <!-- values under maximum options -->
+                        {% if field["values"] | length <= search_settings["max_listed_options"] %}
+                            {% for option in field["values"] %}
+                                {% if not loop.first %}<span>{{ sentence["alternative"] }}</span>{% endif %}
+                                <button type="button" class="btn btn-sm search-button rounded-pill" data-role="option" data-value='{{ option["key"] | tojson }}' aria-pressed="false">{{ option["label"] }}</button>
+                            {% endfor %}
+                        <!-- dropdown list for values over maximum length -->
+                        {% else %}
+                            <span class="dropdown">
+                                <button type="button" class="btn btn-sm search-button dropdown-toggle"
+                                    data-role="summary" data-bs-toggle="dropdown" data-bs-auto-close="outside" 
+                                    aria-expanded="false">
+                                    …
+                                </button>
+                                <span class="dropdown-menu p-2">
+                                    <input type="search" class="form-control form-control-sm mb-2" 
+                                        placeholder="filter the options" aria-label="filter the options"
+                                        data-role="filter">
+                                    {% for option in field["values"] %}
+                                        <label class="form-check d-block" data-role="choice">
+                                            <input type="checkbox" class="form-check-input" data-value='{{ option["key"] | tojson }}'>
+                                            <span class="form-check-label">{{ option["label"] }}</span>
+                                        </label>
+                                    {% endfor %}
+                                </span>
+                            </span>
+                        {% endif %}
+                    <!-- single values -->
+                    {% else %}
+                        <!-- phrase -->
+                        <select class="form-select form-select-sm d-inline-block w-auto" data-role="operator" aria-label="{{ language['fields'][entity][field_path]['label'] }}">
+                            {% for operator in phrases %}
+                                <option value="{{ operator }}">{{ phrases[operator] }}</option>
+                            {% endfor %}
+                        </select>
+                        <!-- input for single type -->
+                        {% set input_type = "date" if field["type"] == "date" else ("number" if field["type"] in ["int", "decimal"] else "text") %}
+                        {% for position in ["from", "to"] %}
+                            <span{% if position == "to" %} class="d-none" data-role="range"{% endif %}>
+                                {% if position == "to" %}<span>{{ sentence["range"] }}</span>{% endif %}
+                                <input type="{{ input_type }}" class="form-control form-control-sm d-inline-block" placeholder="…"
+                                    data-role="value" aria-label="{{ language['fields'][entity][field_path]['label'] }}"
+                                    {% if input_type == "text" %}maxlength="{{ search_settings['max_text_length'] }}"{% endif %}
+                                    {% if field["type"] == "int" %}step="1"{% elif field["type"] == "decimal" %}step="any"{% endif %}>
+                            </span>
+                        {% endfor %}
+                    {% endif %}
+                    <button type="button" class="btn-close" data-role="remove" aria-label="remove condition"></button>
+                </span>
+            </template>
+        {% endfor %}
+    {% endfor %}
+    <!-- result row templates -->
+    {% for entity in search_results %}
+        {% if entity in language["fields"] %}
+            <template id="search-row-{{ entity }}">
+                <tr>
+                    {% for field_path in search_results[entity] if field_path in language["fields"][entity] %}
+                        {% set field = metadata[entity][field_path] %}
+                        <td data-field="{{ field_path }}"
+                            {% if "values" in field %}data-options='{{ field["values"] | tojson }}'{% endif %}>
+                            {% if loop.first %}<a class="text-reset link-underline-dark" data-role="link"></a>{% endif %}
+                        </td>
+                    {% endfor %}
+                </tr>
+            </template>
+        {% endif %}
+    {% endfor %}
+</div>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        // get core elements
+        const searchSettings = {{ search_settings | tojson }};
+        const searchUrl = {{ url_for("ims.search.query") | tojson }};
+        const alternative = {{ sentence["alternative"] | tojson }};
+        const noResultsText = "No results found";
+        const pageText = "Page _PAGE_ of _PAGES_";
+        const failedText = "The search could not be completed, please try again";
+        const sentence = document.getElementById("search-sentence");
+        const subject = document.getElementById("search-subject");
+        const selection = document.getElementById("search-selection");
+        const related = document.getElementById("search-related");
+        const picker = document.getElementById("search-picker");
+        const modal = document.getElementById("search-modal");
+        const status = document.getElementById("search-status");
+        const loading = document.getElementById("search-loading");
+        const submit = document.getElementById("search-submit");
+        const results = document.getElementById("search-results");
+        const pager = results.querySelector("[data-role='pager']");
+        let lastClause = null;
+        // the last submitted query is kept for paging, until the sentence changes
+        let lastQuery = null;
+
+        // clean text the same way the server does
+        function cleanText(text) {
+            return text.replace(/\p{Cc}/gu, ' ').replace(/\p{Cf}/gu, "").replace(/\s+/g, ' ').trim().toLowerCase();
+        }
+
+        // retrieve values from clause
+        function clauseValues(clause) {
+            // option buttons and checkboxes
+            if (clause.querySelector("[data-value]") !== null) {
+                const chosen = clause.querySelectorAll("[data-role='option'][aria-pressed='true'], input[type='checkbox']:checked");
+                return Array.from(chosen).map(function (option) { return JSON.parse(option.dataset.value); });
+            }
+            // typed values, the second only for ranges
+            const operator = clause.querySelector("[data-role='operator']").value;
+            const inputs = Array.from(clause.querySelectorAll("[data-role='value']")).slice(0, operator === "between" ? 2 : 1);
+            const values = [];
+            for (const input of inputs) {
+                const value = clause.dataset.type === "string" ? cleanText(input.value) : input.value.trim();
+                if (value.length > 0) {
+                    values.push(["int", "decimal"].includes(clause.dataset.type) ? Number(value) : value);
+                }
+            }
+            return values;
+        }
+
+        // build selection object
+        function clauseSelection(clause) {
+            const values = clauseValues(clause);
+            if (values.length === 0) {
+                return null;
+            }
+            const operator = clause.querySelector("[data-role='operator']");
+            return { field: clause.dataset.field, operator: operator !== null ? operator.value : "in", values: values };
+        }
+
+        // return list of selection objects in a container
+        function containerSelection(container) {
+            return Array.from(container.querySelectorAll(".search-clause")).map(clauseSelection).filter(function (item) { return item !== null; });
+        }
+
+        // refresh gui elements after sentence change
+        function refresh() {
+            // hide the join word on the first part of the sentence and of each related group
+            Array.from(selection.children).concat(Array.from(related.children)).forEach(function (part, index) {
+                part.querySelector("[data-role='join']").classList.toggle("d-none", index === 0);
+            });
+            related.querySelectorAll("[data-role='clauses']").forEach(function (group) {
+                Array.from(group.children).forEach(function (clause, index) {
+                    clause.querySelector("[data-role='join']").classList.toggle("d-none", index === 0);
+                });
+            });
+            // disable fields already in use, and every field once the limit is reached
+            const clauses = sentence.querySelectorAll(".search-clause");
+            const used = Array.from(clauses).map(function (clause) { return clause.dataset.entity + '|' + clause.dataset.field; });
+            picker.querySelectorAll("button[data-field]").forEach(function (button) {
+                button.disabled = clauses.length >= searchSettings.max_selections || used.includes(button.dataset.entity + '|' + button.dataset.field);
+            });
+        }
+
+        // remove a clause from the stack
+        function removeClause(clause) {
+            const group = clause.closest(".search-group");
+            clause.remove();
+            if (group !== null && group.querySelector(".search-clause") === null) {
+                group.remove();
+            }
+            if (lastClause === clause) {
+                lastClause = null;
+            }
+            lastQuery = null;
+            refresh();
+        }
+
+        // add a field to the current sentence
+        function addField(entity, field) {
+            const template = document.getElementById("search-clause-" + entity + '-' + field);
+            if (template === null) {
+                return;
+            }
+            // remove the previously added field if it was never filled in
+            if (lastClause !== null && clauseValues(lastClause).length === 0) {
+                removeClause(lastClause);
+            }
+            const clause = template.content.firstElementChild.cloneNode(true);
+            if (entity === subject.value) {
+                selection.append(clause);
+            } else {
+                let group = related.querySelector(".search-group[data-entity='" + entity + "']");
+                if (group === null) {
+                    group = document.getElementById("search-group-" + subject.value + '-' + entity).content.firstElementChild.cloneNode(true);
+                    related.append(group);
+                }
+                group.querySelector("[data-role='clauses']").append(clause);
+            }
+            lastClause = clause;
+            lastQuery = null;
+            refresh();
+            // focus the typed value so it can be typed into straight away, otherwise the first option or operator
+            const first = clause.querySelector("[data-role='value']") || clause.querySelector("[data-role='option'], [data-role='summary'], select");
+            if (first !== null) {
+                first.focus();
+            }
+        }
+
+        // reset the current sentence
+        function resetSentence() {
+            selection.replaceChildren();
+            related.replaceChildren();
+            clearOutput();
+            lastClause = null;
+            lastQuery = null;
+            picker.querySelectorAll("[data-subject]").forEach(function (fields) {
+                fields.classList.toggle("d-none", fields.dataset.subject !== subject.value);
+            });
+            addField(subject.value, searchSettings.default_fields[subject.value]);
+        }
+
+        // build the query object from the current sentence
+        function buildQuery() {
+            const query = { subject: subject.value, selection: containerSelection(selection), related: [], page: 0 };
+            related.querySelectorAll(".search-group").forEach(function (group) {
+                const groupSelection = containerSelection(group);
+                if (groupSelection.length > 0) {
+                    query.related.push({ entity: group.dataset.entity, selection: groupSelection });
+                }
+            });
+            return query;
+        }
+
+        // update status element
+        function showStatus(text, style) {
+            status.textContent = text;
+            status.className = "mt-3 alert alert-" + style;
+        }
+
+        // hide the status and results
+        function clearOutput() {
+            status.textContent = "";
+            status.className = "";
+            results.classList.add("d-none");
+        }
+
+        // read a value from a dotted document path
+        function documentValue(record, path) {
+            return path.split(".").reduce(function (value, key) {
+                return value !== null && value !== undefined ? value[key] : undefined;
+            }, record);
+        }
+
+        // fill the subject's results table and pager
+        function showResults(data) {
+            results.querySelectorAll("table[data-subject]").forEach(function (table) {
+                table.classList.toggle("d-none", table.dataset.subject !== data.subject);
+            });
+            const table = results.querySelector("table[data-subject='" + data.subject + "']");
+            const row = document.getElementById("search-row-" + data.subject);
+            const body = table.tBodies[0];
+            body.replaceChildren();
+            data.results.forEach(function (record) {
+                const clone = row.content.firstElementChild.cloneNode(true);
+                clone.querySelectorAll("[data-field]").forEach(function (cell) {
+                    let value = documentValue(record, cell.dataset.field);
+                    // show the option label for values fields
+                    if (cell.dataset.options !== undefined) {
+                        const option = JSON.parse(cell.dataset.options).find(function (option) { return option.key === value; });
+                        if (option !== undefined) {
+                            value = option.label;
+                        }
+                    }
+                    const text = value !== null && value !== undefined ? String(value) : "";
+                    // the first cell links to the record view
+                    const link = cell.querySelector("[data-role='link']");
+                    if (link !== null) {
+                        link.href = table.dataset.url.replace("_ID", record._id.$oid);
+                        link.textContent = text;
+                    } else {
+                        cell.textContent = text;
+                    }
+                });
+                body.append(clone);
+            });
+            // pages are zero-based, displayed from one
+            pager.dataset.page = data.page;
+            pager.classList.toggle("d-none", data.total.pages <= 1);
+            pager.querySelector("[data-role='page']").textContent = pageText
+                .replace("_PAGE_", data.page + 1)
+                .replace("_PAGES_", data.total.pages);
+            pager.querySelector("[data-role='previous']").disabled = data.page <= 0;
+            pager.querySelector("[data-role='next']").disabled = data.page >= data.total.pages - 1;
+            results.classList.remove("d-none");
+        }
+
+        // perform a new search from the sentence
+        function search() {
+            runQuery(buildQuery());
+        }
+
+        // change page of the last search, or of the sentence if it has changed
+        function changePage(page) {
+            const query = lastQuery !== null ? lastQuery : buildQuery();
+            query.page = page;
+            runQuery(query);
+        }
+
+        // send the query and display the response
+        function runQuery(query) {
+            lastQuery = query;
+            clearOutput();
+            loading.classList.remove("d-none");
+            submit.disabled = true;
+            fetch(searchUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(query) })
+                .then(function (response) {
+                    // redirect to login page if required
+                    if (response.redirected) {
+                        window.location.href = response.url;
+                        return null;
+                    }
+                    // return the response data
+                    return response.json().then(function (data) { return { ok: response.ok, data: data }; });
+                })
+                .then(function (result) {
+                    if (result === null) {
+                        // null results due to login redirect
+                        return;
+                    }
+                    if (!result.ok) {
+                        // show error message
+                        showStatus(result.data.error, "danger");
+                    } else if (result.data.total.records === 0) {
+                        // 200 status - no results
+                        showStatus(noResultsText, "secondary");
+                    } else {
+                        // 200 status - show results
+                        showResults(result.data);
+                    }
+                })
+                .catch(function () {
+                    // system error catch
+                    showStatus(failedText, "danger");
+                })
+                .finally(function () {
+                    loading.classList.add("d-none");
+                    submit.disabled = false;
+                });
+        }
+
+        // add event handlers to elements
+        subject.addEventListener("change", resetSentence);
+        document.getElementById("search-clear").addEventListener("click", resetSentence);
+        submit.addEventListener("click", search);
+
+        // add pager event listener
+        pager.addEventListener("click", function (event) {
+            const button = event.target.closest("button[data-role]");
+            if (button !== null) {
+                changePage(Number(pager.dataset.page) + (button.dataset.role === "next" ? 1 : -1));
+            }
+        });
+
+        // open search on ctrl+k
+        document.addEventListener("keydown", function (event) {
+            if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "k") {
+                event.preventDefault();
+                bootstrap.Modal.getOrCreateInstance(modal).show();
+            }
+        });
+
+        // open field picker on ctrl+enter, one selecting a field auto focus on field input
+        function modalShortcuts(event) {
+            if (event.key !== "Enter" || event.isComposing) {
+                return;
+            }
+            if (event.ctrlKey || event.metaKey) {
+                event.preventDefault();
+                if (!picker.classList.contains("show")) {
+                    picker.addEventListener("shown.bs.collapse", function () {
+                        const field = picker.querySelector("[data-subject]:not(.d-none) button[data-field]:not(:disabled)");
+                        if (field !== null) {
+                            field.focus();
+                        }
+                    }, { once: true });
+                }
+                bootstrap.Collapse.getOrCreateInstance(picker, { toggle: false }).toggle();
+            } else if (!event.shiftKey && !event.altKey && (["option", "summary"].includes(event.target.dataset.role) || event.target.closest("button, a, [data-role='filter']") === null)) {
+                event.preventDefault();
+                submit.click();
+            }
+        }
+
+        // auto focus on first field input on modal appear
+        modal.addEventListener("shown.bs.modal", function () {
+            const field = sentence.querySelector("[data-role='value']") || sentence.querySelector(".search-clause select, .search-clause button");
+            if (field !== null) {
+                field.focus();
+            }
+            document.addEventListener("keydown", modalShortcuts);
+        });
+        modal.addEventListener("hidden.bs.modal", function () {
+            document.removeEventListener("keydown", modalShortcuts);
+        });
+
+        // add picker event listener
+        picker.addEventListener("click", function (event) {
+            const button = event.target.closest("button[data-field]");
+            if (button !== null) {
+                addField(button.dataset.entity, button.dataset.field);
+                bootstrap.Collapse.getOrCreateInstance(picker).hide();
+            }
+        });
+
+        // toggle option buttons and remove clauses
+        sentence.addEventListener("click", function (event) {
+            const option = event.target.closest("[data-role='option']");
+            if (option !== null) {
+                const pressed = option.getAttribute("aria-pressed") !== "true";
+                option.setAttribute("aria-pressed", String(pressed));
+                option.classList.toggle("active", pressed);
+                lastQuery = null;
+                return;
+            }
+            const remove = event.target.closest("[data-role='remove']");
+            if (remove !== null) {
+                removeClause(remove.closest(".search-clause"));
+            }
+        });
+
+        // update gui on change event
+        sentence.addEventListener("change", function (event) {
+            lastQuery = null;
+            // show the second value for ranges
+            if (event.target.dataset.role === "operator") {
+                event.target.closest(".search-clause").querySelector("[data-role='range']").classList.toggle("d-none", event.target.value !== "between");
+            }
+            // summarise the checked options on the dropdown button
+            if (event.target.type === "checkbox") {
+                const clause = event.target.closest(".search-clause");
+                const checked = Array.from(clause.querySelectorAll("input[type='checkbox']:checked")).map(function (input) {
+                    return input.closest("label").textContent.trim();
+                });
+                clause.querySelector("[data-role='summary']").textContent = checked.length > 0 ? checked.join(" " + alternative + " ") : '…';
+            }
+        });
+
+        // filter long option lists, or invalidate the last query on typed values
+        sentence.addEventListener("input", function (event) {
+            if (event.target.dataset.role === "filter") {
+                const filter = cleanText(event.target.value);
+                event.target.closest(".dropdown-menu").querySelectorAll("[data-role='choice']").forEach(function (choice) {
+                    choice.classList.toggle("d-none", !choice.textContent.toLowerCase().includes(filter));
+                });
+            } else {
+                lastQuery = null;
+            }
+        });
+
+        resetSentence();
+    });
+</script>

@@ -112,6 +112,128 @@ img.app-logo {
     border-top-left-radius: 0px !important;
 }
 
+/* search modal */
+@media (min-width: 576px) {
+    /* aligns the header line with the portal header line, offsetting the content border */
+    #search-modal .modal-dialog{
+        margin-top: calc(1.75rem - var(--bs-border-width));
+    }
+}
+#search-sentence{
+    text-align: center;
+    font-size: 1.15rem;
+    line-height: 2.4;
+}
+#search-sentence .btn{
+    max-width: 100%;
+}
+#search-sentence .form-select,
+#search-sentence .form-control{
+    max-width: 100%;
+    height: 1.5em;
+    min-height: 0;
+    margin: 0 0.15rem;
+    padding: 0 0.35rem;
+    font: inherit;
+    line-height: 1.5;
+    color: inherit;
+    vertical-align: baseline;
+    background-color: var(--bs-body-bg);
+    --search-underline: var(--search-border, var(--bs-border-color));
+    border: 0;
+    border-bottom: 2px solid var(--search-underline);
+    border-radius: var(--bs-border-radius-sm) var(--bs-border-radius-sm) 0 0;
+    box-shadow: none;
+}
+/* selects draw their underline as a background layer so it stops before the arrow */
+#search-sentence .form-select{
+    padding-right: 1.6rem;
+    border-bottom-color: transparent;
+    background-image: var(--bs-form-select-bg-img), linear-gradient(var(--search-underline), var(--search-underline));
+    background-size: 16px 12px, calc(100% - 1.95rem) 2px;
+    background-position: right 0.3rem center, left 0.35rem bottom;
+    background-origin: border-box;
+    background-repeat: no-repeat;
+}
+#search-sentence .form-control[type="text"]{
+    width: 12ch;
+}
+#search-sentence .form-control[type="number"]{
+    width: 9ch;
+}
+#search-sentence .form-control[type="date"]{
+    width: auto;
+}
+#search-sentence .form-select:focus,
+#search-sentence .form-control:focus{
+    --search-underline: var(--search-colour, var(--bs-border-color));
+}
+@supports (field-sizing: content) {
+    #search-sentence .form-select,
+    #search-sentence .form-control[type="text"],
+    #search-sentence .form-control[type="number"]{
+        field-sizing: content;
+        min-width: 6ch;
+    }
+}
+#search-sentence [data-role="join"]{
+    color: var(--bs-secondary-color);
+    font-style: italic;
+}
+#search-sentence #search-subject{
+    --search-underline: var(--search-colour);
+    font-weight: 700;
+}
+.search-phrase,
+.search-heading{
+    color: var(--search-text);
+    font-weight: 600;
+}
+.search-heading{
+    padding-bottom: 0.25rem;
+    border-bottom: 2px solid var(--search-colour);
+}
+.search-button{
+    --bs-btn-color: var(--search-text);
+    --bs-btn-border-color: var(--search-colour);
+    --bs-btn-hover-color: var(--search-on);
+    --bs-btn-hover-bg: var(--search-colour);
+    --bs-btn-hover-border-color: var(--search-colour);
+    --bs-btn-active-color: var(--search-on);
+    --bs-btn-active-bg: var(--search-colour);
+    --bs-btn-active-border-color: var(--search-colour);
+    --bs-btn-disabled-color: var(--search-text);
+    --bs-btn-disabled-border-color: var(--search-border);
+    --bs-btn-focus-box-shadow: 0 0 0 0.2rem var(--search-border);
+}
+.search-clause [data-role="remove"]{
+    position: relative;
+    top: -0.6rem;
+    font-size: 0.5rem;
+    vertical-align: middle;
+    margin: 0 0.35rem 0 0;
+}
+.search-clause .dropdown-menu{
+    min-width: 16rem;
+    max-height: 18rem;
+    overflow-y: auto;
+}
+.search-clause [data-role="filter"]{
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+.search-clause .form-check-input:checked{
+    background-color: var(--search-colour);
+    border-color: var(--search-colour);
+}
+#search-results thead th{
+    border-bottom: 3px solid var(--search-colour);
+}
+#search-results td{
+    text-transform: capitalize;
+}
+
 /* Project Keystone — Bootstrap 5 theme (drop-in). Load AFTER bootstrap.css */
 
 :root{
