@@ -133,19 +133,17 @@ def _assess():
 
     print("Retrieved PBSHM Schema for ARL assessment.")
 
-    # --------------------------------------------------------------
-    # Step 1: Documents that do NOT match the schema → ARL = 0
-    # --------------------------------------------------------------
-    structure_asset_collection().update_many(
-        {"$nor": [{"$jsonSchema": schema}]}, {"$set": {"asset_readiness_level": 0}}
-    )
+    collection = structure_asset_collection()
 
     # --------------------------------------------------------------
-    # Step 2: Documents that match the schema → ARL = 1 - 4
+    # Single aggregation that writes back to the collection:
+    #   Step 1: Documents that match the schema → ARL = 1 - 4
+    #   Step 2: Documents that do NOT match the schema → ARL = 0
+    #   Step 3: $merge writes the assessed documents back by _id
     # --------------------------------------------------------------
-    structure_asset_collection().update_many(
-        {"$jsonSchema": schema},
+    collection.aggregate(
         [
+            {"$match": {"$jsonSchema": schema}},
             {
                 "$set": {
                     "asset_readiness_level": {
@@ -191,8 +189,25 @@ def _assess():
                         }
                     }
                 }
-            }
-        ],
+            },
+            {
+                "$unionWith": {
+                    "coll": collection.name,
+                    "pipeline": [
+                        {"$match": {"$nor": [{"$jsonSchema": schema}]}},
+                        {"$set": {"asset_readiness_level": 0}},
+                    ],
+                }
+            },
+            {
+                "$merge": {
+                    "into": collection.name,
+                    "on": "_id",
+                    "whenMatched": "merge",
+                    "whenNotMatched": "discard",
+                }
+            },
+        ]
     )
 
 
