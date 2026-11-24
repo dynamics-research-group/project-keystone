@@ -1,5 +1,5 @@
 <!-- Load the Google Maps API with your key from Flask config -->
-<script src="https://maps.googleapis.com/maps/api/js?key={{ config.GOOGLEMAPS_KEY }}&callback=initMap&loading=async&libraries=marker" defer></script>
+<script src="https://maps.googleapis.com/maps/api/js?key={{ config.GOOGLEMAPS_KEY }}&callback=initMap&loading=async&libraries=marker,geometry" defer></script>
 <style type="text/css">
     #sv-marker {
         position: absolute;
@@ -120,6 +120,8 @@
             mapId: 'Structure Map',
         });
         var infoWindow = new google.maps.InfoWindow({maxWidth: 280});
+        // Structure last clicked on the map, used as the Street View target
+        var selectedPosition = null;
 
         // Let Google Maps know when its container gets resized (e.g. by the
         // enclosing page's own layout script) - it doesn't pick this up on its own.
@@ -196,6 +198,21 @@
             );
         }
 
+        // Find the structure position closest to a given point
+        function findNearestPosition(latLng) {
+            if (!latLng) return validEntries[0].position;
+            var nearest = validEntries[0].position;
+            var nearestDistance = Infinity;
+            for (var i = 0; i < validEntries.length; i++) {
+                var distance = google.maps.geometry.spherical.computeDistanceBetween(latLng, validEntries[i].position);
+                if (distance < nearestDistance) {
+                    nearest = validEntries[i].position;
+                    nearestDistance = distance;
+                }
+            }
+            return nearest;
+        }
+
         // Add map markers with gmp-click listener
         var mapMarkers = [];
         for (var i = 0; i < validEntries.length; i++) {
@@ -210,6 +227,7 @@
             mapMarkers.push(marker);
 
             function openStructureInfoWindow() {
+                selectedPosition = pos;
                 infoWindow.setHeaderContent(structure.asset.name);
                 infoWindow.setContent(buildPopupHtml(structure));
                 infoWindow.open({
@@ -228,6 +246,13 @@
             exitButton.style.display = isVisible ? 'block' : 'none';
             for (var i = 0; i < mapMarkers.length; i++) {
                 mapMarkers[i].setMap(isVisible ? null : map);
+            }
+            // Move Street View to the selected structure, or else the nearest one to where Pegman was dropped
+            if (isVisible && svOverlay) {
+                var target = selectedPosition || findNearestPosition(panorama.getPosition());
+                selectedPosition = null;
+                panorama.setPosition(target);
+                svOverlay.setPosition(target);
             }
             // If hiding street view, also hide the marker overlay?
             if (!isVisible && svOverlay) {
