@@ -1,0 +1,16 @@
+<div class="row">
+    <div class="col-12 col-md-6 mb-4">
+
+        <div class="col">Total Number of structures: {{ structure_count() }}</div>
+        <div class="col">Inspections due in the next 30 days: {{ inspections_due_30days_count() }}</div>
+
+    </div>
+
+    <div class="col-12 col-md-6 mb-4">
+
+        {% include "dashboard/widgets/arl.html" %}
+
+    </div>
+
+
+</div>

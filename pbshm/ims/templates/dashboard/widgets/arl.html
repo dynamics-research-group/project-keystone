@@ -1,0 +1,196 @@
+{% if data is defined and data is not none %}
+	{% set arl_counts_dict = arl_counts_data(data=data) %}
+{% else %}
+	{% set arl_counts_dict = arl_counts_data() %}
+{% endif %}
+{% set arl_counts = arl_counts_dict.get("arl_counts", [0, 0, 0, 0, 0]) %}
+{% set arl_unassessed = arl_counts_dict.get("arl_unassessed", 0) %}
+{% set arl_total = arl_counts|sum %}
+<!-- asset readiness level breakdown chart -->
+<figure class="arl-chart m-0 mb-3">
+	<figcaption class="d-flex justify-content-between align-items-center mb-2">
+		<span class="fw-semibold">Asset Readiness Level breakdown</span>
+		<span class="text-body-secondary small">
+			{{ arl_total }} catalogued structure{{ "" if arl_total == 1 else "s" }}{% if arl_unassessed %} &middot; {{ arl_unassessed }} not yet assessed{% endif %}
+		</span>
+	</figcaption>
+
+	{% if arl_total == 0 and not arl_unassessed %}
+	<p class="text-body-secondary small mb-0">No structures catalogued yet.</p>
+	{% else %}
+	{% set baseline_y = 150 %}
+	{% set max_bar_h = 100 %}
+	{% set slot_width = 84 %}
+	{% set bar_width = 24 %}
+	{% set plot_left = 20 %}
+	{% set max_count = [arl_counts|max, 1]|max %}
+	<svg viewBox="0 0 460 190" role="img" class="arl-chart__svg w-100"
+		aria-label="Bar chart of catalogued structures by asset readiness level, 0 to 4">
+		<clipPath id="arl-chart-clip">
+			<rect x="0" y="0" width="460" height="{{ baseline_y }}"></rect>
+		</clipPath>
+		<line class="arl-chart__grid" x1="{{ plot_left }}" x2="440" y1="{{ baseline_y - max_bar_h }}" y2="{{ baseline_y - max_bar_h }}"></line>
+		<line class="arl-chart__grid" x1="{{ plot_left }}" x2="440" y1="{{ baseline_y - (max_bar_h / 2) }}" y2="{{ baseline_y - (max_bar_h / 2) }}"></line>
+		<line class="arl-chart__axis" x1="{{ plot_left }}" x2="440" y1="{{ baseline_y }}" y2="{{ baseline_y }}"></line>
+		{% for level in range(5) %}
+		{% set count = arl_counts[level] %}
+		{% set bar_h = ((count / max_count) * max_bar_h) | round(2) %}
+		{% set slot_x = plot_left + loop.index0 * slot_width %}
+		{% set bar_x = slot_x + (slot_width - bar_width) / 2 %}
+		{% set pct = ((count / arl_total) * 100) | round(1) if arl_total else 0 %}
+		<g class="arl-chart__bar-group" tabindex="0" role="img" data-level="{{ level }}" data-count="{{ count }}" data-pct="{{ pct }}"
+			aria-label="Asset readiness level {{ level }}: {{ count }} structure{{ '' if count == 1 else 's' }}, {{ pct }} percent">
+			<rect class="arl-chart__bar" style="--arl-color: var(--arl-{{ level }});" clip-path="url(#arl-chart-clip)"
+				x="{{ bar_x }}" y="{{ baseline_y - bar_h }}" width="{{ bar_width }}" height="{{ bar_h + 8 }}" rx="4" ry="4"></rect>
+			<text class="arl-chart__cap-label" x="{{ bar_x + bar_width / 2 }}" y="{{ baseline_y - bar_h - 8 }}" text-anchor="middle">{{ count }}</text>
+			<text class="arl-chart__tick-label" x="{{ bar_x + bar_width / 2 }}" y="{{ baseline_y + 20 }}" text-anchor="middle">{{ level }}</text>
+			<title>Asset readiness level {{ level }}: {{ count }} structure{{ '' if count == 1 else 's' }} ({{ pct }}%)</title>
+		</g>
+		{% endfor %}
+	</svg>
+	<div class="arl-chart__axis-caption text-center text-body-secondary small mb-2">Asset Readiness Level</div>
+	<div class="arl-chart__tooltip" hidden></div>
+
+	<details class="mb-0">
+		<summary class="small text-body-secondary">View as table</summary>
+		<table class="table table-sm table-hover mt-2">
+			<thead>
+				<tr>
+					<th scope="col">Asset Readiness Level</th>
+					<th scope="col" class="text-end">Structures</th>
+					<th scope="col" class="text-end">Share</th>
+				</tr>
+			</thead>
+			<tbody>
+				{% for level in range(5) %}
+				{% set count = arl_counts[level] %}
+				{% set pct = ((count / arl_total) * 100) | round(1) if arl_total else 0 %}
+				<tr>
+					<td>{{ level }}</td>
+					<td class="text-end">{{ count }}</td>
+					<td class="text-end">{{ pct }}%</td>
+				</tr>
+				{% endfor %}
+				{% if arl_unassessed %}
+				<tr>
+					<td>Not yet assessed</td>
+					<td class="text-end">{{ arl_unassessed }}</td>
+					<td class="text-end">&mdash;</td>
+				</tr>
+				{% endif %}
+			</tbody>
+		</table>
+	</details>
+	{% endif %}
+</figure>
+
+<style>
+	.arl-chart {
+		color-scheme: light;
+		--surface-1: #fcfcfb;
+		--text-primary: #0b0b0b;
+		--text-muted: #898781;
+		--grid-line: #e1e0d9;
+		--axis-line: #c3c2b7;
+		--arl-0: #86b6ef;
+		--arl-1: #5598e7;
+		--arl-2: #2a78d6;
+		--arl-3: #1c5cab;
+		--arl-4: #104281;
+	}
+	@media (prefers-color-scheme: dark) {
+		:root:where(:not([data-theme="light"])) .arl-chart {
+			color-scheme: dark;
+			--surface-1: #1a1a19;
+			--text-primary: #ffffff;
+			--text-muted: #898781;
+			--grid-line: #2c2c2a;
+			--axis-line: #383835;
+			--arl-0: #b7d3f6;
+			--arl-1: #86b6ef;
+			--arl-2: #5598e7;
+			--arl-3: #2a78d6;
+			--arl-4: #1c5cab;
+		}
+	}
+	:root[data-theme="dark"] .arl-chart {
+		color-scheme: dark;
+		--surface-1: #1a1a19;
+		--text-primary: #ffffff;
+		--text-muted: #898781;
+		--grid-line: #2c2c2a;
+		--axis-line: #383835;
+		--arl-0: #b7d3f6;
+		--arl-1: #86b6ef;
+		--arl-2: #5598e7;
+		--arl-3: #2a78d6;
+		--arl-4: #1c5cab;
+	}
+	.arl-chart__svg { max-height: 220px; }
+	.arl-chart__grid { stroke: var(--grid-line); stroke-width: 1; }
+	.arl-chart__axis { stroke: var(--axis-line); stroke-width: 1; }
+	.arl-chart__bar { fill: var(--arl-color); transition: filter 0.1s ease-out; }
+	.arl-chart__bar-group { cursor: pointer; }
+	.arl-chart__bar-group:hover .arl-chart__bar,
+	.arl-chart__bar-group:focus-visible .arl-chart__bar { filter: brightness(1.12); }
+	.arl-chart__bar-group:focus-visible { outline: none; }
+	.arl-chart__cap-label { fill: var(--text-primary); font-size: 13px; font-variant-numeric: tabular-nums; }
+	.arl-chart__tick-label { fill: var(--text-muted); font-size: 12px; }
+	.arl-chart__tooltip {
+		position: fixed;
+		pointer-events: none;
+		background: var(--surface-1);
+		color: var(--text-primary);
+		border: 1px solid var(--axis-line);
+		border-radius: 4px;
+		padding: 4px 8px;
+		font-size: 13px;
+		z-index: 1000;
+		box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+	}
+</style>
+
+<script>
+	(function () {
+		document.querySelectorAll(".arl-chart").forEach(function (chart) {
+			var tooltip = chart.querySelector(".arl-chart__tooltip");
+			if (!tooltip) return;
+			function show(el, x, y) {
+				var level = el.getAttribute("data-level");
+				var count = el.getAttribute("data-count");
+				var pct = el.getAttribute("data-pct");
+				tooltip.textContent = "";
+				var strong = document.createElement("strong");
+				strong.textContent = count + (count === "1" ? " structure" : " structures");
+				tooltip.appendChild(strong);
+				tooltip.appendChild(document.createTextNode(" — ARL " + level + " (" + pct + "%)"));
+				tooltip.style.left = (x + 12) + "px";
+				tooltip.style.top = (y + 12) + "px";
+				tooltip.hidden = false;
+			}
+			function hide() {
+				tooltip.hidden = true;
+			}
+			chart.querySelectorAll(".arl-chart__bar-group").forEach(function (el) {
+				el.addEventListener("pointerenter", function (e) { show(el, e.clientX, e.clientY); });
+				el.addEventListener("pointermove", function (e) { show(el, e.clientX, e.clientY); });
+				el.addEventListener("pointerleave", hide);
+				el.addEventListener("focus", function () {
+					var rect = el.getBoundingClientRect();
+					show(el, rect.left, rect.bottom);
+				});
+				el.addEventListener("blur", hide);
+			});
+		});
+	})();
+</script>
+
+<!-- asset readiness level assessment action -->
+<div class="d-flex justify-content-end">
+	<form method="GET" action="{{ url_for('dashboard.asset_readiness_level.assess', id=struct_type_id) }}">
+        <button class="btn btn-outline-secondary" type="submit">
+            <i class="bi bi-plus-lg"></i>
+            Assess Asset Readiness Levels
+        </button>
+	</form>
+</div>

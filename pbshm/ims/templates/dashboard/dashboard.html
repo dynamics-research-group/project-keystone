@@ -1,0 +1,83 @@
+{% extends 'portal.html' %}
+{% block header %}
+<!-- icons for up and down arrows and other elements -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+{% endblock %}
+{% block title %}
+Dashboard
+{% endblock %}
+{% block title_call_to_action %}
+<div class="d-flex justify-content-end">
+  <form method="GET" action="{{ url_for('dashboard.dashboard.configure') }}">
+			<button class="btn btn-outline-secondary" type="submit">
+				<i class="bi bi-plus-lg"></i>
+				Config
+			</button>
+	</form>
+</div>
+{% endblock %}
+{% block content %}
+
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+
+{% if not has_widgets %}
+  <div class="text-center text-muted py-5">
+    <h5>Your dashboard is empty</h5>
+    <p>Choose which widgets you'd like to see.</p>
+    <a href="{{ url_for('dashboard.dashboard.configure') }}" class="btn btn-primary">
+      Add widgets
+    </a>
+  </div>
+{% else %}
+  <div class="row">
+    {% for column in columns %}
+      <div class="col-12 col-md-6">
+        <div class="widget-column">
+          {% for widget in column %}
+            <div class="widget-item mb-4" data-widget-id="{{ widget.id }}">
+
+              <div class="card">
+                <div class="card-header">
+                  <h5 class="card-title">{{ widget.name }}</h5>
+                </div>
+                <div class="card-body">
+                  {% include widget.template %}
+                </div>
+              </div>
+
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<script>
+  const columns = document.querySelectorAll('.widget-column');
+
+  function saveLayout() {
+    const layout = Array.from(columns).map(col =>
+      Array.from(col.querySelectorAll(':scope > .widget-item'))
+        .map(el => el.dataset.widgetId)
+    );
+
+    fetch("{{ url_for('dashboard.dashboard.save_widget_order_route') }}", {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ columns: layout })
+    }).catch(err => console.error('Failed to save layout', err));
+  }
+
+  columns.forEach(col => {
+    new Sortable(col, {
+      group: 'widgets',          // allows dragging between columns
+      animation: 150,
+      draggable: '.widget-item',
+      handle: '.card',
+      onEnd: saveLayout
+    });
+  });
+</script>
+
+{% endblock %}

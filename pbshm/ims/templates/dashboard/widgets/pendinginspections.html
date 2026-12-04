@@ -1,0 +1,62 @@
+{% if id is defined %}
+    <!-- table of pending inspections for individual structure -->
+    <table class="table table-hover table-sm">
+        <thead class="table-dark">
+            <tr>
+                <td>Due Date</td>
+                <td>Days until due</td>
+                <td>Type</td>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- loop through the pending inspections dictionary -->
+            {% for key, entity in pending_inspections_catalogue(structure_id=id).items() %}
+            <tr>
+                <td>{{ entity["due_date"] }}</td>
+                <td>{{ entity["days_until_due"] }}</td>
+                <td>{{ entity["type"] | title }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% else %}
+    <!-- Dashboard view of pending inspections for all structures. -->
+     <!-- filtering here for inspections within 30 days of due date, and sorting by due date ascending -->
+
+    <table class="table table-hover table-sm">
+        <thead class="table-dark">
+            <tr>
+                <td>Structure</td>
+                <td>Due Date</td>
+                <td>Days until due</td>
+                <td>Type</td>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- loop through the pending inspections dictionary -->
+            {% for key, inspection_due_list in pending_inspections_catalogue().items() %}
+
+                {% for entity in inspection_due_list %}
+
+                    <!-- filter for less than 30 days until due date -->
+                    {% if entity["days_until_due"] < 30 and entity["days_until_due"] >= 1 %}
+                        <tr>
+                            <td>{{ key }}</td>
+                            <td>{{ entity["due_date"] }}</td>
+                            <td>{{ entity["days_until_due"] }}</td>
+                            <td>{{ entity["type"] | title }}</td>
+                        </tr>
+                    {% elif entity["days_until_due"] < 1 %}
+                        <tr class="table-danger">
+                            <td>{{ key }}</td>
+                            <td>{{ entity["due_date"] }}</td>
+                            <td>{{ entity["days_until_due"] }}</td>
+                            <td>{{ entity["type"] | title }}</td>
+                        </tr>
+                    {% endif %}
+                {% endfor %}
+            {% endfor %}
+        </tbody>
+    </table>
+
+{% endif %}
